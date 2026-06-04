@@ -1,0 +1,55 @@
+export type CardOccasion =
+  | 'birthday'
+  | 'wedding'
+  | 'goodluck'
+  | 'congratulations'
+  | 'getwell'
+  | 'anniversary'
+  | 'thankyou'
+  | 'graduation';
+
+export interface CardElement {
+  id: string;
+  type: 'text' | 'image' | 'sticker';
+  x: number; // percentage from left (0 to 100) to keep it responsive
+  y: number; // percentage from top (0 to 100)
+  width?: number; // relative element size or pixels
+  height?: number;
+  rotation: number; // rotation in degrees
+  zIndex: number;
+  
+  // Text specific properties
+  text?: string;
+  fontFamily?: string;
+  fontSize?: number; // in pixels
+  color?: string;
+  align?: 'left' | 'center' | 'right';
+  bold?: boolean;
+  italic?: boolean;
+  
+  // Image / Sticker specific properties
+  src?: string; // base64 payload or emoji icon string
+  borderRadius?: number; // in pixels/percentage for uploaded images
+}
+
+export interface CardDesign {
+  occasion: CardOccasion;
+  backgroundColor: string;
+  backgroundGradient?: string;
+  backgroundPattern?: string; // e.g., 'none', 'dots', 'stripes', 'stars', 'hearts'
+  backgroundImage?: string; // custom base64 or pre-defined url
+  elements: CardElement[];
+}
+
+export interface ScheduledCard {
+  id: string;
+  recipientEmail: string;
+  senderName: string;
+  senderEmail: string;
+  subject: string;
+  scheduledTime: string; // ISO String
+  cardDataUrl: string; // base64 card thumbnail or export
+  cardDesign: CardDesign;
+  status: 'pending' | 'sent';
+  createdAt: string;
+}

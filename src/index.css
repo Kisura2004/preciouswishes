@@ -1,0 +1,52 @@
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Great+Vibes&family=Inter:wght@300..800&family=Josefin+Sans:ital,wght@0,100..700;1,100..700&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Orbitron:wght@400..900&family=Pacifico&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Space+Grotesk:wght@300..700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-playfair: "Playfair Display", serif;
+  --font-vibes: "Great Vibes", cursive;
+  --font-pacifico: "Pacifico", cursive;
+  --font-josefin: "Josefin Sans", sans-serif;
+  --font-caveat: "Caveat", cursive;
+  --font-orbitron: "Orbitron", sans-serif;
+  --font-space: "Space Grotesk", sans-serif;
+}
+
+/* Base custom pinkish-creamish pastel setup */
+body {
+  margin: 0;
+  background-color: #faf6f0;
+  background-image: 
+    radial-gradient(at 10% 20%, rgba(253, 224, 230, 0.8) 0, transparent 60%),
+    radial-gradient(at 90% 10%, rgba(254, 243, 199, 0.8) 0, transparent 50%),
+    radial-gradient(at 50% 80%, rgba(244, 63, 94, 0.1) 0, transparent 60%),
+    radial-gradient(at 80% 90%, rgba(252, 231, 243, 0.9) 0, transparent 50%);
+  background-attachment: fixed;
+  color: #4b2a33; /* Soft warm pink-dark-brown text for perfect readability */
+}
+
+/* Custom design utilities */
+.pattern-dots {
+  background-image: radial-gradient(rgba(0,0,0,0.15) 1.5px, transparent 1.5px);
+  background-size: 16px 16px;
+}
+.pattern-dots-white {
+  background-image: radial-gradient(rgba(255,255,255,0.2) 1.5px, transparent 1.5px);
+  background-size: 16px 16px;
+}
+.pattern-stripes {
+  background: repeating-linear-gradient(45deg, rgba(0,0,0,0.05), rgba(0,0,0,0.05) 10px, rgba(0,0,0,0.1) 10px, rgba(0,0,0,0.1) 20px);
+}
+.pattern-stripes-white {
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,0.1), rgba(255,255,255,0.1) 10px, rgba(255,255,255,0.15) 10px, rgba(255,255,255,0.15) 20px);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
