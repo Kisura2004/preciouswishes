@@ -25,6 +25,7 @@ import html2canvas from 'html2canvas';
 import { CardDesign, CardElement, CardOccasion } from './types';
 import { OCCASIONS_LIST, PRESET_GRADIENTS, STICKERS_GALLERY, TEMPLATES_PRESETS } from './constants';
 import CardWorkspace from './components/CardWorkspace';
+import { getEmojiSvgUrl } from './utils';
 
 export default function App() {
   // Navigation State
@@ -305,8 +306,12 @@ export default function App() {
                     onClick={() => handleSelectOccasion(occ.id as CardOccasion)}
                     className="group border border-pink-100 rounded-2xl bg-white/70 p-5 flex flex-col items-center justify-center text-center hover:border-pink-300 hover:bg-white hover:shadow-sm transition-all active:scale-95 cursor-pointer relative"
                   >
-                    <div className="h-14 w-14 rounded-2xl bg-pink-50 border border-pink-100/50 flex items-center justify-center text-2xl mb-3.5 transition-transform group-hover:scale-110">
-                      <span>{occ.icon}</span>
+                    <div className="h-14 w-14 rounded-2xl bg-pink-50 border border-pink-100/50 flex items-center justify-center mb-3.5">
+                      <img
+                        src={getEmojiSvgUrl(occ.icon)}
+                        alt={occ.label}
+                        className="h-8 w-8 object-contain transition-transform group-hover:scale-110 pointer-events-none select-none"
+                      />
                     </div>
                     <span className="text-xs font-bold text-pink-950 group-hover:text-pink-600 transition-colors font-playfair">
                       {occ.label}
@@ -523,10 +528,14 @@ export default function App() {
                             <button
                               key={st.id}
                               onClick={() => handleAddSticker(st.emoji)}
-                              className="h-10 text-2xl flex items-center justify-center rounded-xl bg-pink-50/50 border border-pink-100/50 shadow-sm hover:scale-[1.08] hover:bg-pink-100/50 transition active:scale-90 cursor-pointer"
+                              className="h-10 flex items-center justify-center rounded-xl bg-pink-50/50 border border-pink-100/50 shadow-sm hover:scale-[1.08] hover:bg-pink-100/50 transition active:scale-90 cursor-pointer p-1.5"
                               title={st.label}
                             >
-                              {st.emoji}
+                              <img
+                                src={getEmojiSvgUrl(st.emoji)}
+                                alt={st.label}
+                                className="h-7 w-7 object-contain pointer-events-none select-none"
+                              />
                             </button>
                           ))}
                       </div>

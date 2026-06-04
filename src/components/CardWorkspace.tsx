@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { Trash2, Shuffle, Plus, Layers, Type, Smile, Image as ImageIcon, Sparkles, Scale, Maximize, RotateCcw } from 'lucide-react';
 import { CardDesign, CardElement, CardOccasion } from '../types';
 import { FONTS_LIST, STICKERS_GALLERY } from '../constants';
+import { getEmojiSvgUrl } from '../utils';
 
 interface CardWorkspaceProps {
   design: CardDesign;
@@ -266,12 +267,20 @@ export default function CardWorkspace({
                     {el.text || 'Type Message...'}
                   </p>
                 ) : el.type === 'sticker' ? (
-                  <span
-                    style={{ fontSize: `${el.fontSize || 40}px` }}
-                    className="block select-none transform transition-transform"
+                  <div
+                    style={{
+                      width: `${el.fontSize || 40}px`,
+                      height: `${el.fontSize || 40}px`,
+                    }}
+                    className="flex items-center justify-center select-none"
                   >
-                    {el.src}
-                  </span>
+                    <img
+                      src={getEmojiSvgUrl(el.src)}
+                      alt="Sticker Stamp"
+                      referrerPolicy="no-referrer"
+                      className="max-w-full max-h-full object-contain pointer-events-none select-none"
+                    />
+                  </div>
                 ) : el.type === 'image' ? (
                   <div
                     style={{
