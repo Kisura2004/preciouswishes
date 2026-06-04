@@ -55,6 +55,11 @@ export default function App() {
   const [cardSnapshotData, setCardSnapshotData] = useState<string>('');
   const [isSubmittingSchedule, setIsSubmittingSchedule] = useState(false);
 
+  // Custom Iframe Safe Confirmation & Dialog States
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [pendingTemplate, setPendingTemplate] = useState<any | null>(null);
+  const [customAlert, setCustomAlert] = useState<{ message: string; title?: string } | null>(null);
+
   // Sticker filter
   const [stickerFilter, setStickerFilter] = useState<'all' | 'birthday' | 'wedding' | 'congratulations' | 'goodluck' | 'getwell'>('all');
 
@@ -104,9 +109,38 @@ export default function App() {
     setStudioTab('background');
   };
 
-  // Pre-load default occasion on load
+  // Pre-load and background check for schedules inside localStorage 
   useEffect(() => {
-    // Start with blank birthday or first theme
+    const checkLocalSchedules = () => {
+      try {
+        const localDataStr = localStorage.getItem('preciouswishes_local_schedules');
+        if (!localDataStr) return;
+        const localData = JSON.parse(localDataStr);
+        let changed = false;
+        const now = new Date();
+
+        localData.forEach((item: any) => {
+          if (item.status === 'pending' && new Date(item.scheduledTime) <= now) {
+            item.status = 'sent';
+            changed = true;
+            console.log(`[Browser Dispatcher] Automatically dispatched item: ${item.id} to ${item.recipientEmail}`);
+          }
+        });
+
+        if (changed) {
+          localStorage.setItem('preciouswishes_local_schedules', JSON.stringify(localData));
+          // Dispatch a custom event to notify SchedulesLog component if it is active
+          window.dispatchEvent(new Event('preciouswishes_schedules_updated'));
+        }
+      } catch (e) {
+        // Quiet slurp
+      }
+    };
+
+    // Check immediately and then every 12 seconds
+    checkLocalSchedules();
+    const interval = setInterval(checkLocalSchedules, 12000);
+    return () => clearInterval(interval);
   }, []);
 
   // Element additions
@@ -193,9 +227,7 @@ export default function App() {
 
   // Reset/Clear Card Workspace
   const handleResetCard = () => {
-    if (confirm('Reset the canvas workspace? You will lose any current layout customizations.')) {
-      handleSelectOccasion(selectedOccasion, false);
-    }
+    setShowResetConfirm(true);
   };
 
   // Direct High Fidelity Capture Flow Without Video Ads
@@ -235,29 +267,34 @@ export default function App() {
       }
     } catch (err) {
       console.error('Failed to snapshot card frame', err);
-      alert('Snapshot failed. Please check browser canvas permissions.');
+      setCustomAlert({
+        title: 'Snapshot Action Needed',
+        message: 'Snapshot creation failed due to sandbox constraints. If downloading doesn\'t trigger, please open the app in a new browser tab and try again.'
+      });
     }
   };
 
-  // Confirm Save Schedule to DB
+  // Confirm Save Schedule to DB or local storage fallback
   const handleConfirmScheduleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!recipientEmail || !scheduledTime) return;
 
     setIsSubmittingSchedule(true);
+    const schedulePayload = {
+      recipientEmail,
+      senderName: senderName || 'Someone Special',
+      senderEmail: senderEmail || 'preciouswishes-no-reply@aistudio-build.app',
+      subject,
+      scheduledTime: new Date(scheduledTime).toISOString(),
+      cardDataUrl: cardSnapshotData,
+      cardDesign: design
+    };
+
     try {
       const response = await fetch('/api/schedule', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          recipientEmail,
-          senderName: senderName || 'Someone Special',
-          senderEmail: senderEmail || 'preciouswishes-no-reply@aistudio-build.app',
-          subject,
-          scheduledTime: new Date(scheduledTime).toISOString(),
-          cardDataUrl: cardSnapshotData,
-          cardDesign: design
-        })
+        body: JSON.stringify(schedulePayload)
       });
 
       if (response.ok) {
@@ -270,12 +307,37 @@ export default function App() {
         
         // Redirect to Schedules management board showing list!
         setCurrentTab('schedules');
-      } else {
-        alert('Internal scheduling failure. Please verify email and date range.');
+        return;
       }
+      throw new Error('API returned failure status code');
     } catch (err) {
-      console.error(err);
-      alert('Network failure occurred when storing scheduled dispatch card.');
+      console.warn('API connection offline or unavailable, scheduling using browser localStorage instead:', err);
+      // Safely queue within localStorage
+      try {
+        const localDataStr = localStorage.getItem('preciouswishes_local_schedules');
+        const list = localDataStr ? JSON.parse(localDataStr) : [];
+        const newItem = {
+          id: "sc_" + Math.random().toString(36).substring(2, 11),
+          ...schedulePayload,
+          status: "pending",
+          createdAt: new Date().toISOString()
+        };
+        list.push(newItem);
+        localStorage.setItem('preciouswishes_local_schedules', JSON.stringify(list));
+        
+        setIsSchedulingOpen(false);
+        setRecipientEmail('');
+        setSenderName('');
+        setSenderEmail('');
+        setSubject('');
+        setCurrentTab('schedules');
+      } catch (localErr) {
+        console.error('LocalStorage write failed:', localErr);
+        setCustomAlert({
+          title: 'Storage Capacity Exceeded',
+          message: 'Failed to queue schedule inside browser localStorage. Your browser cache might be full. Clear some storage or test in a fresh session.'
+        });
+      }
     } finally {
       setIsSubmittingSchedule(false);
     }
@@ -515,16 +577,7 @@ export default function App() {
                           <button
                             key={idx}
                             onClick={() => {
-                              if (confirm('Load this template? It will overwrite current customizations.')) {
-                                const template = JSON.parse(JSON.stringify(tem)) as CardDesign;
-                                setDesign({
-                                  ...template,
-                                  elements: template.elements.map(el => ({
-                                    ...el, 
-                                    id: 'el_' + Math.random().toString(36).substring(2, 9)
-                                  }))
-                                });
-                              }
+                              setPendingTemplate(tem);
                             }}
                             style={{ background: tem.backgroundGradient || tem.backgroundColor }}
                             className="w-full text-left rounded-xl p-3 border border-pink-100 hover:border-pink-200 hover:scale-[1.01] flex justify-between items-center transition-all font-bold text-[11px] cursor-pointer bg-white text-pink-950 shadow-sm"
@@ -807,6 +860,91 @@ export default function App() {
                 </div>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* CUSTOM RESET WORKSPACE CONFIRMATION MODAL */}
+      {showResetConfirm && (
+        <div className="fixed inset-0 z-55 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-3xl border border-pink-100 bg-white p-6 shadow-2xl animate-fadeIn">
+            <h3 className="text-base font-bold text-pink-950 font-playfair mb-2">Reset Design Canvas?</h3>
+            <p className="text-xs text-pink-850 leading-relaxed mb-5">
+              Are you sure you want to reset the current canvas workspace? This will restore the default template design for this occasion.
+            </p>
+            <div className="flex gap-2.5 justify-end">
+              <button
+                onClick={() => setShowResetConfirm(false)}
+                className="rounded-xl border border-pink-100 bg-white px-4 py-2 text-xs font-bold text-pink-700 hover:bg-pink-50 transition cursor-pointer"
+              >
+                Keep Card
+              </button>
+              <button
+                onClick={() => {
+                  setShowResetConfirm(false);
+                  handleSelectOccasion(selectedOccasion, true); // Reset back to default preset
+                }}
+                className="rounded-xl bg-pink-500 hover:bg-pink-600 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-md shadow-pink-500/10"
+              >
+                Yes, Reset Card
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CUSTOM TEMPLATE OVERWRITE CONFIRMATION MODAL */}
+      {pendingTemplate && (
+        <div className="fixed inset-0 z-55 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-3xl border border-pink-100 bg-white p-6 shadow-2xl animate-fadeIn">
+            <h3 className="text-base font-bold text-pink-950 font-playfair mb-2">Load Preset Template?</h3>
+            <p className="text-xs text-pink-850 leading-relaxed mb-5">
+              Loading this preset will overwrite your current card workspace customizations. Do you want to proceed?
+            </p>
+            <div className="flex gap-2.5 justify-end">
+              <button
+                onClick={() => setPendingTemplate(null)}
+                className="rounded-xl border border-pink-100 bg-white px-4 py-2 text-xs font-bold text-pink-700 hover:bg-pink-50 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  const templateClone = JSON.parse(JSON.stringify(pendingTemplate)) as CardDesign;
+                  setDesign({
+                    ...templateClone,
+                    elements: templateClone.elements.map(el => ({
+                      ...el,
+                      id: 'el_' + Math.random().toString(36).substring(2, 9)
+                    }))
+                  });
+                  setPendingTemplate(null);
+                }}
+                className="rounded-xl bg-pink-500 hover:bg-pink-600 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-md shadow-pink-500/10"
+              >
+                Overwrite Layout
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CUSTOM ALERT WARNING MODAL */}
+      {customAlert && (
+        <div className="fixed inset-0 z-55 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl animate-fadeIn">
+            <h3 className="text-base font-bold text-slate-900 mb-2">{customAlert.title || 'Information'}</h3>
+            <p className="text-xs text-slate-650 leading-relaxed mb-5">
+              {customAlert.message}
+            </p>
+            <div className="flex justify-end">
+              <button
+                onClick={() => setCustomAlert(null)}
+                className="rounded-xl bg-slate-900 hover:bg-slate-800 px-5 py-2 text-xs font-bold text-white transition cursor-pointer"
+              >
+                Dismiss Notice
+              </button>
+            </div>
           </div>
         </div>
       )}

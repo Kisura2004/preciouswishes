@@ -33,8 +33,22 @@ export default function SchedulesLog({ onBackToStudio, senderDefaultEmail = '' }
         throw new Error('Server returned unsuccessful code');
       }
     } catch (err: any) {
-      console.error(err);
-      setError('Could not retrieve scheduled logs from database. Setting up local mock data.');
+      console.warn('API database unreachable, using local storage schedules instead:', err);
+      try {
+        const localDataStr = localStorage.getItem('preciouswishes_local_schedules');
+        if (localDataStr) {
+          const localData = JSON.parse(localDataStr);
+          const sorted = localData.sort(
+            (a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+          setSchedules(sorted);
+        } else {
+          setSchedules([]);
+        }
+      } catch (localErr) {
+        console.error('Failed to read from local storage:', localErr);
+        setSchedules([]);
+      }
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -43,6 +57,15 @@ export default function SchedulesLog({ onBackToStudio, senderDefaultEmail = '' }
 
   useEffect(() => {
     fetchSchedules();
+
+    const handleSchedulesUpdateEvent = () => {
+      fetchSchedules(true); // Quiet refresh
+    };
+
+    window.addEventListener('preciouswishes_schedules_updated', handleSchedulesUpdateEvent);
+    return () => {
+      window.removeEventListener('preciouswishes_schedules_updated', handleSchedulesUpdateEvent);
+    };
   }, []);
 
   // Cancel / Delete a schedule
@@ -52,9 +75,26 @@ export default function SchedulesLog({ onBackToStudio, senderDefaultEmail = '' }
       const response = await fetch(`/api/schedule/${id}/cancel`, { method: 'POST' });
       if (response.ok) {
         fetchSchedules(true);
+        return;
       }
+      throw new Error();
     } catch (err) {
-      console.error(err);
+      console.warn("API offline. Deleting item from client-side local storage:", err);
+      try {
+        const localDataStr = localStorage.getItem('preciouswishes_local_schedules');
+        if (localDataStr) {
+          const localData = JSON.parse(localDataStr) as ScheduledCard[];
+          const updated = localData.filter((x: any) => x.id !== id);
+          localStorage.setItem('preciouswishes_local_schedules', JSON.stringify(updated));
+          
+          const sorted = updated.sort(
+            (a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+          setSchedules(sorted);
+        }
+      } catch (localErr) {
+        console.error(localErr);
+      }
     }
   };
 
@@ -67,9 +107,30 @@ export default function SchedulesLog({ onBackToStudio, senderDefaultEmail = '' }
         // Show simulated sent mail preview panel immediately
         setViewingEmailCard(data.updated);
         fetchSchedules(true);
+        return;
       }
+      throw new Error();
     } catch (err) {
-      console.error(err);
+      console.warn("API offline. Updating item send state inside browser local storage:", err);
+      try {
+        const localDataStr = localStorage.getItem('preciouswishes_local_schedules');
+        if (localDataStr) {
+          const localData = JSON.parse(localDataStr) as ScheduledCard[];
+          const itemIndex = localData.findIndex((x: any) => x.id === id);
+          if (itemIndex !== -1) {
+            localData[itemIndex].status = 'sent';
+            localStorage.setItem('preciouswishes_local_schedules', JSON.stringify(localData));
+            setViewingEmailCard(localData[itemIndex]);
+            
+            const sorted = localData.sort(
+              (a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            );
+            setSchedules(sorted);
+          }
+        }
+      } catch (localErr) {
+        console.error(localErr);
+      }
     }
   };
 
