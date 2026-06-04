@@ -282,10 +282,10 @@ export default function App() {
   };
 
    return (
-    <div id="preciouswishes_app_applet" className="min-h-screen text-[#4b2a33] flex flex-col font-sans selection:bg-pink-100 selection:text-pink-950">
+    <div id="preciouswishes_app_applet" className="min-h-screen text-[#4b2a33] flex flex-col font-sans selection:bg-pink-100 selection:text-pink-950 overflow-x-hidden">
       
       {/* GLOBAL BACKGROUND-SUPPORTED HEADER */}
-      <header className="bg-[#fffdfa]/85 backdrop-blur-md border-b border-pink-100 py-3.5 px-6 flex items-center justify-between sticky top-0 z-40">
+      <header className="bg-[#fffdfa]/85 backdrop-blur-md border-b border-pink-100 py-3.5 px-4 sm:px-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sticky top-0 z-40">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-tr from-pink-400 to-rose-300 text-white shadow-sm shadow-pink-200">
             <Heart size={18} fill="currentColor" />
@@ -294,17 +294,16 @@ export default function App() {
             <span className="text-base font-bold tracking-tight text-pink-950 flex items-center gap-1.5 animate-fadeIn font-playfair animate-pulse">
               PreciousWishes
             </span>
-            <p className="text-[10px] text-pink-850/80 font-medium">Delightfully Simple Digital Card Designer</p>
           </div>
         </div>
 
         {/* Global tab controllers */}
-        <nav className="flex items-center gap-1.5">
+        <nav className="flex items-center gap-1 sm:gap-1.5 justify-center flex-wrap">
           <button
             onClick={() => setCurrentTab('home')}
-            className={`rounded-full px-4 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
               currentTab === 'home'
-                ? 'bg-pink-400 text-white shadow-sm font-bold'
+                ? 'bg-pink-400 text-white shadow-sm'
                 : 'text-pink-850 hover:bg-pink-50'
             }`}
           >
@@ -313,9 +312,9 @@ export default function App() {
           
           <button
             onClick={() => setCurrentTab('studio')}
-            className={`rounded-full px-4 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
               currentTab === 'studio'
-                ? 'bg-pink-400 text-white shadow-sm font-bold'
+                ? 'bg-pink-400 text-white shadow-sm'
                 : 'text-pink-850 hover:bg-pink-50'
             }`}
           >
@@ -324,9 +323,9 @@ export default function App() {
           
           <button
             onClick={() => setCurrentTab('schedules')}
-            className={`relative rounded-full px-4 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+            className={`relative rounded-full px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
               currentTab === 'schedules'
-                ? 'bg-pink-400 text-white shadow-sm font-bold'
+                ? 'bg-pink-400 text-white shadow-sm'
                 : 'text-pink-850 hover:bg-pink-50'
             }`}
           >
@@ -336,7 +335,7 @@ export default function App() {
       </header>
 
       {/* CORE WORKSPACE SCREEN */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 pb-20">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 md:p-6 pb-20 overflow-x-hidden">
             {currentTab === 'home' && (
           /* HOMEPAGE VIEW: CATEGORY BOARD & PRESET DISCOVERY */
           <div className="space-y-8 animate-fadeIn">
@@ -400,62 +399,9 @@ export default function App() {
         )}
 
         {currentTab === 'studio' && (
-          /* CARD STUDIO DESIGNER VIEW */
+          /* CARD STUDIO DESIGNER VIEW - Directly focused on workspace canvas */
           <div className="space-y-6 animate-fadeIn">
             
-            {/* Card Editor Navigation & Meta info */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-pink-100 pb-4">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setCurrentTab('home')}
-                  className="rounded-full border border-pink-100 bg-pink-50 p-1.5 text-pink-750 hover:bg-pink-150 transition-all cursor-pointer"
-                  title="Return Home"
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <div>
-                  <h1 className="text-lg font-bold text-pink-950 flex items-center gap-2 animate-fadeIn font-playfair animate-pulse">
-                    Studio Card composition:{' '}
-                    <span className="rounded-full bg-pink-100 border border-pink-200 text-xs text-pink-700 px-3 py-0.5 capitalize font-bold">
-                      {selectedOccasion}
-                    </span>
-                  </h1>
-                  <p className="text-xs text-pink-850">
-                    Arrange texts, drop stickers, change canvas colors & download or schedule card exports.
-                  </p>
-                </div>
-              </div>
-
-              {/* Card Action options */}
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  onClick={handleResetCard}
-                  className="rounded-xl border border-pink-150 bg-pink-50 px-3.5 py-2 text-xs font-bold text-pink-700 hover:bg-pink-100 transition cursor-pointer"
-                  title="Reset layout canvas to defaults"
-                >
-                  Reset Card Canvas
-                </button>
-
-                <button
-                  onClick={() => executeCardSnapshot('download')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-pink-400 text-white px-4 py-2 text-xs font-bold hover:bg-pink-500 transition active:scale-95 cursor-pointer shadow-sm"
-                  title="Save PNG image file"
-                >
-                  <Download size={13} />
-                  <span>Download Card (HD)</span>
-                </button>
-
-                <button
-                  onClick={() => executeCardSnapshot('schedule')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#fffdfa] border border-pink-200 px-4 py-2 text-xs font-bold text-pink-850 hover:bg-pink-50 transition active:scale-95 cursor-pointer shadow-sm"
-                  title="Schedule email dispatch"
-                >
-                  <Clock size={13} className="text-pink-500" />
-                  <span>Schedule Email Dispatch</span>
-                </button>
-              </div>
-            </div>
-
             {/* Core Workspace editor component */}
             <CardWorkspace
               design={design}
@@ -678,6 +624,35 @@ export default function App() {
 
             </div>
 
+            {/* ACTION BUTTONS ROW AT THE BOTTOM OF THE STUDIO PAGE */}
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <button
+                onClick={handleResetCard}
+                className="w-full sm:w-auto rounded-xl border border-pink-150 bg-pink-50 px-5 py-3 text-xs font-bold text-pink-700 hover:bg-pink-100 transition cursor-pointer text-center"
+                title="Reset layout canvas to defaults"
+              >
+                Reset Card Canvas
+              </button>
+
+              <button
+                onClick={() => executeCardSnapshot('download')}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-pink-400 text-white px-5 py-3 text-xs font-bold hover:bg-pink-500 transition active:scale-95 cursor-pointer shadow-sm text-center"
+                title="Save PNG image file"
+              >
+                <Download size={13} />
+                <span>Download Card (HD)</span>
+              </button>
+
+              <button
+                onClick={() => executeCardSnapshot('schedule')}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#fffdfa] border border-pink-200 px-5 py-3 text-xs font-bold text-pink-850 hover:bg-pink-50 transition active:scale-95 cursor-pointer shadow-sm text-center"
+                title="Schedule email dispatch"
+              >
+                <Clock size={13} className="text-pink-500" />
+                <span>Schedule Email Dispatch</span>
+              </button>
+            </div>
+
           </div>
         )}
 
@@ -697,10 +672,10 @@ export default function App() {
 
       {/* FULL EMAIL SCHEDULING FORM OVERLAY DIALOG */}
       {isSchedulingOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4 backdrop-blur-sm overflow-y-auto">
+          <div className="relative w-full max-w-lg rounded-3xl border border-slate-200 bg-white shadow-2xl my-auto flex flex-col max-h-[94vh] overflow-hidden">
             
-            <div className="bg-slate-900 px-6 py-4 text-white flex items-center justify-between">
+            <div className="bg-slate-900 px-6 py-4 text-white flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2">
                 <Calendar size={18} className="text-amber-400" />
                 <span className="text-sm font-bold tracking-tight">Configure Greeting Card Schedule</span>
@@ -713,8 +688,8 @@ export default function App() {
               </button>
             </div>
 
-            <form onSubmit={handleConfirmScheduleSubmit} className="p-6 space-y-4 text-xs text-slate-700">
-              <div className="grid grid-cols-2 gap-4">
+            <form onSubmit={handleConfirmScheduleSubmit} className="p-6 space-y-4 text-xs text-slate-700 overflow-y-auto max-h-[74vh]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block font-bold mb-1 uppercase text-slate-400 text-[10px] tracking-wider">
                     Recipient's Email Address
@@ -743,7 +718,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block font-bold mb-1 uppercase text-slate-400 text-[10px] tracking-wider">
                     Your Name (Sender)
@@ -758,7 +733,7 @@ export default function App() {
                 </div>
 
                 <div>
-                  <label className="block font-bold mb-1 uppercase text-slate-400 text-[10px] tracking-wider">
+                  <label className="block font-bold mb-1 uppercase text-slate-450 text-[10px] tracking-wider">
                     Sender Email <span className="font-normal capitalize text-slate-450">(optional)</span>
                   </label>
                   <input
@@ -772,7 +747,7 @@ export default function App() {
               </div>
 
               <div>
-                <label className="block font-bold mb-1 uppercase text-slate-400 text-[10px] tracking-wider">
+                <label className="block font-bold mb-1 uppercase text-slate-450 text-[10px] tracking-wider">
                   Email Subject Headline
                 </label>
                 <input

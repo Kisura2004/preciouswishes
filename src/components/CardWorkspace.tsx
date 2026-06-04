@@ -27,6 +27,29 @@ export default function CardWorkspace({
     elY: 50
   });
 
+  // Native touch prevention for browser bouncing/kinetic viewport scroll
+  useEffect(() => {
+    const cardEl = cardRef.current;
+    if (!cardEl) return;
+
+    const handlePreventScroll = (e: TouchEvent) => {
+      if (draggingId) {
+        if (e.cancelable) {
+          e.preventDefault();
+        }
+      }
+    };
+
+    // Use passive: false to allow e.preventDefault() to work during active drag
+    cardEl.addEventListener('touchmove', handlePreventScroll, { passive: false });
+    cardEl.addEventListener('touchstart', handlePreventScroll, { passive: false });
+    
+    return () => {
+      cardEl.removeEventListener('touchmove', handlePreventScroll);
+      cardEl.removeEventListener('touchstart', handlePreventScroll);
+    };
+  }, [draggingId]);
+
   // Handle drag mechanics
   const handleElementMouseDown = (e: React.MouseEvent, el: CardElement) => {
     e.stopPropagation(); // Avoid deselection
@@ -80,6 +103,11 @@ export default function CardWorkspace({
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (!draggingId || !cardRef.current) return;
+    
+    // Prevent document scrolling/bouncing during drag operations
+    if (e.cancelable) {
+      e.preventDefault();
+    }
     
     const touch = e.touches[0];
     const cardRect = cardRef.current.getBoundingClientRect();
@@ -178,7 +206,7 @@ export default function CardWorkspace({
         <div 
           ref={cardRef}
           id="preciouswishes-print-card"
-          className="relative aspect-[4/3] w-full max-w-xl overflow-hidden rounded-2xl shadow-lg border-[12px] border-white backdrop-blur-[2px] transition-all select-none"
+          className="relative aspect-[4/3] w-full max-w-xl overflow-hidden rounded-2xl shadow-lg border-[12px] border-white backdrop-blur-[2px] transition-all select-none touch-none"
           style={{
             background: design.backgroundColor,
             backgroundImage: design.backgroundGradient ? design.backgroundGradient : undefined,
@@ -220,7 +248,7 @@ export default function CardWorkspace({
                   zIndex: el.zIndex,
                   transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
                 }}
-                className={`absolute cursor-pointer p-2 transition-all select-none ${
+                className={`absolute cursor-pointer p-2 transition-all select-none touch-none ${
                   isSelected 
                     ? 'ring-2 ring-pink-400 ring-offset-2 rounded-lg bg-pink-100/30 backdrop-blur-[1px]' 
                     : 'hover:ring-1 hover:ring-pink-200 rounded'
