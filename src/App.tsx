@@ -25,6 +25,7 @@ import html2canvas from 'html2canvas';
 import { CardDesign, CardElement, CardOccasion } from './types';
 import { OCCASIONS_LIST, PRESET_GRADIENTS, STICKERS_GALLERY, TEMPLATES_PRESETS } from './constants';
 import CardWorkspace from './components/CardWorkspace';
+import EmojiImage from './components/EmojiImage';
 import { getEmojiSvgUrl } from './utils';
 
 export default function App() {
@@ -194,13 +195,28 @@ export default function App() {
     const element = document.getElementById('preciouswishes-print-card');
     if (!element) return;
 
+    // Small delay to let React updates cycle through and unselect elements completely in DOM
+    await new Promise((resolve) => setTimeout(resolve, 80));
+
+    const originalTransform = element.style.transform;
+
     try {
+      // Temporarily remove transform. This forces html2canvas to render the workspace at natural 800x600 size
+      element.style.transform = 'none';
+
       const canvas = await html2canvas(element, {
         useCORS: true,
-        scale: 3, // Ultra-crisp scaling
+        scale: 3, // Ultra-crisp 3x high-definition format (2400x1800 px)
         backgroundColor: null,
-        logging: false
+        logging: false,
+        scrollX: 0,
+        scrollY: 0,
+        windowWidth: 800,
+        windowHeight: 600
       });
+      
+      // Restore original transform scale immediately
+      element.style.transform = originalTransform;
       
       const cardImgData = canvas.toDataURL('image/png');
 
@@ -209,6 +225,8 @@ export default function App() {
       link.href = cardImgData;
       link.click();
     } catch (err) {
+      // Safely restore transform even in case of error
+      element.style.transform = originalTransform;
       console.error('Failed to snapshot card frame', err);
       setCustomAlert({
         title: 'Snapshot Action Needed',
@@ -306,11 +324,10 @@ export default function App() {
                     onClick={() => handleSelectOccasion(occ.id as CardOccasion)}
                     className="group border border-pink-100 rounded-2xl bg-white/70 p-5 flex flex-col items-center justify-center text-center hover:border-pink-300 hover:bg-white hover:shadow-sm transition-all active:scale-95 cursor-pointer relative"
                   >
-                    <div className="h-14 w-14 rounded-2xl bg-pink-50 border border-pink-100/50 flex items-center justify-center mb-3.5">
-                      <img
-                        src={getEmojiSvgUrl(occ.icon)}
-                        alt={occ.label}
-                        className="h-8 w-8 object-contain transition-transform group-hover:scale-110 pointer-events-none select-none"
+                    <div className="h-14 w-14 rounded-2xl bg-pink-50 border border-pink-100/50 flex items-center justify-center mb-3.5 p-3">
+                      <EmojiImage
+                        emoji={occ.icon}
+                        className="h-8 w-8 transition-transform group-hover:scale-110 pointer-events-none select-none"
                       />
                     </div>
                     <span className="text-xs font-bold text-pink-950 group-hover:text-pink-600 transition-colors font-playfair">
@@ -531,10 +548,9 @@ export default function App() {
                               className="h-10 flex items-center justify-center rounded-xl bg-pink-50/50 border border-pink-100/50 shadow-sm hover:scale-[1.08] hover:bg-pink-100/50 transition active:scale-90 cursor-pointer p-1.5"
                               title={st.label}
                             >
-                              <img
-                                src={getEmojiSvgUrl(st.emoji)}
-                                alt={st.label}
-                                className="h-7 w-7 object-contain pointer-events-none select-none"
+                              <EmojiImage
+                                emoji={st.emoji}
+                                className="h-7 w-7 pointer-events-none select-none"
                               />
                             </button>
                           ))}

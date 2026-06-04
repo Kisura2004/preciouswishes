@@ -3,6 +3,7 @@ import { Trash2, Shuffle, Plus, Layers, Type, Smile, Image as ImageIcon, Sparkle
 import { CardDesign, CardElement, CardOccasion } from '../types';
 import { FONTS_LIST, STICKERS_GALLERY } from '../constants';
 import { getEmojiSvgUrl } from '../utils';
+import EmojiImage from './EmojiImage';
 
 interface CardWorkspaceProps {
   design: CardDesign;
@@ -18,6 +19,21 @@ export default function CardWorkspace({
   onSelectElement
 }: CardWorkspaceProps) {
   const cardRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState<number>(1);
+
+  // Dynamically scale the fixed 800x600 layout space to perfectly preserve proportions on any device width
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const containerWidth = entry.contentRect.width;
+        setScale(containerWidth / 800);
+      }
+    });
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, []);
   
   // Dragging state
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -203,111 +219,131 @@ export default function CardWorkspace({
           )}
         </div>
 
-        {/* Card composit box container */}
+        {/* Precise Aspect Ratio and Resolution indicator */}
+        <div className="mb-3 w-full flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-mono text-pink-700 bg-[#fffdfa]/60 backdrop-blur-md px-4 py-2 rounded-xl border border-pink-100 shadow-sm shadow-pink-100/10">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-white bg-pink-450 px-2 py-0.5 rounded text-[9px] tracking-wider uppercase">Proportions: 4:3</span>
+            <span>Layout Draft Size: <strong className="text-pink-950 font-bold">800 × 600 px</strong></span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span>Download Resolution: <strong className="text-emerald-800 font-bold">2400 × 1800 px (3x HD print output)</strong></span>
+          </div>
+        </div>
+
+        {/* Card composit base scaling container */}
         <div 
-          ref={cardRef}
-          id="preciouswishes-print-card"
-          className="relative aspect-[4/3] w-full max-w-xl overflow-hidden rounded-2xl shadow-lg border-[12px] border-white backdrop-blur-[2px] transition-all select-none touch-none"
-          style={{
-            background: design.backgroundColor,
-            backgroundImage: design.backgroundGradient ? design.backgroundGradient : undefined,
-          }}
-          onMouseMove={handleMouseMove}
-          onTouchMove={handleTouchMove}
-          onMouseUp={handleDragEnd}
-          onTouchEnd={handleDragEnd}
-          onClick={() => onSelectElement(null)} // Click canvas blank to deselect
+          ref={containerRef}
+          className="relative w-full aspect-[4/3] max-w-xl overflow-hidden rounded-2xl bg-white/20 select-none touch-none"
         >
-          {/* Background patterns overlay */}
-          {design.backgroundPattern === 'dots' && (
-            <div className="pointer-events-none absolute inset-0 pattern-dots" />
-          )}
-          {design.backgroundPattern === 'dots-white' && (
-            <div className="pointer-events-none absolute inset-0 pattern-dots-white" />
-          )}
-          {design.backgroundPattern === 'stripes' && (
-            <div className="pointer-events-none absolute inset-0 pattern-stripes animate-pulse duration-10000" />
-          )}
-          {design.backgroundPattern === 'stripes-white' && (
-            <div className="pointer-events-none absolute inset-0 pattern-stripes-white" />
-          )}
+          <div 
+            ref={cardRef}
+            id="preciouswishes-print-card"
+            className="absolute left-0 top-0 overflow-hidden rounded-2xl shadow-lg border-[16px] border-white select-none touch-none select-none transition-shadow"
+            style={{
+              width: '800px',
+              height: '600px',
+              background: design.backgroundColor,
+              backgroundImage: design.backgroundGradient ? design.backgroundGradient : undefined,
+              transform: `scale(${scale})`,
+              transformOrigin: 'top left',
+            }}
+            onMouseMove={handleMouseMove}
+            onTouchMove={handleTouchMove}
+            onMouseUp={handleDragEnd}
+            onTouchEnd={handleDragEnd}
+            onClick={() => onSelectElement(null)} // Click canvas blank to deselect
+          >
+            {/* Background patterns overlay */}
+            {design.backgroundPattern === 'dots' && (
+              <div className="pointer-events-none absolute inset-0 pattern-dots" />
+            )}
+            {design.backgroundPattern === 'dots-white' && (
+              <div className="pointer-events-none absolute inset-0 pattern-dots-white" />
+            )}
+            {design.backgroundPattern === 'stripes' && (
+              <div className="pointer-events-none absolute inset-0 pattern-stripes animate-pulse duration-10000" />
+            )}
+            {design.backgroundPattern === 'stripes-white' && (
+              <div className="pointer-events-none absolute inset-0 pattern-stripes-white" />
+            )}
 
-          {/* RENDER CARD COMPLEX ELEMENTS */}
-          {design.elements.map((el) => {
-            const isSelected = el.id === selectedElementId;
-            const fontClass = el.type === 'text' ? getFontFamilyClass(el.fontFamily || 'font-sans') : '';
-            
-            return (
-              <div
-                key={el.id}
-                onMouseDown={(e) => handleElementMouseDown(e, el)}
-                onTouchStart={(e) => handleElementTouchStart(e, el)}
-                onClick={(e) => e.stopPropagation()}
-                style={{
-                  left: `${el.x}%`,
-                  top: `${el.y}%`,
-                  zIndex: el.zIndex,
-                  transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
-                }}
-                className={`absolute cursor-pointer p-2 transition-all select-none touch-none ${
-                  isSelected 
-                    ? 'ring-2 ring-pink-400 ring-offset-2 rounded-lg bg-pink-100/30 backdrop-blur-[1px]' 
-                    : 'hover:ring-1 hover:ring-pink-200 rounded'
-                }`}
-              >
-                {el.type === 'text' ? (
-                  <p
-                    style={{
-                      fontSize: `${el.fontSize || 16}px`,
-                      color: el.color || '#334155',
-                      textAlign: el.align || 'center',
-                    }}
-                    className={`${fontClass} leading-snug whitespace-pre-wrap max-w-[280px] ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
-                  >
-                    {el.text || 'Type Message...'}
-                  </p>
-                ) : el.type === 'sticker' ? (
-                  <div
-                    style={{
-                      width: `${el.fontSize || 40}px`,
-                      height: `${el.fontSize || 40}px`,
-                    }}
-                    className="flex items-center justify-center select-none"
-                  >
-                    <img
-                      src={getEmojiSvgUrl(el.src)}
-                      alt="Sticker Stamp"
-                      referrerPolicy="no-referrer"
-                      className="max-w-full max-h-full object-contain pointer-events-none select-none"
-                    />
-                  </div>
-                ) : el.type === 'image' ? (
-                  <div
-                    style={{
-                      width: `${el.width || 120}px`,
-                      height: `${el.height || 100}px`,
-                      borderRadius: `${el.borderRadius || 0}px`
-                    }}
-                    className="overflow-hidden border border-pink-100 shadow-sm"
-                  >
-                    <img
-                      src={el.src}
-                      alt="Card Element"
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover pointer-events-none"
-                    />
-                  </div>
-                ) : null}
+            {/* RENDER CARD COMPLEX ELEMENTS */}
+            {design.elements.map((el) => {
+              const isSelected = el.id === selectedElementId;
+              const fontClass = el.type === 'text' ? getFontFamilyClass(el.fontFamily || 'font-sans') : '';
+              
+              return (
+                <div
+                  key={el.id}
+                  onMouseDown={(e) => handleElementMouseDown(e, el)}
+                  onTouchStart={(e) => handleElementTouchStart(e, el)}
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    left: `${el.x}%`,
+                    top: `${el.y}%`,
+                    zIndex: el.zIndex,
+                    transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
+                  }}
+                  className={`absolute cursor-pointer p-2 transition-all select-none touch-none ${
+                    isSelected 
+                      ? 'ring-2 ring-pink-400 ring-offset-2 rounded-lg bg-pink-100/30 backdrop-blur-[1px]' 
+                      : 'hover:ring-1 hover:ring-pink-200 rounded'
+                  }`}
+                >
+                  {el.type === 'text' ? (
+                    <p
+                      style={{
+                        fontSize: `${el.fontSize || 16}px`,
+                        color: el.color || '#334155',
+                        textAlign: el.align || 'center',
+                      }}
+                      className={`${fontClass} leading-snug whitespace-pre-wrap max-w-[280px] ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
+                    >
+                      {el.text || 'Type Message...'}
+                    </p>
+                  ) : el.type === 'sticker' ? (
+                    <div
+                      style={{
+                        width: `${el.fontSize || 40}px`,
+                        height: `${el.fontSize || 40}px`,
+                      }}
+                      className="flex items-center justify-center select-none"
+                    >
+                      <EmojiImage
+                        emoji={el.src}
+                        className="max-w-full max-h-full object-contain pointer-events-none select-none"
+                      />
+                    </div>
+                  ) : el.type === 'image' ? (
+                    <div
+                      style={{
+                        width: `${el.width || 120}px`,
+                        height: `${el.height || 100}px`,
+                        borderRadius: `${el.borderRadius || 0}px`
+                      }}
+                      className="overflow-hidden border border-pink-100 shadow-sm"
+                    >
+                      <img
+                        src={el.src}
+                        alt="Card Element"
+                        crossOrigin="anonymous"
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover pointer-events-none"
+                      />
+                    </div>
+                  ) : null}
 
-                {/* Selected resizing/rotation border handler visually */}
-                {isSelected && (
-                  <div className="absolute -top-1.5 -right-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-pink-500 text-[8px] font-bold text-white shadow">
-                    ✨
-                  </div>
-                )}
-              </div>
-            );
-          })}
+                  {/* Selected resizing/rotation border handler visually */}
+                  {isSelected && (
+                    <div className="absolute -top-1.5 -right-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-pink-500 text-[8px] font-bold text-white shadow">
+                      ✨
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 
