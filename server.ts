@@ -203,9 +203,120 @@ async function sendGreetingEmail(item: any) {
   const pass = process.env.SMTP_PASS;
   const secure = process.env.SMTP_SECURE === "true" || port === 465;
   const fromEmail = process.env.SMTP_FROM_EMAIL || user || "preciouswishes@google-aistudio-build.app";
+  const resendApiKey = process.env.RESEND_API_KEY;
 
+  // Prefer Resend API if key is present
+  if (resendApiKey) {
+    console.log(`[Resend Engine] Dispatching scheduled e-card email for ${item.id} to ${item.recipientEmail}`);
+    try {
+      const cardDataUrl = item.cardDataUrl;
+      let resendAttachments: any[] = [];
+      let imageHtml = "";
+
+      if (cardDataUrl && cardDataUrl.startsWith("data:image/")) {
+        const base64Data = cardDataUrl.split(",")[1];
+        resendAttachments.push({
+          filename: "greeting-card.png",
+          content: base64Data,
+        });
+        imageHtml = `
+          <div style="margin: 25px 0; text-align: center; padding: 24px; border: 1px dashed #f472b6; background: #fffafb; border-radius: 12px;">
+            <p style="margin: 0; font-size: 15px; font-weight: bold; color: #881337;">✨ Your custom-designed digital greeting card is attached!</p>
+            <p style="margin: 6px 0 0; font-size: 13px; color: #9f1239; line-height: 1.4;">We have attached a high-resolution file (<strong>greeting-card.png</strong>) to this message so you can experience its beautiful design in pristine original quality.</p>
+          </div>
+        `;
+      } else {
+        imageHtml = `
+          <div style="margin: 25px 0; padding: 25px; background: #fffcfc; border-radius: 12px; border: 1px dashed #ffd1dc; text-align: center; color: #b86b7c;">
+            (Greeting card attachment ready below)
+          </div>
+        `;
+      }
+
+      // If domain isn't verified, Resend requires sender to be onboarding@resend.dev,
+      // but if the user has a production verified domain, they can customize it in SMTP_FROM_EMAIL
+      const resendFrom = process.env.SMTP_FROM_EMAIL || "onboarding@resend.dev";
+      const senderDisplayName = item.senderName || "PreciousWishes";
+
+      const requestBody: any = {
+        from: `PreciousWishes <${resendFrom}>`,
+        to: [item.recipientEmail],
+        reply_to: item.senderEmail || undefined,
+        subject: item.subject || "A Gorgeous Greeting Card is waiting for you! ✨",
+        html: `
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <style>
+              body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #fffdfa; color: #4b2a33; margin: 0; padding: 20px; }
+              .container { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 20px; border: 1px solid #fce8ec; overflow: hidden; box-shadow: 0 6px 18px rgba(228,113,113,0.06); }
+              .header { background: linear-gradient(135deg, #f472b6, #fb7185); padding: 35px 20px; text-align: center; color: #ffffff; }
+              .content { padding: 35px 25px; }
+              .footer { padding: 20px; text-align: center; font-size: 11px; color: #aa8891; background-color: #fffafb; border-top: 1px solid #fce8ec; }
+            </style>
+          </head>
+          <body>
+            <div class="container">
+              <div class="header">
+                <h1 style="margin: 0; font-size: 26px; font-weight: bold; letter-spacing: 0.5px;">PreciousWishes</h1>
+                <p style="margin: 6px 0 0; font-size: 13px; opacity: 0.95; font-style: italic;">Delightfully Simple Digital Card Designer</p>
+              </div>
+              
+              <div class="content">
+                <h2 style="font-size: 19px; color: #3e1b24; margin-top: 0; font-weight: bold;">Hello There! ✨</h2>
+                <p style="font-size: 15px; line-height: 1.6; color: #5c3b44;">
+                  <strong>${senderDisplayName}</strong> has created and designed a custom digital greeting card especially for you.
+                </p>
+                
+                ${imageHtml}
+                
+                <div style="text-align: center; margin-top: 25px;">
+                  <p style="color: #8a6771; font-size: 13px; font-style: italic;">
+                    "May this card fill your heart with joy and sweet memories!"
+                  </p>
+                </div>
+              </div>
+              
+              <div class="footer">
+                <p style="margin: 0 0 5px;">This email was securely delivered programmatically on behalf of ${senderDisplayName}.</p>
+                <p style="margin: 0;">Powered by <strong>PreciousWishes</strong> • The Ultimate Digital Card Studio</p>
+              </div>
+            </div>
+          </body>
+          </html>
+        `
+      };
+
+      if (resendAttachments.length > 0) {
+        requestBody.attachments = resendAttachments;
+      }
+
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${resendApiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(requestBody)
+      });
+
+      const resText = await response.text();
+      if (response.ok) {
+        console.log(`[Resend Engine] Dispatched email for card ${item.id} successfully to ${item.recipientEmail}`);
+        return true;
+      } else {
+        console.error(`[Resend Engine] Error sending email via Resend API: ${resText}`);
+      }
+    } catch (err) {
+      console.error(`[Resend Engine] Resend request caught exception:`, err);
+    }
+  }
+
+  // Fallback to traditional SMTP Transporter:
   if (!host || !user || !pass) {
-    console.warn(`[SMTP Client] Real email not sent for card ${item.id}. SMTP credentials missing in environment variables.`);
+    console.warn(`[Mail Dispatcher] Real email not sent for card ${item.id}. SMTP credentials missing in environment variables.`);
     return false;
   }
 
