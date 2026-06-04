@@ -30,6 +30,14 @@ export const PRESET_GRADIENTS = [
   { name: 'Peach Sorbet', value: 'linear-gradient(135deg, #fffaf0, #ffd8a8)' },
   { name: 'Lavender Blush', value: 'linear-gradient(135deg, #faf5ff, #f3e8ff)' },
   { name: 'Mint Dream', value: 'linear-gradient(135deg, #f0fdf4, #ccfbf1)' },
+  { name: 'Sunset Glow', value: 'linear-gradient(135deg, #fecdd3, #ffedd5, #fbcfe8)' },
+  { name: 'Ocean Breeze', value: 'linear-gradient(135deg, #ccfbf1, #e0f2fe, #f5f3ff)' },
+  { name: 'Golden Hour', value: 'linear-gradient(135deg, #ffedd5, #fdba74, #fecdd3)' },
+  { name: 'Cosmic Pastel', value: 'linear-gradient(135deg, #f3e8ff, #fae8ff, #e0f2fe)' },
+  { name: 'Warm Terracotta', value: 'linear-gradient(135deg, #ffedd5, #fed7aa, #fecaca)' },
+  { name: 'Emerald Dream', value: 'linear-gradient(135deg, #ecfdf5, #a7f3d0, #ccfbf1)' },
+  { name: 'Amethyst Mist', value: 'linear-gradient(135deg, #f5f3ff, #ddd6fe, #fbcfe8)' },
+  { name: 'Cherry Blossom', value: 'linear-gradient(135deg, #fff1f2, #ffe4e6, #fecdd3)' },
   { name: 'Pure White', value: '#ffffff' },
   { name: 'Soft Cream', value: '#fafaf9' },
   { name: 'Rose Petal', value: '#fff1f2' },
@@ -138,6 +146,71 @@ export const TEMPLATES_PRESETS: Record<string, CardDesign[]> = {
           fontSize: 40
         }
       ]
+    },
+    {
+      occasion: 'birthday',
+      backgroundColor: '#ffedd5',
+      backgroundGradient: 'linear-gradient(135deg, #ffedd5, #fed7aa)',
+      backgroundPattern: 'stripes',
+      elements: [
+        {
+          id: 'b2_1',
+          type: 'text',
+          x: 50,
+          y: 20,
+          rotation: 2,
+          zIndex: 1,
+          text: 'LET’S CELEBRATE!',
+          fontFamily: 'font-pacifico',
+          fontSize: 36,
+          color: '#ea580c',
+          align: 'center',
+          bold: true
+        },
+        {
+          id: 'b2_2',
+          type: 'text',
+          x: 50,
+          y: 66,
+          rotation: 0,
+          zIndex: 2,
+          text: 'Wishing you the happiest, wildest, and most memorable birthday ever! Put on your party hat and blow out those candles in style!',
+          fontFamily: 'font-sans',
+          fontSize: 15,
+          color: '#431407',
+          align: 'center'
+        },
+        {
+          id: 'b2_3',
+          type: 'sticker',
+          x: 50,
+          y: 44,
+          rotation: -10,
+          zIndex: 3,
+          src: '🥳',
+          fontSize: 54
+        },
+        {
+          id: 'b2_4',
+          type: 'sticker',
+          x: 25,
+          y: 42,
+          rotation: -25,
+          zIndex: 4,
+          src: '🎉',
+          fontSize: 45
+        },
+        {
+          id: 'b2_5',
+          type: 'sticker',
+          x: 76,
+          y: 42,
+          rotation: 25,
+          zIndex: 5,
+          src: '🎈',
+          fontSize: 45
+        }
+      ]
     }
   ],
   wedding: [
@@ -204,6 +277,72 @@ export const TEMPLATES_PRESETS: Record<string, CardDesign[]> = {
           fontSize: 24
         }
       ]
+    },
+    {
+      occasion: 'wedding',
+      backgroundColor: '#fff0f6',
+      backgroundGradient: 'linear-gradient(135deg, #fff0f6, #ffedd5)',
+      backgroundPattern: 'dots',
+      elements: [
+        {
+          id: 'w2_1',
+          type: 'text',
+          x: 50,
+          y: 22,
+          rotation: 0,
+          zIndex: 1,
+          text: 'Love In Bloom',
+          fontFamily: 'font-playfair',
+          fontSize: 32,
+          color: '#9d174d',
+          align: 'center',
+          bold: true
+        },
+        {
+          id: 'w2_2',
+          type: 'text',
+          x: 50,
+          y: 66,
+          rotation: 0,
+          zIndex: 2,
+          text: 'May your love shine brighter and your companionship grow deeper every single day. Here’s to a beautiful lifetime of shared dreams and true love.',
+          fontFamily: 'font-sans',
+          fontSize: 14,
+          color: '#4c0519',
+          align: 'center',
+          italic: true
+        },
+        {
+          id: 'w2_3',
+          type: 'sticker',
+          x: 50,
+          y: 44,
+          rotation: 5,
+          zIndex: 3,
+          src: '🕊️',
+          fontSize: 44
+        },
+        {
+          id: 'w2_4',
+          type: 'sticker',
+          x: 30,
+          y: 42,
+          rotation: -15,
+          zIndex: 4,
+          src: '🌸',
+          fontSize: 32
+        },
+        {
+          id: 'w2_5',
+          type: 'sticker',
+          x: 70,
+          y: 42,
+          rotation: 15,
+          zIndex: 5,
+          src: '🌸',
+          fontSize: 32
+        }
+      ]
     }
   ],
   goodluck: [
@@ -259,6 +398,71 @@ export const TEMPLATES_PRESETS: Record<string, CardDesign[]> = {
           zIndex: 4,
           src: '☀️',
           fontSize: 32
+        }
+      ]
+    },
+    {
+      occasion: 'goodluck',
+      backgroundColor: '#faf5ff',
+      backgroundGradient: 'linear-gradient(135deg, #faf5ff, #f3e8ff)',
+      backgroundPattern: 'dots-white',
+      elements: [
+        {
+          id: 'g2_1',
+          type: 'text',
+          x: 50,
+          y: 20,
+          rotation: 0,
+          zIndex: 1,
+          text: 'YOU GOT THIS!',
+          fontFamily: 'font-orbitron',
+          fontSize: 28,
+          color: '#6b21a8',
+          align: 'center',
+          bold: true
+        },
+        {
+          id: 'g2_2',
+          type: 'text',
+          x: 50,
+          y: 66,
+          rotation: 0,
+          zIndex: 2,
+          text: 'Step into your new adventure with complete confidence. Your talent, grit, and bright spirit will carry you straight to success. Go shine like a star!',
+          fontFamily: 'font-sans',
+          fontSize: 15,
+          color: '#3b0764',
+          align: 'center'
+        },
+        {
+          id: 'g2_3',
+          type: 'sticker',
+          x: 50,
+          y: 43,
+          rotation: 0,
+          zIndex: 3,
+          src: '⭐️',
+          fontSize: 48
+        },
+        {
+          id: 'g2_4',
+          type: 'sticker',
+          x: 28,
+          y: 42,
+          rotation: -15,
+          zIndex: 4,
+          src: '👑',
+          fontSize: 36
+        },
+        {
+          id: 'g2_5',
+          type: 'sticker',
+          x: 72,
+          y: 42,
+          rotation: 15,
+          zIndex: 5,
+          src: '✨',
+          fontSize: 36
         }
       ]
     }
@@ -327,6 +531,71 @@ export const TEMPLATES_PRESETS: Record<string, CardDesign[]> = {
           fontSize: 36
         }
       ]
+    },
+    {
+      occasion: 'congratulations',
+      backgroundColor: '#ecfdf5',
+      backgroundGradient: 'linear-gradient(135deg, #ecfdf5, #ccfbf1)',
+      backgroundPattern: 'stripes-white',
+      elements: [
+        {
+          id: 'c2_1',
+          type: 'text',
+          x: 50,
+          y: 20,
+          rotation: 0,
+          zIndex: 1,
+          text: 'OUTSTANDING JOB!',
+          fontFamily: 'font-space',
+          fontSize: 28,
+          color: '#065f46',
+          align: 'center',
+          bold: true
+        },
+        {
+          id: 'c2_2',
+          type: 'text',
+          x: 50,
+          y: 68,
+          rotation: 0,
+          zIndex: 2,
+          text: 'You set an ambitious goal, climbed the high mountain, and made it happen. Cheers to this sensational victory! Pop the champagne!',
+          fontFamily: 'font-sans',
+          fontSize: 15,
+          color: '#064e3b',
+          align: 'center'
+        },
+        {
+          id: 'c2_3',
+          type: 'sticker',
+          x: 50,
+          y: 44,
+          rotation: 12,
+          zIndex: 3,
+          src: '🥂',
+          fontSize: 48
+        },
+        {
+          id: 'c2_4',
+          type: 'sticker',
+          x: 24,
+          y: 45,
+          rotation: -15,
+          zIndex: 4,
+          src: '🎆',
+          fontSize: 40
+        },
+        {
+          id: 'c2_5',
+          type: 'sticker',
+          x: 76,
+          y: 45,
+          rotation: 15,
+          zIndex: 5,
+          src: '✨',
+          fontSize: 36
+        }
+      ]
     }
   ],
   getwell: [
@@ -384,6 +653,71 @@ export const TEMPLATES_PRESETS: Record<string, CardDesign[]> = {
           fontSize: 30
         }
       ]
+    },
+    {
+      occasion: 'getwell',
+      backgroundColor: '#fffdfa',
+      backgroundGradient: 'linear-gradient(135deg, #fffdfa, #fdf6e2)',
+      backgroundPattern: 'dots',
+      elements: [
+        {
+          id: 'gw2_1',
+          type: 'text',
+          x: 50,
+          y: 20,
+          rotation: 0,
+          zIndex: 1,
+          text: 'Sending Healing Hugs',
+          fontFamily: 'font-vibes',
+          fontSize: 42,
+          color: '#b45309',
+          align: 'center',
+          bold: true
+        },
+        {
+          id: 'gw2_2',
+          type: 'text',
+          x: 50,
+          y: 68,
+          rotation: 0,
+          zIndex: 2,
+          text: 'A little note to wrap you in tender warmth. Just focus on resting up, taking deep breaths, and healing day by day. Better, brighter days are ahead!',
+          fontFamily: 'font-sans',
+          fontSize: 14,
+          color: '#78350f',
+          align: 'center'
+        },
+        {
+          id: 'gw2_3',
+          type: 'sticker',
+          x: 50,
+          y: 44,
+          rotation: 5,
+          zIndex: 3,
+          src: '🧸',
+          fontSize: 48
+        },
+        {
+          id: 'gw2_4',
+          type: 'sticker',
+          x: 26,
+          y: 42,
+          rotation: -10,
+          zIndex: 4,
+          src: '☀️',
+          fontSize: 36
+        },
+        {
+          id: 'gw2_5',
+          type: 'sticker',
+          x: 74,
+          y: 42,
+          rotation: 10,
+          zIndex: 5,
+          src: '🌸',
+          fontSize: 36
+        }
+      ]
     }
   ],
   anniversary: [
@@ -428,6 +762,71 @@ export const TEMPLATES_PRESETS: Record<string, CardDesign[]> = {
           fontSize: 15,
           color: '#4c0519',
           align: 'center'
+        }
+      ]
+    },
+    {
+      occasion: 'anniversary',
+      backgroundColor: '#ffe4e6',
+      backgroundGradient: 'linear-gradient(135deg, #ffe4e6, #fecdd3)',
+      backgroundPattern: 'dots-white',
+      elements: [
+        {
+          id: 'a2_1',
+          type: 'text',
+          x: 50,
+          y: 22,
+          rotation: 0,
+          zIndex: 1,
+          text: 'Together Forever',
+          fontFamily: 'font-playfair',
+          fontSize: 32,
+          color: '#9f1239',
+          align: 'center',
+          bold: true
+        },
+        {
+          id: 'a2_2',
+          type: 'text',
+          x: 50,
+          y: 68,
+          rotation: 0,
+          zIndex: 2,
+          text: 'Through every happy shared milestone, quiet morning, and joyful memory, your love story continues to inspire. Happy Anniversary to a perfect couple!',
+          fontFamily: 'font-sans',
+          fontSize: 14,
+          color: '#4c0519',
+          align: 'center'
+        },
+        {
+          id: 'a2_3',
+          type: 'sticker',
+          x: 50,
+          y: 44,
+          rotation: 0,
+          zIndex: 3,
+          src: '❤️',
+          fontSize: 48
+        },
+        {
+          id: 'a2_4',
+          type: 'sticker',
+          x: 26,
+          y: 42,
+          rotation: -10,
+          zIndex: 4,
+          src: '🥂',
+          fontSize: 36
+        },
+        {
+          id: 'a2_5',
+          type: 'sticker',
+          x: 74,
+          y: 42,
+          rotation: 10,
+          zIndex: 5,
+          src: '✨',
+          fontSize: 32
         }
       ]
     }
@@ -476,6 +875,71 @@ export const TEMPLATES_PRESETS: Record<string, CardDesign[]> = {
           align: 'center'
         }
       ]
+    },
+    {
+      occasion: 'thankyou',
+      backgroundColor: '#fffbeb',
+      backgroundGradient: 'linear-gradient(135deg, #fffbeb, #fef3c7)',
+      backgroundPattern: 'stripes',
+      elements: [
+        {
+          id: 't2_1',
+          type: 'text',
+          x: 50,
+          y: 20,
+          rotation: 0,
+          zIndex: 1,
+          text: 'Grateful Beyond Words',
+          fontFamily: 'font-vibes',
+          fontSize: 44,
+          color: '#b45309',
+          align: 'center',
+          bold: true
+        },
+        {
+          id: 't2_2',
+          type: 'text',
+          x: 50,
+          y: 66,
+          rotation: 0,
+          zIndex: 2,
+          text: 'Thank you for your infinite kindness, caring heart, and for being such a wonderful anchor when it mattered most. I am incredibly fortunate to know you!',
+          fontFamily: 'font-sans',
+          fontSize: 14,
+          color: '#78350f',
+          align: 'center'
+        },
+        {
+          id: 't2_3',
+          type: 'sticker',
+          x: 50,
+          y: 43,
+          rotation: -5,
+          zIndex: 3,
+          src: '🌸',
+          fontSize: 48
+        },
+        {
+          id: 't2_4',
+          type: 'sticker',
+          x: 28,
+          y: 42,
+          rotation: -10,
+          zIndex: 4,
+          src: '🙏',
+          fontSize: 36
+        },
+        {
+          id: 't2_5',
+          type: 'sticker',
+          x: 72,
+          y: 42,
+          rotation: 10,
+          zIndex: 5,
+          src: '✨',
+          fontSize: 32
+        }
+      ]
     }
   ],
   graduation: [
@@ -521,6 +985,71 @@ export const TEMPLATES_PRESETS: Record<string, CardDesign[]> = {
           fontSize: 16,
           color: '#334155',
           align: 'center'
+        }
+      ]
+    },
+    {
+      occasion: 'graduation',
+      backgroundColor: '#e0f2fe',
+      backgroundGradient: 'linear-gradient(135deg, #e0f2fe, #bae6fd)',
+      backgroundPattern: 'dots',
+      elements: [
+        {
+          id: 'gr2_1',
+          type: 'text',
+          x: 50,
+          y: 20,
+          rotation: 0,
+          zIndex: 1,
+          text: 'ADVENTURE AWAITS!',
+          fontFamily: 'font-space',
+          fontSize: 30,
+          color: '#0369a1',
+          align: 'center',
+          bold: true
+        },
+        {
+          id: 'gr2_2',
+          type: 'text',
+          x: 50,
+          y: 68,
+          rotation: 0,
+          zIndex: 2,
+          text: 'Hats off to the graduate! Your spectacular hard work has opened doors to infinite opportunities. Trust your remarkable path and always dream big!',
+          fontFamily: 'font-sans',
+          fontSize: 15,
+          color: '#075985',
+          align: 'center'
+        },
+        {
+          id: 'gr2_3',
+          type: 'sticker',
+          x: 50,
+          y: 44,
+          rotation: -10,
+          zIndex: 3,
+          src: '🎓',
+          fontSize: 54
+        },
+        {
+          id: 'gr2_4',
+          type: 'sticker',
+          x: 26,
+          y: 42,
+          rotation: -15,
+          zIndex: 4,
+          src: '📜',
+          fontSize: 36
+        },
+        {
+          id: 'gr2_5',
+          type: 'sticker',
+          x: 74,
+          y: 42,
+          rotation: 15,
+          zIndex: 5,
+          src: '🌈',
+          fontSize: 36
         }
       ]
     }

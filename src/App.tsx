@@ -25,11 +25,10 @@ import html2canvas from 'html2canvas';
 import { CardDesign, CardElement, CardOccasion } from './types';
 import { OCCASIONS_LIST, PRESET_GRADIENTS, STICKERS_GALLERY, TEMPLATES_PRESETS } from './constants';
 import CardWorkspace from './components/CardWorkspace';
-import SchedulesLog from './components/SchedulesLog';
 
 export default function App() {
   // Navigation State
-  const [currentTab, setCurrentTab] = useState<'home' | 'studio' | 'schedules'>('home');
+  const [currentTab, setCurrentTab] = useState<'home' | 'studio'>('home');
   
   // Custom design states
   const [selectedOccasion, setSelectedOccasion] = useState<CardOccasion>('birthday');
@@ -42,18 +41,6 @@ export default function App() {
 
   // Active editor tab: 'background' | 'elements'
   const [studioTab, setStudioTab] = useState<'background' | 'elements'>('background');
-
-  const [pendingAction, setPendingAction] = useState<{ type: 'download' | 'schedule' } | null>(null);
-
-  // Scheduling Dialog states
-  const [isSchedulingOpen, setIsSchedulingOpen] = useState(false);
-  const [recipientEmail, setRecipientEmail] = useState('');
-  const [senderName, setSenderName] = useState('');
-  const [senderEmail, setSenderEmail] = useState('');
-  const [subject, setSubject] = useState('');
-  const [scheduledTime, setScheduledTime] = useState('');
-  const [cardSnapshotData, setCardSnapshotData] = useState<string>('');
-  const [isSubmittingSchedule, setIsSubmittingSchedule] = useState(false);
 
   // Custom Iframe Safe Confirmation & Dialog States
   const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -109,39 +96,7 @@ export default function App() {
     setStudioTab('background');
   };
 
-  // Pre-load and background check for schedules inside localStorage 
-  useEffect(() => {
-    const checkLocalSchedules = () => {
-      try {
-        const localDataStr = localStorage.getItem('preciouswishes_local_schedules');
-        if (!localDataStr) return;
-        const localData = JSON.parse(localDataStr);
-        let changed = false;
-        const now = new Date();
 
-        localData.forEach((item: any) => {
-          if (item.status === 'pending' && new Date(item.scheduledTime) <= now) {
-            item.status = 'sent';
-            changed = true;
-            console.log(`[Browser Dispatcher] Automatically dispatched item: ${item.id} to ${item.recipientEmail}`);
-          }
-        });
-
-        if (changed) {
-          localStorage.setItem('preciouswishes_local_schedules', JSON.stringify(localData));
-          // Dispatch a custom event to notify SchedulesLog component if it is active
-          window.dispatchEvent(new Event('preciouswishes_schedules_updated'));
-        }
-      } catch (e) {
-        // Quiet slurp
-      }
-    };
-
-    // Check immediately and then every 12 seconds
-    checkLocalSchedules();
-    const interval = setInterval(checkLocalSchedules, 12000);
-    return () => clearInterval(interval);
-  }, []);
 
   // Element additions
   const handleAddNewText = () => {
@@ -231,7 +186,7 @@ export default function App() {
   };
 
   // Direct High Fidelity Capture Flow Without Video Ads
-  const executeCardSnapshot = async (actionType: 'download' | 'schedule') => {
+  const executeCardSnapshot = async () => {
     setSelectedElementId(null); // Remove selection handles instantly for clean export
     
     // Process capturing image using html2canvas
@@ -248,98 +203,16 @@ export default function App() {
       
       const cardImgData = canvas.toDataURL('image/png');
 
-      if (actionType === 'download') {
-        const link = document.createElement('a');
-        link.download = `preciouswishes_${selectedOccasion}_card.png`;
-        link.href = cardImgData;
-        link.click();
-      } else if (actionType === 'schedule') {
-        setCardSnapshotData(cardImgData);
-        
-        // Auto-populate default fields corresponding to context
-        setSubject(`A Special ${selectedOccasion.toUpperCase()} Greeting Card for You! 💌✨`);
-        const now = new Date();
-        now.setMinutes(now.getMinutes() + 10); // Standard scheduler delay (10 mins in future)
-        const localISO = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-        setScheduledTime(localISO);
-        
-        setIsSchedulingOpen(true);
-      }
+      const link = document.createElement('a');
+      link.download = `preciouswishes_${selectedOccasion}_card.png`;
+      link.href = cardImgData;
+      link.click();
     } catch (err) {
       console.error('Failed to snapshot card frame', err);
       setCustomAlert({
         title: 'Snapshot Action Needed',
         message: 'Snapshot creation failed due to sandbox constraints. If downloading doesn\'t trigger, please open the app in a new browser tab and try again.'
       });
-    }
-  };
-
-  // Confirm Save Schedule to DB or local storage fallback
-  const handleConfirmScheduleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!recipientEmail || !scheduledTime) return;
-
-    setIsSubmittingSchedule(true);
-    const schedulePayload = {
-      recipientEmail,
-      senderName: senderName || 'Someone Special',
-      senderEmail: senderEmail || 'preciouswishes-no-reply@aistudio-build.app',
-      subject,
-      scheduledTime: new Date(scheduledTime).toISOString(),
-      cardDataUrl: cardSnapshotData,
-      cardDesign: design
-    };
-
-    try {
-      const response = await fetch('/api/schedule', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(schedulePayload)
-      });
-
-      if (response.ok) {
-        setIsSchedulingOpen(false);
-        // Clean scheduling panel variables
-        setRecipientEmail('');
-        setSenderName('');
-        setSenderEmail('');
-        setSubject('');
-        
-        // Redirect to Schedules management board showing list!
-        setCurrentTab('schedules');
-        return;
-      }
-      throw new Error('API returned failure status code');
-    } catch (err) {
-      console.warn('API connection offline or unavailable, scheduling using browser localStorage instead:', err);
-      // Safely queue within localStorage
-      try {
-        const localDataStr = localStorage.getItem('preciouswishes_local_schedules');
-        const list = localDataStr ? JSON.parse(localDataStr) : [];
-        const newItem = {
-          id: "sc_" + Math.random().toString(36).substring(2, 11),
-          ...schedulePayload,
-          status: "pending",
-          createdAt: new Date().toISOString()
-        };
-        list.push(newItem);
-        localStorage.setItem('preciouswishes_local_schedules', JSON.stringify(list));
-        
-        setIsSchedulingOpen(false);
-        setRecipientEmail('');
-        setSenderName('');
-        setSenderEmail('');
-        setSubject('');
-        setCurrentTab('schedules');
-      } catch (localErr) {
-        console.error('LocalStorage write failed:', localErr);
-        setCustomAlert({
-          title: 'Storage Capacity Exceeded',
-          message: 'Failed to queue schedule inside browser localStorage. Your browser cache might be full. Clear some storage or test in a fresh session.'
-        });
-      }
-    } finally {
-      setIsSubmittingSchedule(false);
     }
   };
 
@@ -382,17 +255,6 @@ export default function App() {
           >
             Studio
           </button>
-          
-          <button
-            onClick={() => setCurrentTab('schedules')}
-            className={`relative rounded-full px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
-              currentTab === 'schedules'
-                ? 'bg-pink-400 text-white shadow-sm'
-                : 'text-pink-850 hover:bg-pink-50'
-            }`}
-          >
-            Schedules & Dispatch
-          </button>
         </nav>
       </header>
 
@@ -412,10 +274,10 @@ export default function App() {
                   <Sparkles size={13} /> Delightful Card Creator
                 </span>
                 <h1 className="text-3xl font-bold md:text-5xl tracking-tight leading-none font-playfair text-pink-950">
-                  Design & Schedule Lovely Custom Greeting Cards
+                  Design Beautiful Custom Digital Greeting Cards
                 </h1>
                 <p className="text-pink-900/90 text-sm md:text-base leading-relaxed font-sans">
-                  PreciousWishes provides you with beautiful templates, clean customized typography layers, cute stickers, and custom image layers to create perfect greeting cards. Download them instantly or schedule automated email deliveries!
+                  PreciousWishes provides you with beautiful templates, clean customized typography layers, cute stickers, and custom image layers to create perfect greeting cards. Download them instantly in high resolution!
                 </p>
                 
                 <div className="pt-2">
@@ -688,181 +550,21 @@ export default function App() {
               </button>
 
               <button
-                onClick={() => executeCardSnapshot('download')}
+                onClick={() => executeCardSnapshot()}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-pink-400 text-white px-5 py-3 text-xs font-bold hover:bg-pink-500 transition active:scale-95 cursor-pointer shadow-sm text-center"
                 title="Save PNG image file"
               >
                 <Download size={13} />
                 <span>Download Card (HD)</span>
               </button>
-
-              <button
-                onClick={() => executeCardSnapshot('schedule')}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#fffdfa] border border-pink-200 px-5 py-3 text-xs font-bold text-pink-850 hover:bg-pink-50 transition active:scale-95 cursor-pointer shadow-sm text-center"
-                title="Schedule email dispatch"
-              >
-                <Clock size={13} className="text-pink-500" />
-                <span>Schedule Email Dispatch</span>
-              </button>
             </div>
 
-          </div>
-        )}
-
-        {currentTab === 'schedules' && (
-          /* SCHEDULING MANAGEMENT SCREEN */
-          <div className="animate-fadeIn">
-            <SchedulesLog
-              onBackToStudio={() => {
-                setCurrentTab('studio');
-              }}
-              senderDefaultEmail={senderEmail}
-            />
           </div>
         )}
 
       </main>
 
-      {/* FULL EMAIL SCHEDULING FORM OVERLAY DIALOG */}
-      {isSchedulingOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4 backdrop-blur-sm overflow-y-auto">
-          <div className="relative w-full max-w-lg rounded-3xl border border-slate-200 bg-white shadow-2xl my-auto flex flex-col max-h-[94vh] overflow-hidden">
-            
-            <div className="bg-slate-900 px-6 py-4 text-white flex items-center justify-between flex-shrink-0">
-              <div className="flex items-center gap-2">
-                <Calendar size={18} className="text-amber-400" />
-                <span className="text-sm font-bold tracking-tight">Configure Greeting Card Schedule</span>
-              </div>
-              <button
-                onClick={() => setIsSchedulingOpen(false)}
-                className="rounded-full bg-slate-800 p-1 text-slate-400 hover:bg-slate-700 hover:text-white transition"
-              >
-                ✕
-              </button>
-            </div>
 
-            <form onSubmit={handleConfirmScheduleSubmit} className="p-6 space-y-4 text-xs text-slate-700 overflow-y-auto max-h-[74vh]">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block font-bold mb-1 uppercase text-slate-400 text-[10px] tracking-wider">
-                    Recipient's Email Address
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="e.g. sarah@family-mail.com"
-                    value={recipientEmail}
-                    onChange={(e) => setRecipientEmail(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 text-xs text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold mb-1 uppercase text-slate-400 text-[10px] tracking-wider">
-                    Dispatch Date & Local Time
-                  </label>
-                  <input
-                    type="datetime-local"
-                    required
-                    value={scheduledTime}
-                    onChange={(e) => setScheduledTime(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 text-xs text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block font-bold mb-1 uppercase text-slate-400 text-[10px] tracking-wider">
-                    Your Name (Sender)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Grandma, Cousin Alex"
-                    value={senderName}
-                    onChange={(e) => setSenderName(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 text-xs text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold mb-1 uppercase text-slate-450 text-[10px] tracking-wider">
-                    Sender Email <span className="font-normal capitalize text-slate-450">(optional)</span>
-                  </label>
-                  <input
-                    type="email"
-                    placeholder="e.g. alex@friend.com"
-                    value={senderEmail}
-                    onChange={(e) => setSenderEmail(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 text-xs text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold mb-1 uppercase text-slate-450 text-[10px] tracking-wider">
-                  Email Subject Headline
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Subject of the email"
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-2.5 text-xs text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              {/* Layout Snapshot confirmation thumbnail */}
-              <div className="bg-slate-50 p-3 rounded-2xl border border-slate-150 flex gap-3.5 items-center">
-                <div className="h-14 w-12 rounded bg-white border border-slate-200 shadow-sm overflow-hidden flex-shrink-0">
-                  {cardSnapshotData ? (
-                    <img src={cardSnapshotData} alt="Export Snapshot Thumbnail" className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-[10px] text-slate-400">Card</div>
-                  )}
-                </div>
-                <div>
-                  <h4 className="font-semibold text-slate-800 text-[11px] leading-tight">Card Snapshot rendering processed...</h4>
-                  <p className="text-[10px] text-slate-450 mt-0.5">High-fidelity HD PNG snapshot is bundled, ready to be dispatched as a premium email attachment card.</p>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-slate-150 pt-5 mt-5">
-                <span className="text-[10px] text-slate-400">Powered by the auto-dispatch system.</span>
-                
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsSchedulingOpen(false)}
-                    className="rounded-xl border border-slate-200 bg-white px-4 py-2 font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-800 transition"
-                  >
-                    Cancel
-                  </button>
-
-                  <button
-                    type="submit"
-                    disabled={isSubmittingSchedule}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-650 px-5 py-2 font-bold text-white hover:bg-indigo-600 transition disabled:opacity-50 active:scale-95 cursor-pointer shadow-md shadow-indigo-600/15"
-                  >
-                    {isSubmittingSchedule ? (
-                      <>
-                        <Loader size={12} className="animate-spin" />
-                        <span>Scheduling...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send size={12} />
-                        <span>Confirm Schedule ✨</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* CUSTOM RESET WORKSPACE CONFIRMATION MODAL */}
       {showResetConfirm && (
