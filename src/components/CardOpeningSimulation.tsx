@@ -58,8 +58,8 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
         setContainerWidth(fullWidth);
         const isMobile = fullWidth < 640;
         // Accurate side-by-side padding calculation to avoid container overflow/borders clipping
-        const padding = isMobile ? 48 : 80;
-        const width = Math.min(800, Math.max(280, fullWidth - padding));
+        const padding = isMobile ? 16 : 80;
+        const width = Math.min(800, Math.max(200, fullWidth - padding));
         setSimWidth(width);
       }
     });
@@ -346,12 +346,12 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
         >
           {/* Outer Scale Wrapper to fit any viewport dynamically without ratio distortions */}
           <div 
-            className="absolute origin-top-left transition-all duration-700"
+            className="absolute left-1/2 top-1/2 transition-all duration-700"
             style={{
               width: `${profile.simPageWidth * 2}px`,
               height: `${profile.simPageHeight}px`,
-              transform: `scale(${scaleFactor})`,
-              transformOrigin: 'top left'
+              transform: `translate(-50%, -50%) scale(${scaleFactor})`,
+              transformOrigin: 'center center'
             }}
           >
             {/* Main Card Pivot Box with ambient 3D swaying parallax tilt */}
