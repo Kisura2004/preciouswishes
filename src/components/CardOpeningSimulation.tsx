@@ -35,6 +35,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign }: CardOp
   const [activeTrack, setActiveTrack] = useState<string>('dream');
   const [volume, setVolume] = useState<number>(0.6);
   const [isMuted, setIsMuted] = useState(false);
+  const [containerWidth, setContainerWidth] = useState<number>(640);
   const [simWidth, setSimWidth] = useState<number>(640);
   const [customTrackName, setCustomTrackName] = useState<string>('');
   
@@ -51,8 +52,12 @@ export default function CardOpeningSimulation({ design, onUpdateDesign }: CardOp
     if (!containerRef.current) return;
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        // Leave margins on tablet/mobile screens
-        const width = Math.min(800, Math.max(280, entry.contentRect.width - 24));
+        const fullWidth = entry.contentRect.width;
+        setContainerWidth(fullWidth);
+        const isMobile = fullWidth < 640;
+        // Accurate side-by-side padding calculation to avoid container overflow/borders clipping
+        const padding = isMobile ? 48 : 80;
+        const width = Math.min(800, Math.max(280, fullWidth - padding));
         setSimWidth(width);
       }
     });
@@ -195,6 +200,19 @@ export default function CardOpeningSimulation({ design, onUpdateDesign }: CardOp
     };
   }, []);
 
+  const [ambientAngle, setAmbientAngle] = useState(0);
+  useEffect(() => {
+    let animId: number;
+    const start = Date.now();
+    const tick = () => {
+      const elapsed = (Date.now() - start) / 1000;
+      setAmbientAngle(elapsed);
+      animId = requestAnimationFrame(tick);
+    };
+    animId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(animId);
+  }, []);
+
   // Listen to open triggers, and play chime + spawn confetti cascade
   const handleOpenCardToggle = () => {
     const nextState = !isOpen;
@@ -251,15 +269,20 @@ export default function CardOpeningSimulation({ design, onUpdateDesign }: CardOp
   const coverBgColor = design.coverColor || '#fb7185';
   const coverBgGradient = design.coverGradient || 'linear-gradient(to bottom right, #f43f5e, #fda4af)';
 
-  // Relative sizing calculations (maintain pristine visual symmetry)
-  const blockScale = simWidth / 800;
+  // Relative sizing and sways calculations (maintain pristine device-adaptive proportions)
+  const scaleFactor = simWidth / 800;
+  const blockScale = 0.5; // elements modeled on 800x600 size scale exactly half inside 400x300 pages
+
+  // Gentle floating 3D ambient swaying loops
+  const ambientTiltX = Math.sin(ambientAngle * 1.5) * 3; // slight float up down
+  const ambientTiltY = Math.cos(ambientAngle * 1.2) * 4; // slight float left right
   
   return (
     <div ref={containerRef} className="w-full space-y-6 flex flex-col items-center">
       
       {/* IMMERSIVE 3D SHOWCASE PANEL */}
       <div 
-        className="relative w-full max-w-4xl bg-gradient-to-b from-[#1e1518] to-[#120b0d] border border-pink-950/40 rounded-3xl p-6 sm:p-10 flex flex-col items-center justify-center overflow-hidden min-h-[440px] sm:min-h-[520px] shadow-2xl shadow-pink-950/20"
+        className="relative w-full max-w-4xl bg-gradient-to-b from-[#1e1518] to-[#120b0d] border border-pink-950/40 rounded-3xl p-4 sm:p-8 md:p-10 flex flex-col items-center justify-center overflow-hidden min-h-[440px] sm:min-h-[520px] shadow-2xl shadow-pink-950/20"
         style={{ contentVisibility: 'auto' }}
       >
         {/* Sky constellations micro ornaments */}
@@ -303,237 +326,260 @@ export default function CardOpeningSimulation({ design, onUpdateDesign }: CardOp
 
         {/* 3D SCENE ROOT BOX */}
         <div 
-          className="relative transition-all duration-700"
+          className="relative transition-all duration-700 overflow-visible flex items-center justify-center"
           style={{
             width: `${simWidth}px`,
-            height: `${simWidth * 0.75}px`,
+            height: `${simWidth * 0.375}px`, // Two 4:3 pages side-by-side means total height/width ratio of 300/800 = 0.375
+            minHeight: '150px'
           }}
         >
-          {/* Main Card Pivot Box */}
+          {/* Outer Scale Wrapper to fit any viewport dynamically without ratio distortions */}
           <div 
-            className="absolute inset-0 rounded-2xl select-none"
+            className="absolute origin-top-left transition-all duration-700"
             style={{
-              perspective: '1500px',
-              transformStyle: 'preserve-3d',
+              width: '800px',
+              height: '300px',
+              transform: `scale(${scaleFactor})`,
+              transformOrigin: 'top left'
             }}
           >
-            
-            {/* CARD BASE: STATIONARY INNER RIGHT BODY */}
+            {/* Main Card Pivot Box with ambient 3D swaying parallax tilt */}
             <div 
-              className="absolute right-0 top-0 w-1/2 h-full bg-white rounded-r-2xl overflow-hidden shadow-2xl border-l border-pink-100 flex flex-col justify-between"
+              className="absolute inset-0 select-none transition-all duration-1000"
               style={{
-                backfaceVisibility: 'hidden',
-                background: design.backgroundColor,
-                backgroundImage: design.backgroundGradient ? design.backgroundGradient : undefined,
-                boxShadow: '15px 15px 35px rgba(0,0,0,0.45)'
-              }}
-            >
-              {/* Outer patterned sheet inside */}
-              {design.backgroundPattern === 'dots' && <div className="pointer-events-none absolute inset-0 pattern-dots" />}
-              {design.backgroundPattern === 'dots-white' && <div className="pointer-events-none absolute inset-0 pattern-dots-white" />}
-              {design.backgroundPattern === 'stripes' && <div className="pointer-events-none absolute inset-0 pattern-stripes" />}
-              {design.backgroundPattern === 'stripes-white' && <div className="pointer-events-none absolute inset-0 pattern-stripes-white" />}
-
-              {/* RENDER DYNAMIC CARD ELEMENTS */}
-              <div className="absolute inset-0 p-3 overflow-hidden">
-                {design.elements.map((el) => {
-                  const fontClass = el.type === 'text' ? getFontFamilyClass(el.fontFamily || 'font-sans') : '';
-                  return (
-                    <div
-                      key={el.id}
-                      style={{
-                        left: `${el.x}%`,
-                        top: `${el.y}%`,
-                        zIndex: el.zIndex,
-                        transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg) scale(${blockScale})`,
-                        position: 'absolute',
-                      }}
-                      className="pointer-events-none select-none transition-transform"
-                    >
-                      {el.type === 'text' ? (
-                        <p
-                          style={{
-                            fontSize: `${el.fontSize || 16}px`,
-                            color: el.color || '#334155',
-                            textAlign: el.align || 'center',
-                          }}
-                          className={`${fontClass} leading-snug whitespace-pre-wrap max-w-[280px] ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
-                        >
-                          {el.text}
-                        </p>
-                      ) : el.type === 'sticker' ? (
-                        <div
-                          style={{
-                            width: `${el.fontSize || 40}px`,
-                            height: `${el.fontSize || 40}px`,
-                          }}
-                          className="flex items-center justify-center select-none"
-                        >
-                          <EmojiImage
-                            emoji={el.src || '✨'}
-                            className="max-w-full max-h-full object-contain"
-                          />
-                        </div>
-                      ) : el.type === 'image' ? (
-                        <div
-                          style={{
-                            width: `${el.width || 120}px`,
-                            height: `${el.height || 100}px`,
-                            borderRadius: `${el.borderRadius || 0}px`
-                          }}
-                          className="overflow-hidden border border-pink-100 shadow"
-                        >
-                          <img
-                            src={el.src}
-                            alt="Visual Frame"
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Gentle inner shadow fold spine mark */}
-              <div className="absolute top-0 left-0 w-6 h-full bg-gradient-to-r from-black/15 to-transparent pointer-events-none" />
-            </div>
-
-            {/* CARD BASE LEFT (Inner Left Page Backdrop) */}
-            <div
-              className={`absolute left-0 top-0 w-1/2 h-full bg-stone-50 rounded-l-2xl overflow-hidden transition-all duration-700 ${
-                isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-              }`}
-              style={{
-                backfaceVisibility: 'hidden',
-                WebkitBackfaceVisibility: 'hidden',
-                boxShadow: '-10px 15px 30px rgba(0,0,0,0.3)',
-              }}
-            >
-              <div className="absolute inset-0 border-r border-[#ece8e2] bg-[#fffdf9]/70 p-6 flex flex-col justify-between" style={{ backgroundImage: 'linear-gradient(45deg, #fbfaf8 25%, transparent 25%, transparent 75%, #fbfaf8 75%, #fbfaf8), linear-gradient(45deg, #fbfaf8 25%, transparent 25%, transparent 75%, #fbfaf8 75%, #fbfaf8)', backgroundSize: '20px 20px', backgroundPosition: '0 0, 10px 10px' }}>
-                <div className="space-y-2 mt-4 text-center">
-                  <span className="text-[10px] uppercase font-bold text-pink-400 tracking-widest block font-sans">Original Crafted Greeting</span>
-                  <div className="h-0.5 w-12 bg-pink-100 mx-auto" />
-                </div>
-                
-                {/* Visual flower mandala watermark */}
-                <div className="w-14 h-14 rounded-full border border-pink-100/50 flex items-center justify-center mx-auto opacity-35 self-center">
-                  <Sparkles size={20} className="text-pink-300" />
-                </div>
-
-                <div className="text-center text-[10px] text-pink-900/40 italic font-serif">
-                  Made with love using PreciousWishes
-                </div>
-              </div>
-              {/* Gentle inner spine gradient overlay */}
-              <div className="absolute top-0 right-0 w-6 h-full bg-gradient-to-l from-black/10 to-transparent pointer-events-none" />
-            </div>
-
-            {/* CARD COVER: HINGED OUTER COVER SHEET */}
-            <div 
-              onClick={handleOpenCardToggle}
-              className="absolute right-0 top-0 w-1/2 h-full rounded-r-2xl cursor-pointer select-none"
-              style={{
+                perspective: '2000px',
                 transformStyle: 'preserve-3d',
-                transformOrigin: 'left center',
-                transform: isOpen ? 'rotateY(-150deg)' : 'rotateY(0deg)',
+                transform: isOpen 
+                  ? `translateX(0) rotateX(${2 + ambientTiltX}deg) rotateY(${ambientTiltY}deg)` 
+                  : `translateX(-25%) scale(1.35) rotateX(${5 + ambientTiltX}deg) rotateY(${3 + ambientTiltY}deg)`,
                 transition: 'transform 1.6s cubic-bezier(0.25, 1, 0.5, 1)',
-                zIndex: isOpen ? 5 : 20,
               }}
             >
               
-              {/* COVER FACE FRONT: (Faced outwards when closed) */}
+              {/* CARD BASE: STATIONARY INNER RIGHT BODY (Perfect 4:3 Aspect Page) */}
               <div 
-                className="absolute inset-0 rounded-r-2xl p-6 sm:p-8 flex flex-col justify-between text-white overflow-hidden"
+                className="absolute right-0 top-0 w-1/2 h-full bg-white rounded-r-2xl overflow-hidden shadow-2xl border-l border-pink-100 flex flex-col justify-between"
                 style={{
                   backfaceVisibility: 'hidden',
-                  WebkitBackfaceVisibility: 'hidden',
-                  background: coverBgColor,
-                  backgroundImage: coverBgGradient,
-                  boxShadow: isOpen ? 'none' : '-5px 15px 35px rgba(0,0,0,0.55)',
+                  background: design.backgroundColor,
+                  backgroundImage: design.backgroundGradient ? design.backgroundGradient : undefined,
+                  boxShadow: '15px 15px 35px rgba(0,0,0,0.45)'
                 }}
               >
-                {/* Pattern overlay for front page */}
-                {design.coverPattern === 'stars' && (
-                  <div className="absolute inset-0 opacity-15 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, white 10%, transparent 11%)', backgroundSize: '24px 24px' }} />
-                )}
-                {design.coverPattern === 'stripes' && (
-                  <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: 'linear-gradient(45deg, white 25%, transparent 25%, transparent 75%, white 75%, white)', backgroundSize: '30px 30px' }} />
-                )}
+                {/* Outer patterned sheet inside */}
+                {design.backgroundPattern === 'dots' && <div className="pointer-events-none absolute inset-0 pattern-dots" />}
+                {design.backgroundPattern === 'dots-white' && <div className="pointer-events-none absolute inset-0 pattern-dots-white" />}
+                {design.backgroundPattern === 'stripes' && <div className="pointer-events-none absolute inset-0 pattern-stripes" />}
+                {design.backgroundPattern === 'stripes-white' && <div className="pointer-events-none absolute inset-0 pattern-stripes-white" />}
 
-                {/* Corner ornaments styling */}
-                <div className="absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 border-white/30 rounded-tl-sm pointer-events-none" />
-                <div className="absolute bottom-3 right-3 w-4 h-4 border-b-2 border-r-2 border-white/30 rounded-br-sm pointer-events-none" />
-
-                <div className="flex justify-between items-center relative z-10">
-                  <span className="text-[10px] font-mono tracking-widest text-[#fffdfa]/80 bg-white/10 px-2 py-0.5 rounded-full capitalize">
-                    🎉 {design.occasion} Edition
-                  </span>
-                  <div className="h-6 w-6 rounded-full bg-white/15 flex items-center justify-center">
-                    <Sparkles size={11} className="text-amber-100 animate-spin duration-5000" />
-                  </div>
+                {/* RENDER DYNAMIC CARD ELEMENTS */}
+                <div className="absolute inset-0 p-3 overflow-hidden">
+                  {design.elements.map((el) => {
+                    const fontClass = el.type === 'text' ? getFontFamilyClass(el.fontFamily || 'font-sans') : '';
+                    return (
+                      <div
+                        key={el.id}
+                        style={{
+                          left: `${el.x}%`,
+                          top: `${el.y}%`,
+                          zIndex: el.zIndex,
+                          transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg) scale(${blockScale})`,
+                          position: 'absolute',
+                        }}
+                        className="pointer-events-none select-none transition-transform"
+                      >
+                        {el.type === 'text' ? (
+                          <p
+                            style={{
+                              fontSize: `${el.fontSize || 16}px`,
+                              color: el.color || '#334155',
+                              textAlign: el.align || 'center',
+                            }}
+                            className={`${fontClass} leading-snug whitespace-pre-wrap max-w-[280px] ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
+                          >
+                            {el.text}
+                          </p>
+                        ) : el.type === 'sticker' ? (
+                          <div
+                            style={{
+                              width: `${el.fontSize || 40}px`,
+                              height: `${el.fontSize || 40}px`,
+                            }}
+                            className="flex items-center justify-center select-none"
+                          >
+                            <EmojiImage
+                              emoji={el.src || '✨'}
+                              className="max-w-full max-h-full object-contain"
+                            />
+                          </div>
+                        ) : el.type === 'image' ? (
+                          <div
+                            style={{
+                              width: `${el.width || 120}px`,
+                              height: `${el.height || 100}px`,
+                              borderRadius: `${el.borderRadius || 0}px`
+                            }}
+                            className="overflow-hidden border border-pink-100 shadow"
+                          >
+                            <img
+                              src={el.src}
+                              alt="Visual Frame"
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
                 </div>
 
-                {/* Decorative cover element card box */}
-                <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center py-4 relative z-10">
-                  {design.coverImage ? (
-                    <div className="h-28 w-24 rounded-xl border-2 border-white/80 shadow-md overflow-hidden bg-rose-50/20 rotate-[-2deg]">
-                      <img src={design.coverImage} alt="Cover graphic preview" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-                    </div>
-                  ) : (
-                    <div className="h-16 w-16 rounded-3xl bg-white/20 backdrop-blur-md flex items-center justify-center shadow-inner animate-pulse">
-                      <EmojiImage emoji={design.elements?.[0]?.src || '💝'} className="h-10 w-10" />
-                    </div>
-                  )}
-
-                  <div className="space-y-1 ml-0.5">
-                    <h2 className="text-lg sm:text-xl font-bold tracking-tight font-playfair leading-tight text-white drop-shadow-md">
-                      {currentCoverTitle}
-                    </h2>
-                    <p className="text-[10px] sm:text-xs text-white/80 font-sans tracking-wide">
-                      {currentCoverSubtitle}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Front sticker banner stamp */}
-                <div className="flex items-center justify-center relative z-10">
-                  <div className="h-0.5 bg-[#fffdfa]/40 flex-1" />
-                  <span className="px-3 text-[9px] uppercase font-bold tracking-widest text-white/80 font-sans">Click to open</span>
-                  <div className="h-0.5 bg-[#fffdfa]/40 flex-1" />
-                </div>
+                {/* Gentle inner shadow fold spine mark */}
+                <div className="absolute top-0 left-0 w-6 h-full bg-gradient-to-r from-black/15 to-transparent pointer-events-none" />
               </div>
 
-              {/* COVER FACE BACK: (Standard blank canvas fold backside on open, flipped in 3D rotation) */}
-              <div 
-                className="absolute inset-0 rounded-l-2xl bg-[#fcfcfa] border-r border-[#ecece9]"
+              {/* CARD BASE LEFT (Inner Left Page Backdrop) */}
+              <div
+                className={`absolute left-0 top-0 w-1/2 h-full bg-stone-50 rounded-l-2xl overflow-hidden transition-all duration-700 ${
+                  isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+                }`}
                 style={{
                   backfaceVisibility: 'hidden',
                   WebkitBackfaceVisibility: 'hidden',
-                  transform: 'rotateY(180deg)',
-                  boxShadow: 'inset 10px 0 30px rgba(0,0,0,0.06)'
+                  boxShadow: '-10px 15px 30px rgba(0,0,0,0.3)',
                 }}
               >
-                {/* Back of cover texture */}
-                <div className="absolute inset-0 p-6 flex flex-col items-center justify-center bg-stone-50 border-r border-[#ebdccb] shadow-inner font-serif">
-                  <div className="w-14 h-14 rounded-full border border-pink-200/40 p-4 bg-white shadow-xs flex items-center justify-center opacity-65">
-                    <Heart size={14} className="text-pink-400" fill="currentColor" />
+                <div className="absolute inset-0 border-r border-[#ece8e2] bg-[#fffdf9]/70 p-6 flex flex-col justify-between" style={{ backgroundImage: 'linear-gradient(45deg, #fbfaf8 25%, transparent 25%, transparent 75%, #fbfaf8 75%, #fbfaf8), linear-gradient(45deg, #fbfaf8 25%, transparent 25%, transparent 75%, #fbfaf8 75%, #fbfaf8)', backgroundSize: '20px 20px', backgroundPosition: '0 0, 10px 10px' }}>
+                  <div className="space-y-2 mt-4 text-center">
+                    <span className="text-[10px] uppercase font-bold text-pink-400 tracking-widest block font-sans">Original Crafted Greeting</span>
+                    <div className="h-0.5 w-12 bg-pink-100 mx-auto" />
+                  </div>
+                  
+                  {/* Visual flower mandala watermark */}
+                  <div className="w-14 h-14 rounded-full border border-pink-100/50 flex items-center justify-center mx-auto opacity-35 self-center">
+                    <Sparkles size={20} className="text-pink-300" />
+                  </div>
+
+                  <div className="text-center text-[10px] text-pink-900/40 italic font-serif">
+                    Made with love using PreciousWishes
                   </div>
                 </div>
+                {/* Gentle inner spine gradient overlay */}
+                <div className="absolute top-0 right-0 w-6 h-full bg-gradient-to-l from-black/10 to-transparent pointer-events-none" />
+              </div>
+
+              {/* CARD COVER: HINGED OUTER COVER SHEET */}
+              <div 
+                onClick={handleOpenCardToggle}
+                className="absolute right-0 top-0 w-1/2 h-full rounded-r-2xl cursor-pointer select-none"
+                style={{
+                  transformStyle: 'preserve-3d',
+                  transformOrigin: 'left center',
+                  transform: isOpen ? 'rotateY(-150deg)' : 'rotateY(0deg)',
+                  transition: 'transform 1.6s cubic-bezier(0.25, 1, 0.5, 1)',
+                  zIndex: isOpen ? 5 : 20,
+                }}
+              >
+                
+                {/* COVER FACE FRONT: (Faced outwards when closed) */}
+                <div 
+                  className="absolute inset-0 rounded-r-2xl p-6 flex flex-col justify-between text-white overflow-hidden"
+                  style={{
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
+                    background: coverBgColor,
+                    backgroundImage: coverBgGradient,
+                    boxShadow: isOpen ? 'none' : '-5px 15px 35px rgba(0,0,0,0.55)',
+                  }}
+                >
+                  {/* Pattern overlay for front page */}
+                  {design.coverPattern === 'stars' && (
+                    <div className="absolute inset-0 opacity-15 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, white 10%, transparent 11%)', backgroundSize: '24px 24px' }} />
+                  )}
+                  {design.coverPattern === 'stripes' && (
+                    <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: 'linear-gradient(45deg, white 25%, transparent 25%, transparent 75%, white 75%, white)', backgroundSize: '30px 30px' }} />
+                  )}
+
+                  {/* Corner ornaments styling */}
+                  <div className="absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 border-white/30 rounded-tl-sm pointer-events-none" />
+                  <div className="absolute bottom-3 right-3 w-4 h-4 border-b-2 border-r-2 border-white/30 rounded-br-sm pointer-events-none" />
+
+                  <div className="flex justify-between items-center relative z-10">
+                    <span className="text-[10px] font-mono tracking-widest text-[#fffdfa]/80 bg-white/10 px-2 py-0.5 rounded-full capitalize">
+                      🎉 {design.occasion} Edition
+                    </span>
+                    <div className="h-6 w-6 rounded-full bg-white/15 flex items-center justify-center">
+                      <Sparkles size={11} className="text-amber-100 animate-spin duration-5000" />
+                    </div>
+                  </div>
+
+                  {/* Decorative cover element card box */}
+                  <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center py-4 relative z-10">
+                    {design.coverImage ? (
+                      <div className="h-28 w-24 rounded-xl border-2 border-white/80 shadow-md overflow-hidden bg-rose-50/20 rotate-[-2deg]">
+                        <img src={design.coverImage} alt="Cover graphic preview" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+                      </div>
+                    ) : (
+                      <div className="h-16 w-16 rounded-3xl bg-white/20 backdrop-blur-md flex items-center justify-center shadow-inner animate-pulse">
+                        <EmojiImage emoji={design.elements?.[0]?.src || '💝'} className="h-10 w-10" />
+                      </div>
+                    )}
+
+                    <div className="space-y-1 ml-0.5">
+                      <h2 className="text-lg font-bold tracking-tight font-playfair leading-tight text-white drop-shadow-md">
+                        {currentCoverTitle}
+                      </h2>
+                      <p className="text-[10px] text-white/80 font-sans tracking-wide">
+                        {currentCoverSubtitle}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Front sticker banner stamp */}
+                  <div className="flex items-center justify-center relative z-10">
+                    <div className="h-0.5 bg-[#fffdfa]/40 flex-1" />
+                    <span className="px-3 text-[9px] uppercase font-bold tracking-widest text-white/80 font-sans">Click to open</span>
+                    <div className="h-0.5 bg-[#fffdfa]/40 flex-1" />
+                  </div>
+                </div>
+
+                {/* COVER FACE BACK: (Standard blank canvas fold backside on open, flipped in 3D rotation) */}
+                <div 
+                  className="absolute inset-0 rounded-l-2xl bg-[#fcfcfa] border-r border-[#ecece9]"
+                  style={{
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
+                    transform: 'rotateY(180deg)',
+                    boxShadow: 'inset 10px 0 30px rgba(0,0,0,0.06)'
+                  }}
+                >
+                  {/* Back of cover texture */}
+                  <div className="absolute inset-0 p-6 flex flex-col items-center justify-center bg-stone-50 border-r border-[#ebdccb] shadow-inner font-serif">
+                    <div className="w-14 h-14 rounded-full border border-pink-200/40 p-4 bg-white shadow-xs flex items-center justify-center opacity-65">
+                      <Heart size={14} className="text-pink-400" fill="currentColor" />
+                    </div>
+                  </div>
+                </div>
+
               </div>
 
             </div>
-
           </div>
         </div>
 
-        {/* Dynamic click state prompt banner */}
-        <button
-          onClick={handleOpenCardToggle}
-          className="mt-6 z-20 rounded-full bg-pink-100 border border-pink-200 hover:bg-pink-200 text-pink-950 font-bold px-6 py-2.5 text-xs tracking-wider uppercase transition shadow active:scale-95 flex items-center gap-2 cursor-pointer font-sans"
-        >
-          {isOpen ? 'Close Card' : 'Open Greeting Card & Play'} ✨
-        </button>
+        {/* Dynamic click state prompt banner with responsive mode helper text */}
+        <div className="flex flex-col items-center gap-2 mt-6 z-20">
+          <button
+            onClick={handleOpenCardToggle}
+            className="rounded-full bg-pink-100 border border-pink-200 hover:bg-pink-200 text-pink-950 font-bold px-6 py-2.5 text-xs tracking-wider uppercase transition shadow active:scale-95 flex items-center gap-2 cursor-pointer font-sans"
+          >
+            {isOpen ? 'Close Card' : 'Open Greeting Card & Play'} ✨
+          </button>
+          {containerWidth < 640 && (
+            <p className="text-[10px] text-pink-300 italic font-medium animate-pulse mt-1">
+              📱 Tip: Rotate your device to landscape mode for an immersive widescreen experience!
+            </p>
+          )}
+        </div>
       </div>
 
       {/* AUDIO SOUNDTRACK & COVER CONFIGURATOR PANEL */}
