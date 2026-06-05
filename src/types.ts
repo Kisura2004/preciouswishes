@@ -1,5 +1,6 @@
 export type CardOccasion =
   | 'birthday'
+  | 'christmas'
   | 'wedding'
   | 'goodluck'
   | 'congratulations'

@@ -1,7 +1,8 @@
-import { CardDesign } from './types';
+import { CardDesign, CardOccasion } from './types';
 
 export const OCCASIONS_LIST = [
   { id: 'birthday', label: 'Birthday', icon: '🎂', color: 'from-pink-100 to-rose-200', theme: 'pink' },
+  { id: 'christmas', label: 'Christmas Wish', icon: '🎄', color: 'from-red-100 to-emerald-100', theme: 'rose' },
   { id: 'wedding', label: 'Wedding & Marriage', icon: '💍', color: 'from-orange-100 to-pink-200', theme: 'pink' },
   { id: 'goodluck', label: 'Good Luck & Success', icon: '🍀', color: 'from-pink-100 to-amber-100', theme: 'rose' },
   { id: 'congratulations', label: 'Congratulations!', icon: '✨', color: 'from-rose-100 to-pink-200', theme: 'pink' },
@@ -261,6 +262,138 @@ export const TEMPLATES_PRESETS: Record<string, CardDesign[]> = {
           zIndex: 5,
           src: '🎈',
           fontSize: 45
+        }
+      ]
+    }
+  ],
+  christmas: [
+    {
+      occasion: 'christmas',
+      backgroundColor: '#f0fdf4',
+      backgroundGradient: 'linear-gradient(135deg, #fef2f2, #f0fdf4)',
+      backgroundPattern: 'stars',
+      elements: [
+        {
+          id: 'c1',
+          type: 'text',
+          x: 50,
+          y: 20,
+          rotation: 0,
+          zIndex: 1,
+          text: 'MERRY CHRISTMAS',
+          fontFamily: 'font-space',
+          fontSize: 34,
+          color: '#dc2626',
+          align: 'center',
+          bold: true
+        },
+        {
+          id: 'c2',
+          type: 'text',
+          x: 50,
+          y: 65,
+          rotation: 0,
+          zIndex: 2,
+          text: 'Wishing you a season filled with sweet moments, cozy fireside laughs, and beautiful memories. May the magic of Christmas stay with you all year!',
+          fontFamily: 'font-sans',
+          fontSize: 15,
+          color: '#14532d',
+          align: 'center'
+        },
+        {
+          id: 'c3',
+          type: 'sticker',
+          x: 50,
+          y: 43,
+          rotation: 0,
+          zIndex: 3,
+          src: '🎄',
+          fontSize: 54
+        },
+        {
+          id: 'c4',
+          type: 'sticker',
+          x: 25,
+          y: 40,
+          rotation: -10,
+          zIndex: 4,
+          src: '❄️',
+          fontSize: 40
+        },
+        {
+          id: 'c5',
+          type: 'sticker',
+          x: 75,
+          y: 40,
+          rotation: 12,
+          zIndex: 5,
+          src: '🎁',
+          fontSize: 40
+        }
+      ]
+    },
+    {
+      occasion: 'christmas',
+      backgroundColor: '#fef2f2',
+      backgroundGradient: 'linear-gradient(135deg, #b91c1c, #064e3b)',
+      backgroundPattern: 'stars',
+      elements: [
+        {
+          id: 'c2_1',
+          type: 'text',
+          x: 50,
+          y: 20,
+          rotation: 3,
+          zIndex: 1,
+          text: 'JOY TO THE WORLD!',
+          fontFamily: 'font-playfair',
+          fontSize: 36,
+          color: '#fef08a',
+          align: 'center',
+          bold: true
+        },
+        {
+          id: 'c2_2',
+          type: 'text',
+          x: 50,
+          y: 68,
+          rotation: 0,
+          zIndex: 2,
+          text: 'Warmest greetings for a wonderful holiday season and a happy, healthy New Year! Peace, love, and joy to you and yours.',
+          fontFamily: 'font-sans',
+          fontSize: 14,
+          color: '#ffffff',
+          align: 'center'
+        },
+        {
+          id: 'c2_3',
+          type: 'sticker',
+          x: 50,
+          y: 45,
+          rotation: -5,
+          zIndex: 3,
+          src: '🧑‍🎄',
+          fontSize: 52
+        },
+        {
+          id: 'c2_4',
+          type: 'sticker',
+          x: 20,
+          y: 45,
+          rotation: -15,
+          zIndex: 4,
+          src: '🔔',
+          fontSize: 42
+        },
+        {
+          id: 'c2_5',
+          type: 'sticker',
+          x: 80,
+          y: 45,
+          rotation: 15,
+          zIndex: 5,
+          src: '⛄',
+          fontSize: 42
         }
       ]
     }
@@ -1107,3 +1240,52 @@ export const TEMPLATES_PRESETS: Record<string, CardDesign[]> = {
     }
   ]
 };
+
+export const OCCASION_MUSIC_MAP: Record<CardOccasion, Array<{ id: string; name: string; url: string }>> = {
+  birthday: [
+    { id: 'bday_trad', name: '🎂 Happy Birthday (Traditional Piano Solo)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/3/30/Good_Morning_to_All.ogg/Good_Morning_to_All.ogg.mp3' },
+    { id: 'bday_figaro', name: '🎭 Figaro Overture - Mozart (Upbeat Festive Symphony)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1a/W._A._Mozart_-_Overture_to_the_Marriage_of_Figaro.ogg/W._A._Mozart_-_Overture_to_the_Marriage_of_Figaro.ogg.mp3' },
+    { id: 'bday_musicbox', name: '🧚 Dance of the Sugar Plum Fairy - Tchaikovsky (Delicate Celesta Bells)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/e/ec/Kevin_MacLeod_-_P_I_Tchaikovsky_Dance_of_the_Sugar_Plum_Fairy.ogg/Kevin_MacLeod_-_P_I_Tchaikovsky_Dance_of_the_Sugar_Plum_Fairy.ogg.mp3' }
+  ],
+  christmas: [
+    { id: 'xmas_jingle', name: '🔔 Jingle Bells (Traditional Carillon & Bells)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1e/Jingle_Bells.ogg/Jingle_Bells.ogg.mp3' },
+    { id: 'xmas_wish', name: '🎄 We Wish You A Merry Christmas (Festive Acoustic)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/2/2c/We_Wish_You_A_Merry_Christmas.ogg/We_Wish_You_A_Merry_Christmas.ogg.mp3' },
+    { id: 'xmas_deck', name: '❄️ Deck The Halls (Symphonic Orchestration)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/d/da/Deck_the_Halls_-_orchestrated.ogg/Deck_the_Halls_-_orchestrated.ogg.mp3' }
+  ],
+  wedding: [
+    { id: 'wedding_canon', name: '🌹 Canon in D Major - Pachelbel (Classic String Quartet)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b3/Canon_in_D_major.ogg/Canon_in_D_major.ogg.mp3' },
+    { id: 'wedding_march_wagner', name: '💍 Bridal Chorus - Wagner (Traditional Organ Processional)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/1/18/Wagner_-_Bridal_Chorus_-_Lohengrin_-_Organ.ogg/Wagner_-_Bridal_Chorus_-_Lohengrin_-_Organ.ogg.mp3' },
+    { id: 'wedding_mendelssohn', name: '🎻 Wedding March - Mendelssohn (Recessional Organ Recital)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1d/Mendelssohn_-_Wedding_March_-_Organ.ogg/Mendelssohn_-_Wedding_March_-_Organ.ogg.mp3' }
+  ],
+  anniversary: [
+    { id: 'anniv_liebestraum', name: '❤️ Liebestraum No.3 - Liszt (Romantic Classic Piano)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d4/Liszt_-_Liebestraum_No._3_in_A-flat_major.ogg/Liszt_-_Liebestraum_No._3_in_A-flat_major.ogg.mp3' },
+    { id: 'anniv_clair_de_lune', name: '🌅 Clair de Lune - Debussy (Romance Moonlight Piano Solo)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/Claude_Debussy_-_Suite_bergamasque_-_3._Clair_de_lune.ogg/Claude_Debussy_-_Suite_bergamasque_-_3._Clair_de_lune.ogg.mp3' },
+    { id: 'anniv_canon', name: '🌹 Canon in D Major - Pachelbel (Romantic Strings)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b3/Canon_in_D_major.ogg/Canon_in_D_major.ogg.mp3' }
+  ],
+  congratulations: [
+    { id: 'congrat_hallelujah', name: '🎉 Hallelujah Chorus - Handel (Glorious Triumphant Choir)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/7/77/Handel_-_messiah_-_hallelujah_chorus.ogg/Handel_-_messiah_-_hallelujah_chorus.ogg.mp3' },
+    { id: 'congrat_spring', name: '🌸 Spring (The Four Seasons) - Vivaldi (Joyful Celebratory Violins)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3c/Vivaldi_-_The_Four_Seasons_-_1._Spring_-_I._Allegro.ogg/Vivaldi_-_The_Four_Seasons_-_1._Spring_-_I._Allegro.ogg.mp3' },
+    { id: 'congrat_ode_to_joy', name: '⭐ Ode To Joy - Beethoven (pipe organ recital)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/d/df/Ode_to_Joy_by_Beethoven_for_Organ.ogg/Ode_to_Joy_by_Beethoven_for_Organ.ogg.mp3' }
+  ],
+  graduation: [
+    { id: 'grad_pomp', name: '🎓 Pomp and Circumstance - Elgar (Traditional Graduate March)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/8/87/Pomp_and_Circumstance.ogg/Pomp_and_Circumstance.ogg.mp3' },
+    { id: 'grad_inspiring', name: '🎺 Triumphal March (Verdi\'s Aida) - US Marine Band (Academic Excellence)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ad/Gloria_all%27Egitto_by_United_States_Marine_Band.ogg/Gloria_all%27Egitto_by_United_States_Marine_Band.ogg.mp3' },
+    { id: 'grad_ode_to_joy', name: '⭐ Ode To Joy - Beethoven (Triumphant Academic Anthem)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/d/df/Ode_to_Joy_by_Beethoven_for_Organ.ogg/Ode_to_Joy_by_Beethoven_for_Organ.ogg.mp3' }
+  ],
+  goodluck: [
+    { id: 'luck_bach_prelude', name: '🍀 Prelude in C Major - Bach (Bright Angelic Piano)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6d/Bach_-_Prelude_in_C_major_BWV_846.ogg/Bach_-_Prelude_in_C_major_BWV_846.ogg.mp3' },
+    { id: 'luck_mozart', name: '☀️ Eine kleine Nachtmusik: Allegro - Mozart (Bright Energetic Symphony)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/3/38/Mozart_-_Eine_kleine_Nachtmusik_-_1._Allegro.ogg/Mozart_-_Eine_kleine_Nachtmusik_-_1._Allegro.ogg.mp3' },
+    { id: 'luck_spring', name: '🌸 Spring: Allegro - Vivaldi (Fresh Joyful Violins)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3c/Vivaldi_-_The_Four_Seasons_-_1._Spring_-_I._Allegro.ogg/Vivaldi_-_The_Four_Seasons_-_1._Spring_-_I._Allegro.ogg.mp3' }
+  ],
+  getwell: [
+    { id: 'heal_gymnopedie', name: '🩹 Gymnopédie No.1 - Satie (Therapeutic Warm Piano)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b7/Erik_Satie_-_Gymnopedie_No._1_performed_by_Robin_Alciatore.ogg/Erik_Satie_-_Gymnopedie_No._1_performed_by_Robin_Alciatore.ogg.mp3' },
+    { id: 'heal_clair', name: '🍃 Clair de Lune - Debussy (Cozy Calming Dream Piano)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/Claude_Debussy_-_Suite_bergamasque_-_3._Clair_de_lune.ogg/Claude_Debussy_-_Suite_bergamasque_-_3._Clair_de_lune.ogg.mp3' },
+    { id: 'heal_spa', name: '🪐 Cello Suite No.1: Prelude - Bach (Warm Restful Acoustic Cello)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d1/Johann_Sebastian_Bach_-_Cello_Suite_No.1_in_G_major%2C_BWV_1007_-_I._Pr%C3%A9lude.ogg/Johann_Sebastian_Bach_-_Cello_Suite_No.1_in_G_major%2C_BWV_1007_-_I._Pr%C3%A9lude.ogg.mp3' }
+  ],
+  thankyou: [
+    { id: 'thanks_bach_goldberg', name: '🙏 Goldberg Aria - Bach (Warm Sincere Appreciation)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/5/5f/Bach_-_Goldberg_Variations_Aria_piano.ogg/Bach_-_Goldberg_Variations_Aria_piano.ogg.mp3' },
+    { id: 'thanks_ambient', name: '✨ Sincere Sincere Gratitude - Chopin Nocturne Op 9 (Golden Warm Piano)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/8/83/Chopin_Nocturne_op_9_no_2.ogg/Chopin_Nocturne_op_9_no_2.ogg.mp3' },
+    { id: 'thanks_chaconne', name: '🌸 Grateful Violin Partita - Bach (Deep Moving Thankfulness)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/6/66/Bach_-_Violin_Partita_No._2_in_D_minor_-_Chaconne.ogg/Bach_-_Violin_Partita_No._2_in_D_minor_-_Chaconne.ogg.mp3' }
+  ]
+};
+

@@ -16,14 +16,18 @@ import {
   Heart
 } from 'lucide-react';
 import { CardDesign } from '../types';
-import { RATIO_PROFILES } from '../constants';
+import { RATIO_PROFILES, OCCASION_MUSIC_MAP } from '../constants';
 import EmojiImage from './EmojiImage';
 
-const MUSIC_PRESETS = [
-  { id: 'dream', name: '🌸 Dreamy Romance (Acoustic Piano)', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
-  { id: 'guitar', name: '🎸 Cozy Ambient Folk (Acoustic)', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3' },
-  { id: 'playful', name: '🎈 Delightful Celebration (Chimes & Bells)', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3' }
+// Global flattened music register with all legacy and occasion-specific audio themes to ensure flawless playback resolutions
+export const ALL_MUSIC_TRACKS = [
+  { id: 'dream', name: '🌸 Clair de Lune - Debussy (Cozy Moonlight Piano)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/Claude_Debussy_-_Suite_bergamasque_-_3._Clair_de_lune.ogg/Claude_Debussy_-_Suite_bergamasque_-_3._Clair_de_lune.ogg.mp3' },
+  { id: 'guitar', name: '🩹 Gymnopédie No.1 - Satie (Therapeutic Warm Piano)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b7/Erik_Satie_-_Gymnopedie_No._1_performed_by_Robin_Alciatore.ogg/Erik_Satie_-_Gymnopedie_No._1_performed_by_Robin_Alciatore.ogg.mp3' },
+  { id: 'playful', name: '🧚 Dance of the Sugar Plum Fairy - Tchaikovsky (Delicate Celesta)', url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/e/ec/Kevin_MacLeod_-_P_I_Tchaikovsky_Dance_of_the_Sugar_Plum_Fairy.ogg/Kevin_MacLeod_-_P_I_Tchaikovsky_Dance_of_the_Sugar_Plum_Fairy.ogg.mp3' },
+  ...Object.values(OCCASION_MUSIC_MAP).flat()
 ];
+
+const MUSIC_PRESETS = ALL_MUSIC_TRACKS;
 
 interface CardOpeningSimulationProps {
   design: CardDesign;
@@ -681,7 +685,11 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
             <div className="space-y-2">
               <label className="text-[10px] uppercase font-bold text-pink-700 block">Select Soundtrack Premium Melody</label>
               <div className="space-y-1.5">
-                {[{ id: 'none', name: '🔇 No Music (Silent Presentation)' }, ...MUSIC_PRESETS].map((track) => (
+                {((): Array<{ id: string; name: string; url: string }> => {
+                  const currentOccasion = design.occasion || 'birthday';
+                  const occasionTracks = OCCASION_MUSIC_MAP[currentOccasion] || OCCASION_MUSIC_MAP['birthday'];
+                  return [{ id: 'none', name: '🔇 No Music (Silent Presentation)', url: '' }, ...occasionTracks];
+                })().map((track) => (
                   <button
                     key={track.id}
                     onClick={() => {

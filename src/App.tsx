@@ -23,7 +23,7 @@ import {
 import html2canvas from 'html2canvas';
 
 import { CardDesign, CardElement, CardOccasion } from './types';
-import { OCCASIONS_LIST, PRESET_GRADIENTS, STICKERS_GALLERY, TEMPLATES_PRESETS, RATIO_PROFILES } from './constants';
+import { OCCASIONS_LIST, PRESET_GRADIENTS, STICKERS_GALLERY, TEMPLATES_PRESETS, RATIO_PROFILES, OCCASION_MUSIC_MAP } from './constants';
 import CardWorkspace from './components/CardWorkspace';
 import EmojiImage from './components/EmojiImage';
 import CardOpeningSimulation from './components/CardOpeningSimulation';
@@ -107,6 +107,10 @@ export default function App() {
   const handleSelectOccasion = (occ: CardOccasion, selectDefaultTemplate = true) => {
     setSelectedOccasion(occ);
     
+    // Choose appropriate first default track for this occasion to play ambiently
+    const tracksList = OCCASION_MUSIC_MAP[occ];
+    const defaultTrackId = tracksList && tracksList.length > 0 ? tracksList[0].id : 'bday_pop';
+
     // Check if preset templates exist for this occasion
     const presets = TEMPLATES_PRESETS[occ];
     if (presets && presets.length > 0 && selectDefaultTemplate) {
@@ -119,6 +123,7 @@ export default function App() {
       }));
       setDesign({
         ...templateClone,
+        musicTrack: defaultTrackId,
         elements: remapElements
       });
     } else {
@@ -126,6 +131,7 @@ export default function App() {
       setDesign({
         occasion: occ,
         backgroundColor: '#ffffff',
+        musicTrack: defaultTrackId,
         elements: [
           {
             id: 'init_text',
@@ -961,8 +967,11 @@ export default function App() {
               <button
                 onClick={() => {
                   const templateClone = JSON.parse(JSON.stringify(pendingTemplate)) as CardDesign;
+                  const tracksList = OCCASION_MUSIC_MAP[templateClone.occasion];
+                  const defaultTrackId = tracksList && tracksList.length > 0 ? tracksList[0].id : 'bday_pop';
                   setDesign({
                     ...templateClone,
+                    musicTrack: defaultTrackId,
                     elements: templateClone.elements.map(el => ({
                       ...el,
                       id: 'el_' + Math.random().toString(36).substring(2, 9)
