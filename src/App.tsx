@@ -23,7 +23,7 @@ import {
 import html2canvas from 'html2canvas';
 
 import { CardDesign, CardElement, CardOccasion } from './types';
-import { OCCASIONS_LIST, PRESET_GRADIENTS, STICKERS_GALLERY, TEMPLATES_PRESETS, RATIO_PROFILES, OCCASION_MUSIC_MAP } from './constants';
+import { OCCASIONS_LIST, PRESET_GRADIENTS, STICKERS_GALLERY, TEMPLATES_PRESETS, RATIO_PROFILES } from './constants';
 import CardWorkspace from './components/CardWorkspace';
 import EmojiImage from './components/EmojiImage';
 import CardOpeningSimulation from './components/CardOpeningSimulation';
@@ -108,8 +108,7 @@ export default function App() {
     setSelectedOccasion(occ);
     
     // Choose appropriate first default track for this occasion to play ambiently
-    const tracksList = OCCASION_MUSIC_MAP[occ];
-    const defaultTrackId = tracksList && tracksList.length > 0 ? tracksList[0].id : 'bday_pop';
+    const defaultTrackId = occ;
 
     // Check if preset templates exist for this occasion
     const presets = TEMPLATES_PRESETS[occ];
@@ -376,16 +375,16 @@ export default function App() {
   }
 
   return (
-    <div id="preciouswishes_app_applet" className="min-h-screen text-[#4b2a33] flex flex-col font-sans selection:bg-pink-100 selection:text-pink-950 overflow-x-hidden">
+    <div id="preciouswishes_app_applet" className="min-h-screen text-stone-850 flex flex-col font-sans selection:bg-amber-100 selection:text-stone-900 overflow-x-hidden">
       
       {/* GLOBAL BACKGROUND-SUPPORTED HEADER */}
-      <header className="bg-[#fffdfa]/85 backdrop-blur-md border-b border-pink-100 py-3.5 px-4 sm:px-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sticky top-0 z-40">
+      <header className="bg-[#fcfbfa]/90 backdrop-blur-md border-b border-stone-200/60 py-3.5 px-4 sm:px-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sticky top-0 z-40">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-tr from-pink-400 to-rose-300 text-white shadow-sm shadow-pink-200">
-            <Heart size={18} fill="currentColor" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-stone-900 text-amber-200 shadow-sm">
+            <Heart size={16} fill="currentColor" />
           </div>
           <div>
-            <span className="text-base font-bold tracking-tight text-pink-950 flex items-center gap-1.5 animate-fadeIn font-playfair animate-pulse">
+            <span className="text-base font-extrabold tracking-tight text-stone-900 flex items-center gap-1.5 animate-fadeIn font-playfair">
               PreciousWishes
             </span>
           </div>
@@ -395,24 +394,24 @@ export default function App() {
         <nav className="flex items-center gap-1 sm:gap-1.5 justify-center flex-wrap">
           <button
             onClick={() => setCurrentTab('home')}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+            className={`rounded-full px-4 py-1.5 text-xs font-bold tracking-wide transition-all cursor-pointer ${
               currentTab === 'home'
-                ? 'bg-pink-400 text-white shadow-sm'
-                : 'text-pink-850 hover:bg-pink-50'
+                ? 'bg-stone-900 text-white shadow-sm'
+                : 'text-stone-600 hover:bg-stone-100'
             }`}
           >
-            Home Select
+            Home
           </button>
           
           <button
             onClick={() => setCurrentTab('studio')}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+            className={`rounded-full px-4 py-1.5 text-xs font-bold tracking-wide transition-all cursor-pointer ${
               currentTab === 'studio'
-                ? 'bg-pink-400 text-white shadow-sm'
-                : 'text-pink-850 hover:bg-pink-50'
+                ? 'bg-stone-900 text-white shadow-sm'
+                : 'text-stone-600 hover:bg-stone-100'
             }`}
           >
-            Studio Designer
+            Studio
           </button>
         </nav>
       </header>
@@ -424,58 +423,89 @@ export default function App() {
           <div className="space-y-8 animate-fadeIn">
             
             {/* Elegant banner */}
-            <div className="relative overflow-hidden rounded-3xl bg-white/75 border border-pink-100 p-8 text-[#4b2a33] text-center md:text-left md:p-12 shadow-sm">
-              <div className="absolute top-0 right-0 h-96 w-96 rounded-full bg-pink-300/10 blur-3xl -mr-20 -mt-20" />
-              <div className="absolute bottom-0 left-0 h-96 w-96 rounded-full bg-orange-200/10 blur-3xl -ml-20 -mb-20" />
+            <div className="relative overflow-hidden rounded-2xl bg-[#fffcf8] border border-[#ebdcb9] p-8 text-stone-850 text-center md:text-left md:p-12 shadow-sm">
+              <div className="absolute top-0 right-0 h-96 w-96 rounded-full bg-amber-500/5 blur-3xl -mr-20 -mt-20" />
+              <div className="absolute bottom-0 left-0 h-96 w-96 rounded-full bg-stone-500/5 blur-3xl -ml-20 -mb-20" />
               
               <div className="max-w-2xl relative space-y-4">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-pink-100/80 border border-pink-200 px-3.5 py-1 text-xs font-bold text-pink-700 font-sans">
-                  <Sparkles size={13} /> Delightful Card Creator
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100/50 border border-amber-200/80 px-3.5 py-1 text-xs font-bold text-amber-800 font-mono">
+                  <Sparkles size={11} /> Artisan Card Studio
                 </span>
-                <h1 className="text-3xl font-bold md:text-5xl tracking-tight leading-none font-playfair text-pink-950">
-                  Design Beautiful Custom Digital Greeting Cards
+                <h1 className="text-3xl font-extrabold md:text-5xl tracking-tight leading-tight font-serif text-stone-900">
+                  Compose Whimsical & Gorgeous digital Wishes
                 </h1>
-                <p className="text-pink-900/90 text-sm md:text-base leading-relaxed font-sans">
-                  PreciousWishes provides you with beautiful templates, clean customized typography layers, cute stickers, and custom image layers to create perfect greeting cards. Download them instantly in high resolution!
+                <p className="text-stone-600 text-sm md:text-base leading-relaxed font-sans">
+                  Design beautiful greeting cards using customizable fine typographies, lovely vector stamps, and layout frame parameters. Package your layouts into an immersive 3D-folding envelope experience backed by client-synthesized procedural chimes.
                 </p>
                 
                 <div className="pt-2">
                   <button
                     onClick={() => handleSelectOccasion('birthday')}
-                    className="rounded-full bg-pink-400 hover:bg-pink-500 px-6 py-3 text-xs font-bold text-white hover:scale-105 active:scale-95 transition-all shadow-sm cursor-pointer font-sans"
+                    className="rounded-xl bg-stone-900 hover:bg-stone-850 px-6 py-3 text-xs font-bold text-white transition-all shadow-sm cursor-pointer font-mono uppercase tracking-wider"
                   >
-                    Start Designing Birthday Cards
+                    Start Designing Birthday Wishes
                   </button>
                 </div>
               </div>
             </div>
 
             {/* OCCASION TILES GRIDS */}
-            <div className="space-y-4 font-sans">
+            <div className="space-y-5 font-sans">
               <div className="flex flex-col gap-1">
-                <h2 className="text-lg font-bold text-pink-950 tracking-tight font-playfair">Select Target Card Occasion</h2>
-                <p className="text-xs text-pink-800">Pick a theme to custom-initialize your card workspace layout.</p>
+                <h2 className="text-xs uppercase tracking-widest font-extrabold text-stone-400 font-mono">1. Select Target Card Occasion</h2>
+                <p className="text-xs text-stone-550">Select a theme to auto-load beautifully customized layouts and dedicated asset bundles.</p>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                 {OCCASIONS_LIST.map((occ) => (
                   <button
                     key={occ.id}
                     onClick={() => handleSelectOccasion(occ.id as CardOccasion)}
-                    className="group border border-pink-100 rounded-2xl bg-white/70 p-5 flex flex-col items-center justify-center text-center hover:border-pink-300 hover:bg-white hover:shadow-sm transition-all active:scale-95 cursor-pointer relative"
+                    className="group relative border border-stone-200 rounded-2xl bg-white p-5 flex flex-col items-center justify-between text-center shadow-xs transition-all duration-300 hover:border-amber-500/50 hover:shadow-md hover:-translate-y-1.5 cursor-pointer active:scale-97 select-none overflow-hidden"
                   >
-                    <div className="h-14 w-14 rounded-2xl bg-pink-50 border border-pink-100/50 flex items-center justify-center mb-3.5 p-3">
-                      <EmojiImage
-                        emoji={occ.icon}
-                        className="h-8 w-8 transition-transform group-hover:scale-110 pointer-events-none select-none"
-                      />
+                    {/* Visual paper fold top indicator */}
+                    <div className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-30 text-[8px] font-mono tracking-wider text-stone-500 uppercase select-none transition-opacity duration-300">
+                      FOLD ⎋
                     </div>
-                    <span className="text-xs font-bold text-pink-950 group-hover:text-pink-600 transition-colors font-playfair">
-                      {occ.label}
-                    </span>
-                    <span className="text-[10px] text-pink-700/70 capitalize mt-0.5">
-                      Open layout preset
-                    </span>
+
+                    {/* Left top accent color ribbon */}
+                    <div className={`absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r ${occ.color}`} />
+                    {/* Hover blended backplate overlay */}
+                    <div className={`absolute inset-0 bg-gradient-to-tr ${occ.color} opacity-0 group-hover:opacity-[0.08] transition-opacity duration-500`} />
+
+                    <div className="w-full flex flex-col items-center relative z-10 pt-1">
+                      {/* Interactive Stamp Icon Frame */}
+                      <div className="mb-4 h-15 w-15 rounded-2xl bg-stone-50 border border-stone-200/60 flex items-center justify-center p-3 transition-all duration-300 group-hover:scale-110 group-hover:border-amber-300 group-hover:bg-white group-hover:shadow-xs">
+                        <EmojiImage
+                          emoji={occ.icon}
+                          className="h-8 w-8 transition-transform duration-500 group-hover:rotate-12 group-hover:scale-105 pointer-events-none select-none"
+                        />
+                      </div>
+
+                      {/* Header label */}
+                      <span className="text-xs sm:text-xs font-black text-stone-900 group-hover:text-amber-950 transition-colors duration-200 font-serif">
+                        {occ.label}
+                      </span>
+
+                      {/* Micro descriptor per theme */}
+                      <span className="text-[10px] text-stone-400 mt-1 block font-sans truncate w-full max-w-[130px] leading-relaxed">
+                        {occ.id === 'birthday' && 'Joyous annual wishes'}
+                        {occ.id === 'christmas' && 'Cozy holiday cheer'}
+                        {occ.id === 'wedding' && 'Love & union cards'}
+                        {occ.id === 'goodluck' && 'Luck & gold goals'}
+                        {occ.id === 'congratulations' && 'Sensational triumphs'}
+                        {occ.id === 'getwell' && 'Restful body recovery'}
+                        {occ.id === 'anniversary' && 'Romance anniversary'}
+                        {occ.id === 'thankyou' && 'Warm gratitude note'}
+                        {occ.id === 'graduation' && 'Class of 2026 paths'}
+                      </span>
+                    </div>
+
+                    {/* Hover Pill Action Indicator */}
+                    <div className="mt-4 w-full py-1 text-[9px] uppercase tracking-widest font-mono text-stone-500 group-hover:text-amber-800 transition-colors duration-300 flex items-center justify-center gap-1 bg-stone-50 border border-stone-150/50 rounded-lg group-hover:bg-amber-100/30 group-hover:border-amber-200">
+                      <span>Compose</span>
+                      <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+                    </div>
                   </button>
                 ))}
               </div>
@@ -489,29 +519,26 @@ export default function App() {
           <div className="space-y-6 animate-fadeIn">
             
             {/* CANVAS INTERACTIVE FORMAT PICKER */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/75 border border-pink-100 rounded-3xl p-5 shadow-xs font-sans">
-              <div className="space-y-0.5 text-left">
-                <span className="inline-flex items-center gap-1 bg-pink-100/70 border border-pink-200 px-2.5 py-0.5 rounded-full text-[10px] font-bold text-pink-700 font-sans">
-                  ⚡ Card Presentational Layout Format
-                </span>
-                <h3 className="text-base font-bold font-playfair text-pink-950">
-                  {canvasOption === 'flat' ? '🎨 Custom Static Card Designer' : '🎁 3D Folding Presentation Previewer'}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#fffcf8] border border-[#ebdcb9] rounded-2xl p-5 shadow-xs font-sans">
+              <div className="space-y-1 text-left">
+                <h3 className="text-base font-extrabold font-serif text-stone-900">
+                  {canvasOption === 'flat' ? '🎨 Flat Canvas Editor' : '🎁 3D Openable Preview'}
                 </h3>
-                <p className="text-[11px] text-pink-850">
+                <p className="text-[11px] text-stone-605">
                   {canvasOption === 'flat' 
-                    ? 'Drag elements, insert decals, and customize the inner canvas of your physical card.' 
-                    : 'Interactive 3D opening animations with music. Generate shared links for digital deliveries!'}
+                    ? 'Drag elements, insert lovely stamps, and arrange layouts freely on the inner canvas area.' 
+                    : 'Experience folding page animations with synthesized chimes and copy delivery links.'}
                 </p>
               </div>
 
               {/* Segmented Switch Control */}
-              <div className="flex bg-pink-50 p-1 rounded-2xl border border-pink-100 self-start sm:self-auto shadow-inner">
+              <div className="flex bg-stone-100 p-1 rounded-xl border border-stone-200 self-start sm:self-auto shadow-inner">
                 <button
                   onClick={() => setCanvasOption('flat')}
-                  className={`px-4 py-2 text-xs font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-4 py-2 text-xs font-bold rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
                     canvasOption === 'flat'
-                      ? 'bg-gradient-to-tr from-pink-400 to-rose-400 text-white shadow-md font-bold'
-                      : 'text-pink-800 hover:text-pink-950 hover:bg-pink-100/40'
+                      ? 'bg-stone-900 text-white shadow-md font-bold'
+                      : 'text-stone-700 hover:text-stone-900 hover:bg-stone-200/50'
                   }`}
                 >
                   <Layout size={13} />
@@ -523,10 +550,10 @@ export default function App() {
                     setCanvasOption('3D');
                     setSelectedElementId(null); // Clear selection focus
                   }}
-                  className={`px-4 py-2 text-xs font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-4 py-2 text-xs font-bold rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
                     canvasOption === '3D'
-                      ? 'bg-gradient-to-tr from-pink-400 to-rose-400 text-white shadow-md font-bold'
-                      : 'text-pink-800 hover:text-pink-950 hover:bg-pink-100/40'
+                      ? 'bg-stone-900 text-white shadow-md font-bold'
+                      : 'text-stone-700 hover:text-stone-900 hover:bg-stone-200/50'
                   }`}
                 >
                   <Sparkles size={13} />
@@ -546,19 +573,19 @@ export default function App() {
                 />
 
             {/* CARD PROPERTIES TABS PANEL CONTAINER */}
-            <div className="rounded-2xl border border-pink-100 bg-white/75 p-5 shadow-sm space-y-4">
+            <div className="rounded-2xl border border-stone-200 bg-[#fffcf8] p-5 shadow-sm space-y-4">
               
               {/* Tab Category controllers */}
-              <div className="flex border-b border-pink-100 pb-3 flex-wrap gap-1.5">
+              <div className="flex border-b border-stone-250 pb-3 flex-wrap gap-1.5">
                 <button
                   onClick={() => setStudioTab('background')}
                   className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
                     studioTab === 'background'
-                      ? 'bg-pink-100 text-pink-700 border border-pink-200/50 shadow-sm font-bold'
-                      : 'text-pink-850 hover:bg-pink-50'
+                      ? 'bg-stone-900 text-white font-mono uppercase text-[10px] tracking-wider shadow-sm'
+                      : 'text-stone-605 hover:bg-stone-100 font-mono uppercase text-[10px] tracking-wider'
                   }`}
                 >
-                  <Palette size={14} />
+                  <Palette size={13} />
                   <span>Canvas Background</span>
                 </button>
 
@@ -566,11 +593,11 @@ export default function App() {
                   onClick={() => setStudioTab('elements')}
                   className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
                     studioTab === 'elements'
-                      ? 'bg-pink-100 text-pink-700 border border-pink-200/50 shadow-sm font-bold'
-                      : 'text-pink-850 hover:bg-pink-50'
+                      ? 'bg-stone-900 text-white font-mono uppercase text-[10px] tracking-wider shadow-sm'
+                      : 'text-stone-605 hover:bg-stone-100 font-mono uppercase text-[10px] tracking-wider'
                   }`}
                 >
-                  <Layout size={14} />
+                  <Layout size={13} />
                   <span>Add Elements & Stamps</span>
                 </button>
               </div>
@@ -580,10 +607,10 @@ export default function App() {
                 
                 {studioTab === 'background' && (
                   /* Ambient canvas properties styling panel */
-                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 font-sans">
+                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 font-sans text-stone-800">
                              {/* Colors & presets */}
                     <div className="space-y-3">
-                      <h4 className="font-bold text-pink-950 font-playfair">Background Base</h4>
+                      <h4 className="font-bold text-stone-900 font-serif">Background Base</h4>
                       <div className="flex flex-wrap gap-2">
                         {PRESET_GRADIENTS.map((pre, idx) => (
                           <button
@@ -595,55 +622,55 @@ export default function App() {
                                 setDesign({ ...design, backgroundColor: pre.value, backgroundGradient: undefined });
                               }
                             }}
-                            className="h-8 w-14 rounded-lg border border-pink-200/50 transition-transform hover:scale-105 active:scale-95 shadow-sm overflow-hidden"
+                            className="h-8 w-14 rounded-lg border border-stone-200 transition-transform hover:scale-105 active:scale-95 shadow-xs overflow-hidden"
                             style={{ background: pre.value }}
                             title={pre.name}
                           />
                         ))}
                       </div>
-                      <div className="flex items-center gap-2 pt-1 border-t border-pink-100">
-                        <span className="text-pink-800 text-[10px]">Customize Solid Color:</span>
+                      <div className="flex items-center gap-2 pt-1 border-t border-stone-250">
+                        <span className="text-stone-500 text-[10px]">Solid Hex:</span>
                         <input
                           type="color"
                           value={design.backgroundColor}
                           onChange={(e) => setDesign({ ...design, backgroundColor: e.target.value, backgroundGradient: undefined })}
-                          className="h-6 w-6 cursor-pointer rounded border border-pink-200 p-0 overflow-hidden bg-transparent"
+                          className="h-6 w-6 cursor-pointer rounded border border-stone-255 p-0 overflow-hidden bg-transparent"
                         />
-                        <span className="font-mono text-[11px] text-pink-900">{design.backgroundColor}</span>
+                        <span className="font-mono text-[11px] text-stone-900">{design.backgroundColor}</span>
                       </div>
                     </div>
 
                     {/* Patterns layer overlays */}
-                    <div className="space-y-3 border-t md:border-t-0 md:border-l border-pink-100 pl-0 md:pl-6">
-                      <h4 className="font-bold text-pink-950 font-playfair">Aesthetic Overlay Patterns</h4>
+                    <div className="space-y-3 border-t md:border-t-0 md:border-l border-stone-200 pl-0 md:pl-6">
+                      <h4 className="font-bold text-stone-900 font-serif">Aesthetic Overlay Patterns</h4>
                       <div className="grid grid-cols-2 gap-2">
                         {[
                           { id: 'none', label: 'Solid Color Only', sample: 'bg-white' },
                           { id: 'dots', label: 'Charcoal Microdots ⬝', sample: 'pattern-dots bg-white' },
-                          { id: 'dots-white', label: 'White Magicdots ⬝', sample: 'pattern-dots-white bg-pink-100' },
+                          { id: 'dots-white', label: 'White Magicdots ⬝', sample: 'pattern-dots-white bg-amber-50' },
                           { id: 'stripes', label: 'Atmosphere Stripes //', sample: 'pattern-stripes bg-white' },
-                          { id: 'stripes-white', label: 'Elegance Stripes //', sample: 'pattern-stripes-white bg-pink-100' },
+                          { id: 'stripes-white', label: 'Elegance Stripes //', sample: 'pattern-stripes-white bg-amber-50' },
                         ].map((pat) => (
                           <button
                             key={pat.id}
                             onClick={() => setDesign({ ...design, backgroundPattern: pat.id })}
                             className={`rounded-xl border p-2.5 flex items-center justify-between text-left transition cursor-pointer text-xs ${
                               design.backgroundPattern === pat.id || (!design.backgroundPattern && pat.id === 'none')
-                                ? 'border-pink-300 bg-pink-100/50 font-bold text-pink-950'
-                                : 'border-pink-100 bg-white text-pink-800 hover:bg-pink-50'
+                                ? 'border-stone-900 bg-stone-100/30 font-bold text-stone-950 shadow-sm'
+                                : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-50'
                             }`}
                           >
                             <span>{pat.label}</span>
-                            <div className={`h-4 w-4 rounded border border-pink-100/50 ${pat.sample}`} />
+                            <div className={`h-4 w-4 rounded border border-stone-200/60 ${pat.sample}`} />
                           </button>
                         ))}
                       </div>
                     </div>
 
                     {/* Card proportions ratio selector */}
-                    <div className="space-y-3 border-t md:border-t-0 md:border-l border-pink-100 pl-0 md:pl-6">
-                      <h4 className="font-bold text-pink-950 font-playfair">Card Proportions (Ratio)</h4>
-                      <p className="text-[10px] text-pink-800 leading-relaxed font-sans">
+                    <div className="space-y-3 border-t md:border-t-0 md:border-l border-stone-200 pl-0 md:pl-6">
+                      <h4 className="font-bold text-stone-900 font-serif">Card Proportions (Ratio)</h4>
+                      <p className="text-[10px] text-stone-550 leading-relaxed font-sans">
                         Customize standard shape dimensions. Elements will automatically adapt!
                       </p>
                       <div className="space-y-1.5 animate-fadeIn">
@@ -655,14 +682,14 @@ export default function App() {
                               onClick={() => setDesign({ ...design, aspectRatio: prof.id })}
                               className={`w-full rounded-xl border p-2 flex items-center gap-2 text-left transition cursor-pointer text-[11px] ${
                                 isActive
-                                  ? 'border-pink-300 bg-pink-100/50 font-bold text-pink-950 shadow-xs'
-                                  : 'border-pink-100 bg-white text-pink-800 hover:bg-pink-50'
+                                  ? 'border-stone-900 bg-[#fff9f0] font-bold text-[#92400e] shadow-xs'
+                                  : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
                               }`}
                             >
                               <span className="text-sm">{prof.icon}</span>
                               <div className="flex-1 min-w-0">
                                 <p className="font-bold truncate text-[11px] leading-tight">{prof.label}</p>
-                                <p className="text-[9px] text-pink-600/70 font-mono mt-0.5">{prof.editorWidth} × {prof.editorHeight} px</p>
+                                <p className="text-[9px] text-amber-700/80 font-mono mt-0.5">{prof.editorWidth} × {prof.editorHeight} px</p>
                               </div>
                             </button>
                           );
@@ -671,9 +698,9 @@ export default function App() {
                     </div>
 
                     {/* Pre-made card presets quick loader */}
-                    <div className="space-y-3 lg:border-l border-pink-100 pl-0 lg:pl-6 border-t lg:border-t-0 col-span-1">
-                      <h4 className="font-bold text-pink-950 font-playfair">Sweet Theme Presets</h4>
-                      <p className="text-[10px] text-pink-800">Overwrite layout with a premade template designed with high harmony.</p>
+                    <div className="space-y-3 lg:border-l border-stone-200 pl-0 lg:pl-6 border-t lg:border-t-0 col-span-1">
+                      <h4 className="font-bold text-stone-900 font-serif">Artisan Theme Presets</h4>
+                      <p className="text-[10px] text-stone-550">Overwrite layout with a premade template designed with high harmony.</p>
                       
                       <div className="space-y-1.5">
                         {TEMPLATES_PRESETS[selectedOccasion]?.map((tem, idx) => (
@@ -683,15 +710,15 @@ export default function App() {
                               setPendingTemplate(tem);
                             }}
                             style={{ background: tem.backgroundGradient || tem.backgroundColor }}
-                            className="w-full text-left rounded-xl p-3 border border-pink-100 hover:border-pink-200 hover:scale-[1.01] flex justify-between items-center transition-all font-bold text-[11px] cursor-pointer bg-white text-pink-950 shadow-sm"
+                            className="w-full text-left rounded-xl p-3 border border-stone-200 hover:border-amber-400 hover:scale-[1.01] flex justify-between items-center transition-all font-bold text-xs bg-[#fffdfa] text-stone-900 shadow-sm cursor-pointer"
                           >
-                            <span className="text-pink-950 bg-[#fffdfa] shadow-sm px-2.5 py-1 rounded-md border border-pink-100">
+                            <span className="text-stone-900 bg-stone-50 shadow-xs px-2.5 py-1 rounded-md border border-stone-250">
                               Preset layout #{idx + 1}
                             </span>
-                            <span className="text-pink-600 hover:text-pink-800">Load preset ✨</span>
+                            <span className="text-amber-700 hover:text-amber-800 font-mono text-[10px] uppercase">Load preset ✨</span>
                           </button>
                         )) || (
-                          <p className="text-pink-600 italic">No templates configured for this custom event yet.</p>
+                          <p className="text-stone-400 italic">No templates configured for this custom event yet.</p>
                         )}
                       </div>
                     </div>
@@ -704,52 +731,54 @@ export default function App() {
                     
                     {/* Add Element operations */}
                     <div className="space-y-4">
-                      <h4 className="font-bold text-pink-950 font-playfair">Add Card Elements</h4>
+                      <h4 className="font-bold text-stone-900 font-serif">Add Card Elements</h4>
                       
                       <div className="grid grid-cols-2 gap-3.5">
                         <button
                           onClick={handleAddNewText}
-                          className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-pink-100 bg-[#fffdfa] p-4 hover:border-pink-200 hover:bg-pink-50/50 text-center transition cursor-pointer"
+                          className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white p-4 hover:border-amber-400 hover:bg-amber-50/10 text-center transition cursor-pointer shadow-xs"
                         >
-                          <div className="h-10 w-10 rounded-full bg-pink-50 text-pink-600 border border-pink-100 flex items-center justify-center">
-                            <Type size={18} />
+                          <div className="h-10 w-10 rounded-full bg-amber-50 text-amber-700 border border-stone-200 flex items-center justify-center">
+                            <Type size={16} />
                           </div>
                           <div>
-                            <span className="font-bold text-pink-950 text-xs block">Insert Text Layer</span>
-                            <span className="text-[10px] text-pink-800 font-sans">Position messages freely</span>
+                            <span className="font-bold text-stone-900 text-xs block">Insert Text Layer</span>
+                            <span className="text-[10px] text-stone-500 font-sans">Position messages freely</span>
                           </div>
                         </button>
 
-                        <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-pink-100 bg-[#fffdfa] p-4 hover:border-pink-200 hover:bg-pink-50/50 text-center transition cursor-pointer">
+                        <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white p-4 hover:border-amber-400 hover:bg-amber-50/10 text-center transition cursor-pointer shadow-xs">
                           <input
                             type="file"
                             accept="image/*"
                             onChange={handlePictureUpload}
                             className="hidden"
                           />
-                          <div className="h-10 w-10 rounded-full bg-pink-50 text-pink-600 border border-pink-100 flex items-center justify-center">
-                            <ImageIcon size={18} />
+                          <div className="h-10 w-10 rounded-full bg-amber-50 text-amber-700 border border-stone-200 flex items-center justify-center">
+                            <ImageIcon size={16} />
                           </div>
                           <div>
-                            <span className="font-bold text-pink-950 text-xs block">Upload Custom Photo</span>
-                            <span className="text-[10px] text-pink-800 font-sans">Insert local files</span>
+                            <span className="font-bold text-stone-900 text-xs block">Upload Custom Photo</span>
+                            <span className="text-[10px] text-stone-500 font-sans">Insert local files</span>
                           </div>
                         </label>
                       </div>
                     </div>
 
                     {/* Interactive Stickers gallery */}
-                    <div className="space-y-3.5 border-t md:border-t-0 md:border-l border-pink-100 pl-0 md:pl-6">
+                    <div className="space-y-3.5 border-t md:border-t-0 md:border-l border-stone-200 pl-0 md:pl-6">
                       <div className="flex justify-between items-center flex-wrap gap-2">
-                        <h4 className="font-bold text-pink-950 font-playfair">Charming Stamps & Emojis</h4>
+                        <h4 className="font-bold text-stone-900 font-serif">Charming Stamps & Emojis</h4>
                         {/* Selector filter */}
-                        <div className="flex gap-1.5 bg-pink-50 border border-pink-100 p-0.5 rounded-lg text-[10px]">
+                        <div className="flex gap-1.5 bg-[#fffbf6] border border-stone-200 p-0.5 rounded-lg text-[10px]">
                           {['all', 'birthday', 'wedding', 'congratulations', 'goodluck', 'getwell'].map((cat) => (
                             <button
                               key={cat}
                               onClick={() => setStickerFilter(cat as any)}
-                              className={`px-1.5 py-0.5 rounded transition cursor-pointer font-sans ${
-                                stickerFilter === cat ? 'bg-pink-400 text-white shadow-sm font-bold' : 'text-pink-805 hover:text-pink-900 hover:bg-pink-100/30'
+                              className={`px-1.5 py-0.5 rounded transition cursor-pointer font-sans uppercase text-[9px] tracking-wide ${
+                                stickerFilter === cat 
+                                  ? 'bg-stone-900 text-white shadow-sm font-bold' 
+                                  : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100/50'
                               }`}
                             >
                               {cat[0].toUpperCase() + cat.substring(1, 4)}
@@ -758,13 +787,13 @@ export default function App() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-6 gap-2 bg-[#fffdfa] p-3 rounded-2xl border border-pink-100 max-h-[140px] overflow-y-auto">
+                      <div className="grid grid-cols-6 gap-2 bg-white p-3 rounded-2xl border border-stone-200 max-h-[140px] overflow-y-auto">
                         {STICKERS_GALLERY.filter((st) => stickerFilter === 'all' || st.category === stickerFilter)
                           .map((st) => (
                             <button
                               key={st.id}
                               onClick={() => handleAddSticker(st.emoji)}
-                              className="h-10 flex items-center justify-center rounded-xl bg-pink-50/50 border border-pink-100/50 shadow-sm hover:scale-[1.08] hover:bg-pink-100/50 transition active:scale-90 cursor-pointer p-1.5"
+                              className="h-10 flex items-center justify-center rounded-xl bg-amber-50/10 border border-stone-200/50 shadow-xs hover:scale-[1.08] hover:bg-amber-50/20 hover:border-amber-300 transition active:scale-90 cursor-pointer p-1.5"
                               title={st.label}
                             >
                               <EmojiImage
@@ -784,69 +813,117 @@ export default function App() {
             </div>
 
             {/* FLAT DESIGN ACTIONS ROW */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4 font-sans">
-              <button
-                onClick={handleResetCard}
-                className="w-full sm:w-auto rounded-xl border border-pink-150 bg-pink-50 px-5 py-3 text-xs font-bold text-pink-700 hover:bg-pink-100 transition cursor-pointer text-center"
-                title="Reset layout canvas to defaults"
-              >
-                Reset Canvas
-              </button>
+            <div className="pt-6 font-sans border-t border-stone-200/50 mt-6 space-y-4">
+              {/* Reset button - above, easily identifiable */}
+              <div className="flex justify-center">
+                <button
+                  onClick={handleResetCard}
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 font-extrabold text-xs transition duration-150 cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
+                  title="Reset layout canvas to defaults"
+                >
+                  <Trash2 size={13} className="text-rose-600" />
+                  <span>Reset Canvas Editor</span>
+                </button>
+              </div>
 
-              <button
-                onClick={() => setCanvasOption('3D')}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-pink-50 border border-pink-200 text-pink-850 px-5 py-3 text-xs font-bold hover:bg-pink-100 transition active:scale-95 cursor-pointer text-center shadow-xs"
-                title="Convert to 3D folding animated greeting card with audio loops"
-              >
-                🎬 Preview Openable Card & Audio
-              </button>
+              {/* Layout controllers and Download buttons */}
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button
+                  onClick={() => setCanvasOption('flat')}
+                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl px-5 py-3 text-xs font-bold transition active:scale-95 cursor-pointer text-center border ${
+                    canvasOption === 'flat'
+                      ? 'bg-stone-950 text-white border-transparent shadow-sm'
+                      : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50'
+                  }`}
+                  title="Switch to Flat Canvas Editor view"
+                >
+                  <Layout size={13} />
+                  <span>Flat Canvas Editor</span>
+                </button>
 
-              <button
-                onClick={() => executeCardSnapshot()}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-pink-400 text-white px-5 py-3 text-xs font-bold hover:bg-pink-500 transition active:scale-95 cursor-pointer shadow-sm text-center shadow-md font-sans"
-                title="Save PNG image file"
-              >
-                <Download size={13} />
-                <span>Download Flat Card (HD Image)</span>
-              </button>
+                <button
+                  onClick={() => {
+                    setCanvasOption('3D');
+                    setSelectedElementId(null);
+                  }}
+                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl px-5 py-3 text-xs font-bold transition active:scale-95 cursor-pointer text-center border ${
+                    canvasOption === '3D'
+                      ? 'bg-stone-950 text-white border-transparent shadow-sm'
+                      : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50'
+                  }`}
+                  title="Switch to 3D Openable Preview mode"
+                >
+                  <Sparkles size={13} />
+                  <span>3D Openable Preview</span>
+                </button>
+
+                <button
+                  onClick={() => executeCardSnapshot()}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-stone-900 text-white px-5 py-3 text-xs font-bold hover:bg-stone-800 transition active:scale-95 cursor-pointer shadow-sm text-center font-sans tracking-wide uppercase text-[10px]"
+                  title="Save PNG image file"
+                >
+                  <Download size={13} />
+                  <span>Download Flat Card (HD Image)</span>
+                </button>
+              </div>
             </div>
           </div>
         ) : (
           <div className="space-y-6 animate-fadeIn font-sans">
             {/* 3D INTERACTIVE CARD PRESENTATION BLOCK */}
-            <div className="bg-white/80 border border-pink-100 rounded-3xl p-5 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+            <div className="bg-[#fffcf8] border border-[#ebdcb9] rounded-2xl p-5 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-4">
               <div className="space-y-1 text-left">
-                <span className="inline-flex items-center gap-1 bg-pink-100 px-2.5 py-0.5 rounded-full text-[10px] font-bold text-pink-700">
-                  🎁 Interactive 3D Presentation Format
-                </span>
-                <h3 className="text-base font-bold font-playfair text-pink-950">
-                  3D Openable Greeting Card & Soundtrack Loops
+                <h3 className="text-base font-extrabold font-serif text-stone-900">
+                  🎁 3D Openable Preview
                 </h3>
-                <p className="text-[11px] text-pink-850">
-                  Customize standard covers, listen to atmospheric tracks, and check the animations recipient gets to experience!
+                <p className="text-[11px] text-stone-605 leading-relaxed">
+                  Experience folding animations with atmospheric music. Copy personalized links to send to your lucky recipient!
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full xl:w-auto">
                 <button
                   onClick={() => setCanvasOption('flat')}
-                  className="rounded-xl border border-pink-200/80 bg-white hover:bg-pink-50 text-pink-900 font-bold px-4 py-2.5 text-xs transition duration-150 active:scale-95 cursor-pointer"
+                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition active:scale-95 cursor-pointer text-center border ${
+                    canvasOption === 'flat'
+                      ? 'bg-stone-950 text-white border-transparent shadow-sm'
+                      : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50'
+                  }`}
+                  title="Switch back to Flat Canvas Editor"
                 >
-                  ← Back to Flat Layout
+                  <Layout size={13} />
+                  <span>Flat Canvas Editor</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setCanvasOption('3D');
+                    setSelectedElementId(null);
+                  }}
+                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition active:scale-95 cursor-pointer text-center border ${
+                    canvasOption === '3D'
+                      ? 'bg-stone-950 text-white border-transparent shadow-sm'
+                      : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50'
+                  }`}
+                  title="3D Openable Preview mode"
+                >
+                  <Sparkles size={13} />
+                  <span>3D Openable Preview</span>
                 </button>
 
                 <button
                   onClick={() => executeCardSnapshot()}
-                  className="rounded-xl bg-pink-500 hover:bg-pink-650 text-white font-bold px-4 py-2.5 text-xs transition duration-150 active:scale-95 cursor-pointer shadow-sm flex items-center gap-1.5 border border-pink-600"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-stone-300 text-stone-700 font-bold px-4 py-2.5 text-xs transition duration-150 active:scale-95 cursor-pointer shadow-xs hover:bg-stone-50"
                   title="Download side-by-side folding printable card layout"
                 >
-                  <Download size={12} />
+                  <Download size={13} />
                   <span>Download Folding Card (Print Layout)</span>
                 </button>
                 
                 <button
                   onClick={generateShareableLink}
-                  className="rounded-xl bg-gradient-to-tr from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 text-white font-bold px-5 py-2.5 text-xs transition duration-150 active:scale-95 shadow-sm hover:scale-[1.02] cursor-pointer flex items-center gap-1.5"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-stone-900 text-white px-5 py-2.5 text-xs font-bold transition active:scale-95 shadow-sm hover:scale-[1.01] cursor-pointer font-mono uppercase text-[10px] tracking-wider"
+                  title="Generate custom sharable links"
                 >
                   <Send size={12} />
                   <span>Create & Copy Share Link</span>
@@ -860,58 +937,56 @@ export default function App() {
 
           </div>
         )}
-
-
       </main>
 
       {/* SHARABLE LINK SUCCESS COPY MODAL */}
       {shareConfig && (
         <div className="fixed inset-0 z-55 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs font-sans">
-          <div className="w-full max-w-md rounded-3xl border border-pink-100 bg-white p-6 shadow-2xl animate-fadeIn space-y-4">
-            <div className="flex items-center gap-2.5 text-pink-700 font-sans">
-              <div className="h-9 w-9 rounded-full bg-pink-100 flex items-center justify-center">
-                <Send size={16} />
+          <div className="w-full max-w-md rounded-3xl border border-stone-200 bg-white p-6 shadow-2xl animate-fadeIn space-y-4">
+            <div className="flex items-center gap-2.5 text-stone-800 font-sans">
+              <div className="h-9 w-9 rounded-full bg-[#fbfaf7] border border-stone-200 flex items-center justify-center">
+                <Send size={15} />
               </div>
               <div>
-                <h3 className="text-base font-bold text-pink-950 font-playfair">Sharable Link Generated!</h3>
-                <p className="text-[10px] text-pink-800">Your custom digital card parameters are packed.</p>
+                <h3 className="text-base font-bold text-stone-900 font-serif">Sharable Link Generated!</h3>
+                <p className="text-[9px] font-mono uppercase tracking-wider text-stone-450">Digital card package is ready.</p>
               </div>
             </div>
 
-            <p className="text-xs text-pink-850 leading-relaxed font-sans">
+            <p className="text-xs text-stone-605 leading-relaxed font-sans">
               {shareConfig.copied 
                 ? "🎉 Share link copied to your Clipboard! You can now paste and send this URL to your recipient by email, chat, or social media message." 
                 : "Your unique presentation link has been generated! Copy the address from the container below to share it with your recipient."
               }
             </p>
 
-            <div className="bg-pink-50/50 rounded-2xl p-3 border border-pink-100 flex items-center gap-2">
+            <div className="bg-[#fffcf8] rounded-2xl p-3 border border-stone-200 flex items-center gap-2">
               <input
                 type="text"
                 readOnly
                 value={shareConfig.url}
                 onClick={(e) => (e.target as HTMLInputElement).select()}
-                className="bg-white border border-pink-100 rounded-xl px-3 py-2 text-[10px] font-mono text-pink-950 flex-1 outline-none select-all"
+                className="bg-white border border-stone-200 rounded-xl px-3 py-2 text-[10px] font-mono text-stone-900 flex-1 outline-none select-all"
               />
               <button
                 onClick={() => {
                   navigator.clipboard.writeText(shareConfig.url);
                   setShareConfig(prev => prev ? { ...prev, copied: true } : null);
                 }}
-                className="rounded-xl bg-pink-400 hover:bg-pink-500 text-white font-bold px-3.5 py-2 text-[11px] transition duration-150 whitespace-nowrap cursor-pointer hover:scale-102 active:scale-98"
+                className="rounded-xl bg-stone-900 hover:bg-stone-850 text-white font-bold px-3.5 py-2 text-[11px] transition duration-150 whitespace-nowrap cursor-pointer hover:scale-[1.01] active:scale-[0.99]"
               >
                 {shareConfig.copied ? "Copied! ✓" : "Copy"}
               </button>
             </div>
 
-            <p className="text-[10px] text-pink-700/80 leading-normal italic font-sans">
-              💡 Tip: When the recipient opens this link, they will experience a beautiful 3D card opening animation with your custom elements, stickers and chosen background music loop!
+            <p className="text-[10px] text-stone-500 leading-normal italic font-sans animate-fadeIn">
+              💡 Tip: When the recipient opens this link, they will experience an elegant 3D folding card opening presentation with your custom layers, emojis, and organic procedural soundtrack!
             </p>
 
             <div className="flex justify-end pt-1">
               <button
                 onClick={() => setShareConfig(null)}
-                className="rounded-xl bg-pink-500 hover:bg-pink-600 px-5 py-2 text-xs font-bold text-white transition cursor-pointer shadow-md shadow-pink-500/10"
+                className="rounded-xl bg-stone-900 hover:bg-stone-800 px-5 py-2 text-xs font-bold text-white transition cursor-pointer shadow-sm"
               >
                 Done, Send It!
               </button>
@@ -923,15 +998,15 @@ export default function App() {
       {/* CUSTOM RESET WORKSPACE CONFIRMATION MODAL */}
       {showResetConfirm && (
         <div className="fixed inset-0 z-55 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-3xl border border-pink-100 bg-white p-6 shadow-2xl animate-fadeIn">
-            <h3 className="text-base font-bold text-pink-950 font-playfair mb-2">Reset Design Canvas?</h3>
-            <p className="text-xs text-pink-850 leading-relaxed mb-5">
+          <div className="w-full max-w-sm rounded-3xl border border-stone-200 bg-white p-6 shadow-2xl animate-fadeIn">
+            <h3 className="text-base font-bold text-stone-900 mb-2 font-serif">Reset Design Canvas?</h3>
+            <p className="text-xs text-stone-600 leading-relaxed mb-5">
               Are you sure you want to reset the current canvas workspace? This will restore the default template design for this occasion.
             </p>
             <div className="flex gap-2.5 justify-end">
               <button
                 onClick={() => setShowResetConfirm(false)}
-                className="rounded-xl border border-pink-100 bg-white px-4 py-2 text-xs font-bold text-pink-700 hover:bg-pink-50 transition cursor-pointer"
+                className="rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-bold text-stone-750 hover:bg-stone-50 transition cursor-pointer"
               >
                 Keep Card
               </button>
@@ -940,7 +1015,7 @@ export default function App() {
                   setShowResetConfirm(false);
                   handleSelectOccasion(selectedOccasion, true); // Reset back to default preset
                 }}
-                className="rounded-xl bg-pink-500 hover:bg-pink-600 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-md shadow-pink-500/10"
+                className="rounded-xl bg-stone-900 hover:bg-stone-800 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-sm"
               >
                 Yes, Reset Card
               </button>
@@ -952,23 +1027,22 @@ export default function App() {
       {/* CUSTOM TEMPLATE OVERWRITE CONFIRMATION MODAL */}
       {pendingTemplate && (
         <div className="fixed inset-0 z-55 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-3xl border border-pink-100 bg-white p-6 shadow-2xl animate-fadeIn">
-            <h3 className="text-base font-bold text-pink-950 font-playfair mb-2">Load Preset Template?</h3>
-            <p className="text-xs text-pink-850 leading-relaxed mb-5">
+          <div className="w-full max-w-sm rounded-3xl border border-stone-200 bg-white p-6 shadow-2xl animate-fadeIn">
+            <h3 className="text-base font-bold text-stone-900 mb-2 font-serif">Load Preset Template?</h3>
+            <p className="text-xs text-stone-600 leading-relaxed mb-5">
               Loading this preset will overwrite your current card workspace customizations. Do you want to proceed?
             </p>
             <div className="flex gap-2.5 justify-end">
               <button
                 onClick={() => setPendingTemplate(null)}
-                className="rounded-xl border border-pink-100 bg-white px-4 py-2 text-xs font-bold text-pink-700 hover:bg-pink-50 transition cursor-pointer"
+                className="rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-bold text-stone-750 hover:bg-stone-50 transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 onClick={() => {
                   const templateClone = JSON.parse(JSON.stringify(pendingTemplate)) as CardDesign;
-                  const tracksList = OCCASION_MUSIC_MAP[templateClone.occasion];
-                  const defaultTrackId = tracksList && tracksList.length > 0 ? tracksList[0].id : 'bday_pop';
+                  const defaultTrackId = templateClone.occasion;
                   setDesign({
                     ...templateClone,
                     musicTrack: defaultTrackId,
@@ -979,7 +1053,7 @@ export default function App() {
                   });
                   setPendingTemplate(null);
                 }}
-                className="rounded-xl bg-pink-500 hover:bg-pink-600 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-md shadow-pink-500/10"
+                className="rounded-xl bg-stone-900 hover:bg-stone-800 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shadow-sm"
               >
                 Overwrite Layout
               </button>
@@ -1187,7 +1261,7 @@ export default function App() {
                       height: `${el.height ? el.height * 1.3 : 130}px`,
                       borderRadius: `${el.borderRadius || 0}px`
                     }}
-                    className="overflow-hidden border border-pink-100 shadow-md"
+                    className="overflow-hidden border border-stone-200 shadow-md"
                   >
                     <img
                       src={el.src}
@@ -1204,7 +1278,7 @@ export default function App() {
       </div>
 
       {/* GLOBAL FOOTER */}
-      <footer className="bg-pink-50 border-t border-pink-100/50 py-5 text-center text-pink-700/80 text-[11px] mt-auto">
+      <footer className="bg-stone-50 border-t border-stone-200/60 py-6 text-center text-stone-500 text-[10px] font-mono tracking-wider mt-auto">
         <p>© 2026 PreciousWishes. Design and deliver beautiful digital greeting cards instantly.</p>
       </footer>
 

@@ -1,8 +1,13 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Trash2, Shuffle, Plus, Layers, Type, Smile, Image as ImageIcon, Sparkles, Scale, Maximize, RotateCcw } from 'lucide-react';
+import { 
+  Trash2, 
+  Layers, 
+  Type, 
+  Smile, 
+  Scale 
+} from 'lucide-react';
 import { CardDesign, CardElement, CardOccasion } from '../types';
 import { FONTS_LIST, STICKERS_GALLERY, RATIO_PROFILES } from '../constants';
-import { getEmojiSvgUrl } from '../utils';
 import EmojiImage from './EmojiImage';
 
 interface CardWorkspaceProps {
@@ -113,18 +118,16 @@ export default function CardWorkspace({
     let targetX = dragStartRef.current.elX + deltaXPercent;
     let targetY = dragStartRef.current.elY + deltaYPercent;
 
-    // Bounds constraint (0 to 100)
+    // Bounds constraint (5 to 95 to keep item accessible with margin margin)
     targetX = Math.max(5, Math.min(95, targetX));
     targetY = Math.max(5, Math.min(95, targetY));
 
-    // Update in design array
     updateElementPosition(draggingId, targetX, targetY);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (!draggingId || !cardRef.current) return;
     
-    // Prevent document scrolling/bouncing during drag operations
     if (e.cancelable) {
       e.preventDefault();
     }
@@ -194,56 +197,49 @@ export default function CardWorkspace({
     onUpdateDesign({ ...design, elements: updatedElements });
   };
 
-  // Helpers to fetch classes
   const getFontFamilyClass = (fontId: string) => {
     const font = FONTS_LIST.find((f) => f.id === fontId);
     return font ? font.styleName : 'font-sans';
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12 items-start text-[#4b2a33]" onMouseUp={handleDragEnd}>
+    <div className="grid gap-6 lg:grid-cols-12 items-start text-stone-800" onMouseUp={handleDragEnd}>
       
-      {/* LEFT: WORKSPACE FRAME (8/12 widths) */}
+      {/* LEFT: WORKSPACE CANVAS PREVIEW (8/12 divisions) */}
       <div className="lg:col-span-8 flex flex-col items-center">
         
-        {/* Workspace instruction banners */}
-        <div className="mb-3.5 w-full bg-white/70 backdrop-blur-md border border-pink-100 py-2.5 px-4 rounded-xl flex items-center justify-between text-xs text-pink-850 shadow-sm shadow-pink-100/10">
-          <div className="flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-pink-450 animate-pulse" />
-            <span>Click any text layer inside the card below to select, drag, or edit!</span>
+        {/* Helper guide */}
+        <div className="mb-3 w-full bg-[#fffcf5] border border-[#ebdcb9]/70 py-2.5 px-4 rounded-xl flex items-center justify-between text-xs text-stone-650 shadow-[0_2px_10px_rgba(0,0,0,0.01)] animate-fadeIn">
+          <div className="flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+            <span className="font-mono">Click or drag any text / photo layer on the canvas grid below:</span>
           </div>
           {selectedElementId && (
             <button
               onClick={() => onSelectElement(null)}
-              className="text-pink-600 font-bold hover:underline cursor-pointer"
+              className="text-[#b45309] font-bold text-[10px] uppercase font-mono hover:underline cursor-pointer"
             >
-              Clear selection
+              Deselect All
             </button>
           )}
         </div>
 
-        {/* Precise Aspect Ratio and Resolution indicator */}
-        <div className="mb-3 w-full flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-mono text-pink-700 bg-[#fffdfa]/60 backdrop-blur-md px-4 py-2 rounded-xl border border-pink-100 shadow-sm shadow-pink-100/10">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-white bg-pink-450 px-2 py-0.5 rounded text-[9px] tracking-wider uppercase">Proportions: {profile.label}</span>
-            <span>Layout Draft Size: <strong className="text-pink-950 font-bold">{profile.editorWidth} × {profile.editorHeight} px</strong></span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Download Resolution: <strong className="text-emerald-800 font-bold">{profile.editorWidth * 3} × {profile.editorHeight * 3} px (3x HD print output)</strong></span>
-          </div>
+        {/* Only the selected canvas resolution is shown below */}
+        <div className="mb-4 w-full flex items-center justify-center gap-2 text-xs font-mono text-stone-500 bg-stone-50 px-4 py-2.5 rounded-xl border border-stone-200/60 animate-fadeIn">
+          <span className="h-1.5 w-1.5 rounded-full bg-amber-500/85" />
+          <span>Selected Resolution: <strong className="text-stone-900">{profile.editorWidth} × {profile.editorHeight} px</strong></span>
         </div>
 
-        {/* Card composit base scaling container */}
+        {/* Scalable frame workspace block */}
         <div 
           ref={containerRef}
-          className="relative w-full max-w-xl overflow-hidden rounded-2xl bg-white/20 select-none touch-none"
+          className="relative w-full max-w-xl overflow-hidden rounded-2xl bg-gradient-to-br from-[#faf8f4] to-[#f5f0e6] select-none touch-none border border-stone-200/50 shadow-inner"
           style={{ aspectRatio: `${profile.editorWidth} / ${profile.editorHeight}` }}
         >
           <div 
             ref={cardRef}
             id="preciouswishes-print-card"
-            className="absolute left-0 top-0 overflow-hidden rounded-2xl shadow-lg border-[16px] border-white select-none touch-none select-none transition-shadow"
+            className="absolute left-0 top-0 overflow-hidden rounded-xl shadow-md border-[14px] border-white select-none touch-none select-none transition-shadow"
             style={{
               width: `${profile.editorWidth}px`,
               height: `${profile.editorHeight}px`,
@@ -258,21 +254,21 @@ export default function CardWorkspace({
             onTouchEnd={handleDragEnd}
             onClick={() => onSelectElement(null)} // Click canvas blank to deselect
           >
-            {/* Background patterns overlay */}
+            {/* Pattern layers on layout */}
             {design.backgroundPattern === 'dots' && (
-              <div className="pointer-events-none absolute inset-0 pattern-dots" />
+              <div className="pointer-events-none absolute inset-0 pattern-dots opacity-40" />
             )}
             {design.backgroundPattern === 'dots-white' && (
-              <div className="pointer-events-none absolute inset-0 pattern-dots-white" />
+              <div className="pointer-events-none absolute inset-0 pattern-dots-white opacity-40" />
             )}
             {design.backgroundPattern === 'stripes' && (
-              <div className="pointer-events-none absolute inset-0 pattern-stripes animate-pulse duration-10000" />
+              <div className="pointer-events-none absolute inset-0 pattern-stripes opacity-40" />
             )}
             {design.backgroundPattern === 'stripes-white' && (
-              <div className="pointer-events-none absolute inset-0 pattern-stripes-white" />
+              <div className="pointer-events-none absolute inset-0 pattern-stripes-white opacity-40" />
             )}
 
-            {/* RENDER CARD COMPLEX ELEMENTS */}
+            {/* Elements render chain */}
             {design.elements.map((el) => {
               const isSelected = el.id === selectedElementId;
               const fontClass = el.type === 'text' ? getFontFamilyClass(el.fontFamily || 'font-sans') : '';
@@ -289,20 +285,20 @@ export default function CardWorkspace({
                     zIndex: el.zIndex,
                     transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
                   }}
-                  className={`absolute cursor-pointer p-2 transition-all select-none touch-none ${
+                  className={`absolute cursor-pointer p-2 select-none touch-none transition-shadow duration-75 ${
                     isSelected 
-                      ? 'ring-2 ring-pink-400 ring-offset-2 rounded-lg bg-pink-100/30 backdrop-blur-[1px]' 
-                      : 'hover:ring-1 hover:ring-pink-200 rounded'
+                      ? 'ring-2 ring-amber-400 ring-offset-2 rounded-lg bg-amber-50/10 backdrop-blur-[0.5px] shadow-sm' 
+                      : 'hover:ring-1 hover:ring-stone-300 rounded'
                   }`}
                 >
                   {el.type === 'text' ? (
                     <p
                       style={{
                         fontSize: `${el.fontSize || 16}px`,
-                        color: el.color || '#334155',
+                        color: el.color || '#373234',
                         textAlign: el.align || 'center',
                       }}
-                      className={`${fontClass} leading-snug whitespace-pre-wrap max-w-[280px] ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
+                      className={`${fontClass} leading-relaxed whitespace-pre-wrap max-w-[280px] ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
                     >
                       {el.text || 'Type Message...'}
                     </p>
@@ -326,11 +322,11 @@ export default function CardWorkspace({
                         height: `${el.height || 100}px`,
                         borderRadius: `${el.borderRadius || 0}px`
                       }}
-                      className="overflow-hidden border border-pink-100 shadow-sm"
+                      className="overflow-hidden border border-stone-200/40 shadow-sm"
                     >
                       <img
                         src={el.src}
-                        alt="Card Element"
+                        alt="Workspace preview photo uploaded"
                         crossOrigin="anonymous"
                         referrerPolicy="no-referrer"
                         className="h-full w-full object-cover pointer-events-none"
@@ -338,10 +334,9 @@ export default function CardWorkspace({
                     </div>
                   ) : null}
 
-                  {/* Selected resizing/rotation border handler visually */}
                   {isSelected && (
-                    <div className="absolute -top-1.5 -right-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-pink-500 text-[8px] font-bold text-white shadow">
-                      ✨
+                    <div className="absolute -top-1.5 -right-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-stone-900 text-[10px] font-bold text-white shadow">
+                      ✦
                     </div>
                   )}
                 </div>
@@ -351,65 +346,65 @@ export default function CardWorkspace({
         </div>
       </div>
 
-      {/* RIGHT: PROPERTIES & STYLES (4/12 widths) */}
+      {/* RIGHT: ATTRIBUTES CONTROL PANEL (4/12 divisions) */}
       <div className="lg:col-span-4 space-y-4">
         
         {activeElement ? (
-          /* Element properties widget drawer */
-          <div className="rounded-2xl border border-pink-200/50 bg-white/70 backdrop-blur-md p-5 shadow-sm space-y-4 animate-fadeIn text-[#4b2a33]">
-            <div className="flex items-center justify-between border-b border-pink-100 pb-3">
+          /* Parameter configurator */
+          <div className="rounded-2xl border border-[#ebdcb9] bg-[#fffcf8] p-5 shadow-sm space-y-4 animate-fadeIn text-stone-800">
+            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <div className="flex gap-2 items-center">
-                <span className="rounded-md bg-pink-50 p-1.5 text-pink-600 border border-pink-100">
-                  {activeElement.type === 'text' ? <Type size={14} /> : <Smile size={14} />}
+                <span className="rounded-lg bg-white p-1.5 text-stone-750 border border-stone-200 font-mono">
+                  {activeElement.type === 'text' ? <Type size={12} /> : <Smile size={12} />}
                 </span>
-                <span className="text-xs font-bold text-pink-950 capitalize font-playfair">
-                  {activeElement.type} layer parameters
+                <span className="text-[11px] font-bold font-mono uppercase tracking-wider text-stone-900">
+                  {activeElement.type} Settings
                 </span>
               </div>
               <button
                 onClick={() => handleDeleteElement(activeElement.id)}
-                className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer"
-                title="Delete item"
+                className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 hover:text-red-700 transition cursor-pointer"
+                title="Delete layer"
               >
-                <Trash2 size={16} />
+                <Trash2 size={15} />
               </button>
             </div>
 
-            {/* Properties specific to Type Text */}
+            {/* MESSAGE PROPERTIES */}
             {activeElement.type === 'text' && (
-              <div className="space-y-4 text-xs text-pink-905">
-                {/* Text Content */}
+              <div className="space-y-4 text-xs font-sans">
+                {/* Text string */}
                 <div>
-                  <label className="block font-bold text-pink-850 mb-1">Message Content</label>
+                  <label className="block font-bold text-stone-600 mb-1 font-mono text-[10px] uppercase">Message Text</label>
                   <textarea
                     rows={3}
                     value={activeElement.text || ''}
                     onChange={(e) => handleUpdateActiveElement({ text: e.target.value })}
-                    className="w-full rounded-xl border border-pink-200/40 bg-white/80 p-2.5 text-pink-950 focus:border-pink-400 focus:outline-none focus:bg-white transition-colors"
+                    className="w-full rounded-xl border border-stone-200 bg-white p-2.5 text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-300 resize-none shadow-inner"
                   />
                 </div>
 
-                {/* Typography Selector */}
+                {/* Typography options */}
                 <div>
-                  <label className="block font-bold text-pink-850 mb-1">Font Pairings</label>
+                  <label className="block font-bold text-stone-600 mb-1 font-mono text-[10px] uppercase font-bold">Typography Face</label>
                   <select
                     value={activeElement.fontFamily || 'font-sans'}
                     onChange={(e) => handleUpdateActiveElement({ fontFamily: e.target.value })}
-                    className="w-full rounded-xl border border-pink-200/40 bg-white text-pink-950 p-2 focus:border-pink-400 focus:outline-none transition-colors"
+                    className="w-full rounded-xl border border-stone-200 bg-white text-stone-900 p-2 focus:outline-none focus:ring-1 focus:ring-amber-300 transition"
                   >
                     {FONTS_LIST.map((font) => (
-                      <option key={font.id} value={font.styleName} className="bg-white text-pink-950">
+                      <option key={font.id} value={font.styleName} className="bg-white text-stone-900 font-mono">
                         {font.label}
                       </option>
                     ))}
                   </select>
                 </div>
 
-                {/* FontSize Slider */}
+                {/* Dimensions slider */}
                 <div>
-                  <div className="flex justify-between font-bold text-pink-850 mb-1">
-                    <span>Font Size</span>
-                    <span>{activeElement.fontSize || 16}px</span>
+                  <div className="flex justify-between font-bold text-stone-600 mb-1 font-mono text-[10px] uppercase">
+                    <span>Font Sizing</span>
+                    <span className="font-mono">{activeElement.fontSize || 16}px</span>
                   </div>
                   <input
                     type="range"
@@ -417,23 +412,23 @@ export default function CardWorkspace({
                     max="64"
                     value={activeElement.fontSize || 16}
                     onChange={(e) => handleUpdateActiveElement({ fontSize: parseInt(e.target.value) })}
-                    className="w-full h-1 bg-pink-100 rounded accent-pink-500 cursor-pointer"
+                    className="w-full h-1 bg-stone-200 rounded accent-stone-900 cursor-pointer"
                   />
                 </div>
 
-                {/* Text Align & Styles */}
-                <div className="grid grid-cols-2 gap-3.5 bg-pink-50/40 p-2.5 rounded-xl border border-pink-100">
+                {/* Layout styling and bold formatting buttons */}
+                <div className="grid grid-cols-2 gap-3 p-2.5 rounded-xl border border-stone-200 bg-white">
                   <div>
-                    <span className="block text-[10px] uppercase font-bold text-pink-700/80 mb-1">Align</span>
+                    <span className="block text-[8px] uppercase tracking-wider font-bold text-stone-550 mb-1 font-mono">Align</span>
                     <div className="flex gap-1">
                       {['left', 'center', 'right'].map((al) => (
                         <button
                           key={al}
                           onClick={() => handleUpdateActiveElement({ align: al as any })}
-                          className={`rounded px-1.5 py-1 text-[10px] font-bold uppercase cursor-pointer ${
+                          className={`rounded px-2 py-1 text-[9px] font-bold uppercase transition cursor-pointer ${
                             activeElement.align === al
-                              ? 'bg-pink-400 text-white shadow-sm'
-                              : 'bg-white hover:bg-pink-50 text-pink-700 border border-pink-100'
+                              ? 'bg-stone-900 text-white shadow-sm'
+                              : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200'
                           }`}
                         >
                           {al[0]}
@@ -443,24 +438,24 @@ export default function CardWorkspace({
                   </div>
 
                   <div>
-                    <span className="block text-[10px] uppercase font-bold text-pink-700/80 mb-1">Format</span>
+                    <span className="block text-[8px] uppercase tracking-wider font-bold text-stone-550 mb-1 font-mono">Weight</span>
                     <div className="flex gap-1">
                       <button
                         onClick={() => handleUpdateActiveElement({ bold: !activeElement.bold })}
-                        className={`rounded px-1.5 py-1 text-[10px] font-bold cursor-pointer ${
+                        className={`rounded px-2.5 py-1 text-[9px] font-bold transition cursor-pointer ${
                           activeElement.bold
-                            ? 'bg-pink-400 text-white shadow-sm'
-                            : 'bg-white hover:bg-pink-50 text-pink-700 border border-pink-100'
+                            ? 'bg-stone-900 text-white shadow-sm'
+                            : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border border-[#dbdbd1]'
                         }`}
                       >
                         B
                       </button>
                       <button
                         onClick={() => handleUpdateActiveElement({ italic: !activeElement.italic })}
-                        className={`rounded px-1.5 py-1 text-[10px] font-bold italic cursor-pointer ${
+                        className={`rounded px-2.5 py-1 text-[9px] font-bold italic transition cursor-pointer ${
                           activeElement.italic
-                            ? 'bg-pink-400 text-white shadow-sm'
-                            : 'bg-white hover:bg-pink-50 text-pink-700 border border-pink-100'
+                            ? 'bg-stone-900 text-white shadow-sm'
+                            : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200'
                         }`}
                       >
                         I
@@ -469,34 +464,33 @@ export default function CardWorkspace({
                   </div>
                 </div>
 
-                {/* Text Color Picker */}
+                {/* Custom layout Hex selector */}
                 <div>
-                  <label className="block font-bold text-pink-850 mb-1">Text Color</label>
+                  <label className="block font-bold text-stone-600 mb-1 font-mono text-[10px] uppercase">Color overlay</label>
                   <div className="flex gap-2 items-center">
                     <input
                       type="color"
                       value={activeElement.color || '#334155'}
                       onChange={(e) => handleUpdateActiveElement({ color: e.target.value })}
-                      className="h-8 w-8 cursor-pointer rounded border border-pink-200 bg-[#faf6f0] p-0 overflow-hidden"
+                      className="h-8 w-8 cursor-pointer rounded border border-stone-200 bg-white p-0 overflow-hidden"
                     />
                     <input
                       type="text"
                       value={activeElement.color || '#334155'}
                       onChange={(e) => handleUpdateActiveElement({ color: e.target.value })}
-                      className="w-full rounded-xl border border-pink-200/40 bg-white p-1.5 font-mono text-xs uppercase text-pink-950 focus:outline-none focus:border-pink-400 transition-colors"
+                      className="w-full rounded-xl border border-stone-200 bg-white p-1.5 font-mono text-xs uppercase text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-300"
                     />
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Properties specific to Sticker */}
+            {/* STICKER PROPERTIES */}
             {activeElement.type === 'sticker' && (
-              <div className="space-y-4 text-xs text-pink-850">
-                {/* Sticker Size Slider */}
+              <div className="space-y-4 text-xs font-sans">
                 <div>
-                  <div className="flex justify-between font-bold text-pink-85 mb-1">
-                    <span>Sticker Size</span>
+                  <div className="flex justify-between font-bold text-stone-600 mb-1 font-mono text-[10px] uppercase">
+                    <span>Sticker Sizing</span>
                     <span>{activeElement.fontSize || 40}px</span>
                   </div>
                   <input
@@ -505,19 +499,18 @@ export default function CardWorkspace({
                     max="120"
                     value={activeElement.fontSize || 40}
                     onChange={(e) => handleUpdateActiveElement({ fontSize: parseInt(e.target.value) })}
-                    className="w-full h-1 bg-pink-100 rounded accent-pink-500 cursor-pointer"
+                    className="w-full h-1 bg-stone-200 rounded accent-stone-900 cursor-pointer"
                   />
                 </div>
               </div>
             )}
 
-            {/* Properties specific to Custom Image */}
+            {/* PHOTO CUSTOM PROPERTIES */}
             {activeElement.type === 'image' && (
-              <div className="space-y-4 text-xs text-pink-850">
-                {/* Width Slider */}
+              <div className="space-y-4 text-xs text-stone-800 font-sans">
                 <div>
-                  <div className="flex justify-between font-bold text-pink-805 mb-1">
-                    <span>Width size</span>
+                  <div className="flex justify-between font-bold text-stone-600 mb-1 font-mono text-[10px] uppercase">
+                    <span>Frame Width</span>
                     <span>{activeElement.width || 120}px</span>
                   </div>
                   <input
@@ -526,14 +519,13 @@ export default function CardWorkspace({
                     max="300"
                     value={activeElement.width || 120}
                     onChange={(e) => handleUpdateActiveElement({ width: parseInt(e.target.value) })}
-                    className="w-full h-1 bg-pink-100 rounded accent-pink-500 cursor-pointer"
+                    className="w-full h-1 bg-stone-200 rounded accent-stone-900 cursor-pointer"
                   />
                 </div>
 
-                {/* Height Slider */}
                 <div>
-                  <div className="flex justify-between font-bold text-pink-805 mb-1">
-                    <span>Height size</span>
+                  <div className="flex justify-between font-bold text-stone-600 mb-1 font-mono text-[10px] uppercase">
+                    <span>Frame Height</span>
                     <span>{activeElement.height || 100}px</span>
                   </div>
                   <input
@@ -542,14 +534,13 @@ export default function CardWorkspace({
                     max="300"
                     value={activeElement.height || 100}
                     onChange={(e) => handleUpdateActiveElement({ height: parseInt(e.target.value) })}
-                    className="w-full h-1 bg-pink-100 rounded accent-pink-500 cursor-pointer"
+                    className="w-full h-1 bg-stone-200 rounded accent-stone-900 cursor-pointer"
                   />
                 </div>
 
-                {/* Border Radius */}
                 <div>
-                  <div className="flex justify-between font-bold text-pink-805 mb-1">
-                    <span>Image Frame shape (Radius)</span>
+                  <div className="flex justify-between font-bold text-stone-600 mb-1 font-mono text-[10px] uppercase">
+                    <span>Frame Radius (Corners)</span>
                     <span>{activeElement.borderRadius || 0}px</span>
                   </div>
                   <input
@@ -558,17 +549,16 @@ export default function CardWorkspace({
                     max="150"
                     value={activeElement.borderRadius || 0}
                     onChange={(e) => handleUpdateActiveElement({ borderRadius: parseInt(e.target.value) })}
-                    className="w-full h-1 bg-pink-100 rounded accent-pink-500 cursor-pointer"
+                    className="w-full h-1 bg-stone-200 rounded accent-stone-900 cursor-pointer"
                   />
                 </div>
               </div>
             )}
 
-            {/* Common Alignment Layer ordering & Rotation */}
-            <div className="space-y-3 border-t border-pink-100 pt-3.5 text-xs text-pink-905">
-              {/* Rotation Slider */}
+            {/* LAYER ROTATIONS & POSITIONING */}
+            <div className="space-y-3.5 border-t border-stone-200 pt-3.5 text-xs text-stone-850 font-sans">
               <div>
-                <div className="flex justify-between font-bold text-pink-850 mb-1">
+                <div className="flex justify-between font-bold text-stone-600 mb-1 font-mono text-[10px] uppercase">
                   <span>Rotate angle</span>
                   <span>{activeElement.rotation || 0}°</span>
                 </div>
@@ -578,37 +568,36 @@ export default function CardWorkspace({
                   max="180"
                   value={activeElement.rotation || 0}
                   onChange={(e) => handleUpdateActiveElement({ rotation: parseInt(e.target.value) })}
-                  className="w-full h-1 bg-pink-100 rounded accent-pink-500 cursor-pointer"
+                  className="w-full h-1 bg-stone-200 rounded accent-stone-900 cursor-pointer"
                 />
               </div>
 
-              {/* Layer Controls */}
               <div>
-                <label className="block font-bold text-pink-850 mb-1">Arrange layers</label>
+                <label className="block font-bold text-stone-600 mb-1 font-mono text-[10px] uppercase">Arrange order</label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={() => handleBringToFront(activeElement.id)}
-                    className="rounded-lg border border-pink-150 bg-white hover:bg-pink-50 p-2 font-bold text-pink-700 transition cursor-pointer"
+                    className="rounded-xl border border-stone-200 bg-white hover:bg-stone-50 p-2 font-mono text-[10px] font-bold text-stone-800 transition cursor-pointer uppercase tracking-wider"
                   >
-                    Bring to Front
+                    Bring Forward
                   </button>
                   <button
                     onClick={() => handleSendToBack(activeElement.id)}
-                    className="rounded-lg border border-pink-150 bg-white hover:bg-pink-50 p-2 font-bold text-pink-700 transition cursor-pointer"
+                    className="rounded-xl border border-stone-200 bg-white hover:bg-stone-50 p-2 font-mono text-[10px] font-bold text-stone-800 transition cursor-pointer uppercase tracking-wider"
                   >
-                    Send to Back
+                    Send Backward
                   </button>
                 </div>
               </div>
             </div>
           </div>
         ) : (
-          /* Standard fallback properties help state */
-          <div className="rounded-2xl border border-pink-200/50 bg-white/70 backdrop-blur-md p-5 text-center text-xs text-pink-800 shadow-sm">
-            <Layers size={20} className="mx-auto text-pink-400 mb-2.5 animate-pulse" />
-            <p className="font-bold text-pink-955 mb-1 font-playfair">No Layer Selected</p>
-            <p className="leading-relaxed">
-              Click any text inside your card canvas preview to activate custom font pairing, text alignment, layer color, rotate angle, or depth.
+          /* Neutral state */
+          <div className="rounded-2xl border border-[#ebdcb9] bg-[#fffcf8] p-5 text-center text-xs text-stone-500 shadow-sm leading-relaxed space-y-2 animate-fadeIn">
+            <Layers size={18} className="mx-auto text-amber-500/80 mb-1 animate-pulse" />
+            <p className="font-extrabold uppercase font-mono tracking-wider text-stone-800 text-[11px]">No element active</p>
+            <p className="font-sans leading-relaxed text-stone-550">
+              Click directly on any text or sticker layer inside the left canvas preview to customize font styles, layout angles, hierarchy order, or frame dimensions here.
             </p>
           </div>
         )}

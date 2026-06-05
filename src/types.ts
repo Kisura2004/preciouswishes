@@ -51,7 +51,8 @@ export interface CardDesign {
   coverImage?: string; // Base64 or uploaded URL
 
   // soundtrack configuration
-  musicTrack?: string; // 'none' | 'dream' | 'guitar' | 'playful' | 'custom'
+  musicTrack?: string; // 'none' | 'birthday' | 'christmas' | 'wedding' | 'anniversary' | 'congratulations' | 'getwell' | 'goodluck' | 'thankyou' | 'graduation'
+  musicInstrument?: 'celeste' | 'chime' | 'ambient' | 'arcade';
   customAudioUrl?: string; // Object URL for user-uploaded audio
 }
 
