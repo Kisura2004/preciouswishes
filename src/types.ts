@@ -39,6 +39,18 @@ export interface CardDesign {
   backgroundPattern?: string; // e.g., 'none', 'dots', 'stripes', 'stars', 'hearts'
   backgroundImage?: string; // custom base64 or pre-defined url
   elements: CardElement[];
+
+  // COVER DESIGN PROPERTIES
+  coverTitle?: string;
+  coverSubtitle?: string;
+  coverColor?: string;
+  coverGradient?: string;
+  coverPattern?: string;
+  coverImage?: string; // Base64 or uploaded URL
+
+  // soundtrack configuration
+  musicTrack?: string; // 'none' | 'dream' | 'guitar' | 'playful' | 'custom'
+  customAudioUrl?: string; // Object URL for user-uploaded audio
 }
 
 export interface ScheduledCard {
