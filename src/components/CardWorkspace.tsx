@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Trash2, Shuffle, Plus, Layers, Type, Smile, Image as ImageIcon, Sparkles, Scale, Maximize, RotateCcw } from 'lucide-react';
 import { CardDesign, CardElement, CardOccasion } from '../types';
-import { FONTS_LIST, STICKERS_GALLERY } from '../constants';
+import { FONTS_LIST, STICKERS_GALLERY, RATIO_PROFILES } from '../constants';
 import { getEmojiSvgUrl } from '../utils';
 import EmojiImage from './EmojiImage';
 
@@ -22,18 +22,21 @@ export default function CardWorkspace({
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState<number>(1);
 
-  // Dynamically scale the fixed 800x600 layout space to perfectly preserve proportions on any device width
+  const currentRatio = design.aspectRatio || 'landscape';
+  const profile = RATIO_PROFILES[currentRatio] || RATIO_PROFILES.landscape;
+
+  // Dynamically scale the fixed size layout space to perfectly preserve proportions on any device width
   useEffect(() => {
     if (!containerRef.current) return;
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const containerWidth = entry.contentRect.width;
-        setScale(containerWidth / 800);
+        setScale(containerWidth / profile.editorWidth);
       }
     });
     observer.observe(containerRef.current);
     return () => observer.disconnect();
-  }, []);
+  }, [profile.editorWidth]);
   
   // Dragging state
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -222,27 +225,28 @@ export default function CardWorkspace({
         {/* Precise Aspect Ratio and Resolution indicator */}
         <div className="mb-3 w-full flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-mono text-pink-700 bg-[#fffdfa]/60 backdrop-blur-md px-4 py-2 rounded-xl border border-pink-100 shadow-sm shadow-pink-100/10">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-white bg-pink-450 px-2 py-0.5 rounded text-[9px] tracking-wider uppercase">Proportions: 4:3</span>
-            <span>Layout Draft Size: <strong className="text-pink-950 font-bold">800 × 600 px</strong></span>
+            <span className="font-bold text-white bg-pink-450 px-2 py-0.5 rounded text-[9px] tracking-wider uppercase">Proportions: {profile.label}</span>
+            <span>Layout Draft Size: <strong className="text-pink-950 font-bold">{profile.editorWidth} × {profile.editorHeight} px</strong></span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Download Resolution: <strong className="text-emerald-800 font-bold">2400 × 1800 px (3x HD print output)</strong></span>
+            <span>Download Resolution: <strong className="text-emerald-800 font-bold">{profile.editorWidth * 3} × {profile.editorHeight * 3} px (3x HD print output)</strong></span>
           </div>
         </div>
 
         {/* Card composit base scaling container */}
         <div 
           ref={containerRef}
-          className="relative w-full aspect-[4/3] max-w-xl overflow-hidden rounded-2xl bg-white/20 select-none touch-none"
+          className="relative w-full max-w-xl overflow-hidden rounded-2xl bg-white/20 select-none touch-none"
+          style={{ aspectRatio: `${profile.editorWidth} / ${profile.editorHeight}` }}
         >
           <div 
             ref={cardRef}
             id="preciouswishes-print-card"
             className="absolute left-0 top-0 overflow-hidden rounded-2xl shadow-lg border-[16px] border-white select-none touch-none select-none transition-shadow"
             style={{
-              width: '800px',
-              height: '600px',
+              width: `${profile.editorWidth}px`,
+              height: `${profile.editorHeight}px`,
               background: design.backgroundColor,
               backgroundImage: design.backgroundGradient ? design.backgroundGradient : undefined,
               transform: `scale(${scale})`,

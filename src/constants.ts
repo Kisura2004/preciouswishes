@@ -22,6 +22,58 @@ export const FONTS_LIST = [
   { id: 'font-space', label: 'Modern Grotesque (Space)', styleName: 'font-space' },
 ];
 
+export interface RatioProfile {
+  id: 'landscape' | 'portrait' | 'square';
+  name: string;
+  label: string;
+  icon: string;
+  editorWidth: number;
+  editorHeight: number;
+  simPageWidth: number;
+  simPageHeight: number;
+  aspectClass: string; // e.g. "aspect-[4/3]" etc.
+  blockScale: number;
+}
+
+export const RATIO_PROFILES: Record<'landscape' | 'portrait' | 'square', RatioProfile> = {
+  landscape: {
+    id: 'landscape',
+    name: '4:3 Classic Landscape',
+    label: 'Landscape (4:3)',
+    icon: '🌅',
+    editorWidth: 800,
+    editorHeight: 600,
+    simPageWidth: 400,
+    simPageHeight: 300,
+    aspectClass: 'aspect-[4/3]',
+    blockScale: 0.5
+  },
+  portrait: {
+    id: 'portrait',
+    name: '5:7 Elegant Portrait',
+    label: 'Portrait (5:7)',
+    icon: '🌌',
+    editorWidth: 500,
+    editorHeight: 700,
+    simPageWidth: 300,
+    simPageHeight: 420,
+    aspectClass: 'aspect-[5/7]',
+    blockScale: 0.6
+  },
+  square: {
+    id: 'square',
+    name: '1:1 Balanced Square',
+    label: 'Square (1:1)',
+    icon: '⬜',
+    editorWidth: 600,
+    editorHeight: 600,
+    simPageWidth: 360,
+    simPageHeight: 360,
+    aspectClass: 'aspect-[1/1]',
+    blockScale: 0.6
+  }
+};
+
 export const PRESET_GRADIENTS = [
   { name: 'Blush Dream', value: 'linear-gradient(135deg, #fff5f5, #fed7d7)' },
   { name: 'Sweet Pink', value: 'linear-gradient(135deg, #fff0f6, #fcc2d7)' },

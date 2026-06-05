@@ -23,7 +23,7 @@ import {
 import html2canvas from 'html2canvas';
 
 import { CardDesign, CardElement, CardOccasion } from './types';
-import { OCCASIONS_LIST, PRESET_GRADIENTS, STICKERS_GALLERY, TEMPLATES_PRESETS } from './constants';
+import { OCCASIONS_LIST, PRESET_GRADIENTS, STICKERS_GALLERY, TEMPLATES_PRESETS, RATIO_PROFILES } from './constants';
 import CardWorkspace from './components/CardWorkspace';
 import EmojiImage from './components/EmojiImage';
 import CardOpeningSimulation from './components/CardOpeningSimulation';
@@ -50,6 +50,9 @@ export default function App() {
     elements: []
   });
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
+
+  const currentRatio = design.aspectRatio || 'landscape';
+  const profile = RATIO_PROFILES[currentRatio] || RATIO_PROFILES.landscape;
 
   // Active editor tab: 'background' | 'elements'
   const [studioTab, setStudioTab] = useState<'background' | 'elements'>('background');
@@ -240,6 +243,9 @@ export default function App() {
     setSelectedElementId(null); // Remove selection handles instantly for clean export
     
     const is3D = canvasOption === '3D';
+    const currentRatio = design.aspectRatio || 'landscape';
+    const profile = RATIO_PROFILES[currentRatio] || RATIO_PROFILES.landscape;
+
     const targetId = is3D ? 'preciouswishes-fold-printable-card' : 'preciouswishes-print-card';
     const element = document.getElementById(targetId);
     if (!element) {
@@ -254,7 +260,7 @@ export default function App() {
  
     try {
       if (!is3D) {
-        // Temporarily remove transform. This forces html2canvas to render the workspace at natural 800x600 size
+        // Temporarily remove transform. This forces html2canvas to render the workspace at natural sizing
         element.style.transform = 'none';
       }
  
@@ -265,8 +271,8 @@ export default function App() {
         logging: false,
         scrollX: 0,
         scrollY: 0,
-        windowWidth: is3D ? 1600 : 800,
-        windowHeight: 600
+        windowWidth: is3D ? profile.editorWidth * 2 : profile.editorWidth,
+        windowHeight: profile.editorHeight
       });
       
       if (!is3D) {
@@ -568,7 +574,7 @@ export default function App() {
                 
                 {studioTab === 'background' && (
                   /* Ambient canvas properties styling panel */
-                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 font-sans">
+                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 font-sans">
                              {/* Colors & presets */}
                     <div className="space-y-3">
                       <h4 className="font-bold text-pink-950 font-playfair">Background Base</h4>
@@ -625,6 +631,36 @@ export default function App() {
                             <div className={`h-4 w-4 rounded border border-pink-100/50 ${pat.sample}`} />
                           </button>
                         ))}
+                      </div>
+                    </div>
+
+                    {/* Card proportions ratio selector */}
+                    <div className="space-y-3 border-t md:border-t-0 md:border-l border-pink-100 pl-0 md:pl-6">
+                      <h4 className="font-bold text-pink-950 font-playfair">Card Proportions (Ratio)</h4>
+                      <p className="text-[10px] text-pink-800 leading-relaxed font-sans">
+                        Customize standard shape dimensions. Elements will automatically adapt!
+                      </p>
+                      <div className="space-y-1.5 animate-fadeIn">
+                        {Object.values(RATIO_PROFILES).map((prof) => {
+                          const isActive = design.aspectRatio === prof.id || (!design.aspectRatio && prof.id === 'landscape');
+                          return (
+                            <button
+                              key={prof.id}
+                              onClick={() => setDesign({ ...design, aspectRatio: prof.id })}
+                              className={`w-full rounded-xl border p-2 flex items-center gap-2 text-left transition cursor-pointer text-[11px] ${
+                                isActive
+                                  ? 'border-pink-300 bg-pink-100/50 font-bold text-pink-950 shadow-xs'
+                                  : 'border-pink-100 bg-white text-pink-800 hover:bg-pink-50'
+                              }`}
+                            >
+                              <span className="text-sm">{prof.icon}</span>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-bold truncate text-[11px] leading-tight">{prof.label}</p>
+                                <p className="text-[9px] text-pink-600/70 font-mono mt-0.5">{prof.editorWidth} × {prof.editorHeight} px</p>
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
@@ -967,8 +1003,8 @@ export default function App() {
       <div 
         id="preciouswishes-fold-printable-card" 
         style={{ 
-          width: '1600px', 
-          height: '600px', 
+          width: `${profile.editorWidth * 2}px`, 
+          height: `${profile.editorHeight}px`, 
           left: '-3000px', 
           top: '-3000px',
           position: 'fixed',
@@ -980,8 +1016,8 @@ export default function App() {
         {/* LEFT PAGE: Front Cover layout */}
         <div 
           style={{ 
-            width: '800px', 
-            height: '600px', 
+            width: `${profile.editorWidth}px`, 
+            height: `${profile.editorHeight}px`, 
             position: 'relative',
             background: design.coverColor || '#fb7185',
             backgroundImage: design.coverGradient || 'linear-gradient(to bottom right, #f43f5e, #fda4af)',
@@ -1078,8 +1114,8 @@ export default function App() {
         {/* RIGHT PAGE: Inner Card custom wishes artwork */}
         <div 
           style={{ 
-            width: '800px', 
-            height: '600px', 
+            width: `${profile.editorWidth}px`, 
+            height: `${profile.editorHeight}px`, 
             position: 'relative',
             background: design.backgroundColor || '#ffffff',
             backgroundImage: design.backgroundGradient ? design.backgroundGradient : undefined,

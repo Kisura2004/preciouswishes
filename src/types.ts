@@ -34,6 +34,7 @@ export interface CardElement {
 
 export interface CardDesign {
   occasion: CardOccasion;
+  aspectRatio?: 'landscape' | 'portrait' | 'square';
   backgroundColor: string;
   backgroundGradient?: string;
   backgroundPattern?: string; // e.g., 'none', 'dots', 'stripes', 'stars', 'hearts'

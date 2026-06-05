@@ -16,6 +16,7 @@ import {
   Heart
 } from 'lucide-react';
 import { CardDesign } from '../types';
+import { RATIO_PROFILES } from '../constants';
 import EmojiImage from './EmojiImage';
 
 const MUSIC_PRESETS = [
@@ -269,9 +270,12 @@ export default function CardOpeningSimulation({ design, onUpdateDesign }: CardOp
   const coverBgColor = design.coverColor || '#fb7185';
   const coverBgGradient = design.coverGradient || 'linear-gradient(to bottom right, #f43f5e, #fda4af)';
 
-  // Relative sizing and sways calculations (maintain pristine device-adaptive proportions)
-  const scaleFactor = simWidth / 800;
-  const blockScale = 0.5; // elements modeled on 800x600 size scale exactly half inside 400x300 pages
+  const currentRatio = design.aspectRatio || 'landscape';
+  const profile = RATIO_PROFILES[currentRatio] || RATIO_PROFILES.landscape;
+
+  // Relative sizing and sways calculations (maintain pristine device-adaptive dimensions)
+  const scaleFactor = simWidth / (profile.simPageWidth * 2);
+  const blockScale = profile.blockScale;
 
   // Gentle floating 3D ambient swaying loops
   const ambientTiltX = Math.sin(ambientAngle * 1.5) * 3; // slight float up down
@@ -329,7 +333,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign }: CardOp
           className="relative transition-all duration-700 overflow-visible flex items-center justify-center"
           style={{
             width: `${simWidth}px`,
-            height: `${simWidth * 0.375}px`, // Two 4:3 pages side-by-side means total height/width ratio of 300/800 = 0.375
+            height: `${simWidth * (profile.simPageHeight / (profile.simPageWidth * 2))}px`,
             minHeight: '150px'
           }}
         >
@@ -337,8 +341,8 @@ export default function CardOpeningSimulation({ design, onUpdateDesign }: CardOp
           <div 
             className="absolute origin-top-left transition-all duration-700"
             style={{
-              width: '800px',
-              height: '300px',
+              width: `${profile.simPageWidth * 2}px`,
+              height: `${profile.simPageHeight}px`,
               transform: `scale(${scaleFactor})`,
               transformOrigin: 'top left'
             }}
