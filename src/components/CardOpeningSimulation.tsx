@@ -6,13 +6,14 @@ import {
   VolumeX, 
   Music, 
   Upload, 
-  Sparkles, 
   RotateCcw, 
   Eye, 
   Settings, 
   Gift,
   Disc,
-  Info
+  Info,
+  Heart,
+  Mail
 } from 'lucide-react';
 import { CardDesign } from '../types';
 import { RATIO_PROFILES, FONTS_LIST } from '../constants';
@@ -47,6 +48,21 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
   // Creative drifting music notes rising from the card
   const [noteParticles, setNoteParticles] = useState<Array<{ id: number; char: string; x: number; y: number; scale: number; opacity: number; vx: number; vy: number }>>([]);
   const noteParticleIdRef = useRef(0);
+
+  // Screen-wide theme particles
+  const [screenParticles, setScreenParticles] = useState<Array<{
+    id: number;
+    x: number;
+    y: number;
+    size: number;
+    char: string;
+    speedY: number;
+    speedX: number;
+    rotation: number;
+    rotSpeed: number;
+    opacity: number;
+  }>>([]);
+  const screenParticleIdRef = useRef(0);
 
   const animationFrameRef = useRef<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -94,7 +110,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
       setTimeout(() => setBeatPulse(false), 120);
 
       // Spawn drifting music chimes
-      const chars = ['🎵', '🎶', '♩', '♪', '✨'];
+      const chars = ['🎵', '🎶', '♩', '♪', '⭐'];
       const newNotes = Array.from({ length: 1 + Math.floor(Math.random() * 2) }).map(() => ({
         id: noteParticleIdRef.current++,
         char: chars[Math.floor(Math.random() * chars.length)],
@@ -193,6 +209,83 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
     };
   }, []);
 
+  // Full-screen theme particles animator
+  useEffect(() => {
+    if (!isOpen) {
+      setScreenParticles([]);
+      return;
+    }
+
+    // Determine characters based on theme/occasion
+    const theme = (design.occasion || 'birthday').toLowerCase();
+    let candidates: string[] = ['⭐', '💫', '🪄'];
+    
+    if (theme === 'christmas') {
+      candidates = ['❄️', '❄', '🌨️', '✧'];
+    } else if (theme === 'birthday') {
+      candidates = ['🎉', '🎈', '🎂', '🥳', '🎁'];
+    } else if (theme === 'wedding' || theme === 'anniversary') {
+      candidates = ['💖', '❤️', '💝', '💕', '🌹'];
+    } else if (theme === 'congratulations') {
+      candidates = ['⭐', '🎉', '🏆', '👏', '🌟'];
+    } else if (theme === 'goodluck') {
+      candidates = ['🍀', '⭐', '🌟', '🪙', '🐞'];
+    } else if (theme === 'getwell' || theme === 'thankyou') {
+      candidates = ['🌸', '🌼', '💐', '💕', '🌿'];
+    } else if (theme === 'graduation') {
+      candidates = ['🎓', '⭐', '📜', '🌟', '🎉'];
+    }
+
+    // Interval to spawn new particles
+    const spawnTimer = setInterval(() => {
+      const numToSpawn = theme === 'christmas' ? 3 : 2;
+      const newSpawn: typeof screenParticles = [];
+      for (let i = 0; i < numToSpawn; i++) {
+        const char = candidates[Math.floor(Math.random() * candidates.length)];
+        const size = theme === 'christmas' 
+          ? 14 + Math.random() * 24
+          : (char === '🎈' ? 24 + Math.random() * 16 : 14 + Math.random() * 18);
+        
+        newSpawn.push({
+          id: screenParticleIdRef.current++,
+          x: Math.random() * 100,
+          y: -15,
+          size,
+          char,
+          speedY: theme === 'christmas' ? 0.8 + Math.random() * 1.2 : 1.5 + Math.random() * 2.5,
+          speedX: -0.6 + Math.random() * 1.2,
+          rotation: Math.random() * 360,
+          rotSpeed: -3 + Math.random() * 6,
+          opacity: 0.6 + Math.random() * 0.4
+        });
+      }
+      setScreenParticles(prev => [...prev.slice(-80), ...newSpawn]);
+    }, theme === 'christmas' ? 180 : 250);
+
+    // Continuous physics frame update
+    let animId: number;
+    const tick = () => {
+      setScreenParticles(prev => {
+        if (prev.length === 0) return prev;
+        return prev
+          .map(p => ({
+            ...p,
+            y: p.y + (p.speedY * 0.5), // gentle drift multiplier
+            x: p.x + (p.speedX * 0.5) + (theme === 'christmas' ? Math.sin(p.y * 0.05 + p.id) * 0.1 : 0), // wavy snow
+            rotation: p.rotation + p.rotSpeed,
+          }))
+          .filter(p => p.y < 115);
+      });
+      animId = requestAnimationFrame(tick);
+    };
+    animId = requestAnimationFrame(tick);
+
+    return () => {
+      clearInterval(spawnTimer);
+      cancelAnimationFrame(animId);
+    };
+  }, [isOpen, design.occasion]);
+
   const [ambientAngle, setAmbientAngle] = useState(0);
   useEffect(() => {
     let animId: number;
@@ -255,7 +348,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
   };
 
   const currentCoverTitle = design.coverTitle || 'A Special Gift For You';
-  const currentCoverSubtitle = design.coverSubtitle || 'Click to reveal inner wishes... ✨';
+  const currentCoverSubtitle = design.coverSubtitle || 'Click to reveal inner wishes...';
   const coverBgColor = design.coverColor || '#fb7185';
   const coverBgGradient = design.coverGradient || 'linear-gradient(to bottom right, #f43f5e, #fda4af)';
 
@@ -417,7 +510,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                             className="flex items-center justify-center select-none"
                           >
                             <EmojiImage
-                              emoji={el.src || '✨'}
+                              emoji={el.src || '💝'}
                               className="max-w-full max-h-full object-contain"
                             />
                           </div>
@@ -465,7 +558,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                   
                   {/* Whimsical visual seal */}
                   <div className="w-12 h-12 rounded-full border border-stone-200 flex items-center justify-center mx-auto opacity-40 bg-white">
-                    <Sparkles size={16} style={{ color: coverBgColor }} />
+                    <Heart size={16} style={{ color: coverBgColor }} />
                   </div>
 
                   <div className="text-center text-[10px] text-stone-400 font-mono italic">
@@ -501,13 +594,21 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                 >
                   <div className="absolute inset-0 opacity-[0.03] pattern-dots pointer-events-none" />
 
+                  {/* Pattern overlays */}
+                  {design.coverPattern === 'stars' && (
+                    <div className="absolute inset-0 opacity-15 pointer-events-none rounded-r-xl" style={{ backgroundImage: 'radial-gradient(circle, white 10%, transparent 11%)', backgroundSize: '24px 24px' }} />
+                  )}
+                  {design.coverPattern === 'stripes' && (
+                    <div className="absolute inset-0 opacity-15 pointer-events-none rounded-r-xl" style={{ backgroundImage: 'linear-gradient(45deg, white 25%, transparent 25%, transparent 75%, white 75%, white)', backgroundSize: '30px 30px' }} />
+                  )}
+
                   {/* Corners */}
                   <div className="absolute top-3 left-3 w-3 h-3 border-t border-l border-white/20 pointer-events-none" />
                   <div className="absolute bottom-3 right-3 w-3 h-3 border-b border-r border-white/20 pointer-events-none" />
 
                   <div className="flex justify-between items-center relative z-10">
                     <span className="text-[8px] font-mono tracking-wider text-white/95 bg-white/10 px-2 py-0.5 rounded-full capitalize">
-                      ✨ {design.occasion} Edition
+                      {design.occasion} Edition
                     </span>
                     <Gift size={13} className="text-white/80" />
                   </div>
@@ -524,13 +625,38 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                       </div>
                     )}
 
-                    <div className="space-y-1">
-                      <h2 className="text-sm font-bold tracking-tight font-serif text-white uppercase tracking-wider">
-                        {currentCoverTitle}
-                      </h2>
-                      <p className="text-[9px] text-white/80 font-sans tracking-wide italic">
-                        {currentCoverSubtitle}
-                      </p>
+                    <div className="space-y-1 w-full relative z-30" onClick={(e) => e.stopPropagation()}>
+                      {readOnly ? (
+                        <>
+                          <h2 className="text-sm font-bold tracking-tight font-serif text-white uppercase tracking-wider">
+                            {currentCoverTitle}
+                          </h2>
+                          <p className="text-[9px] text-white/80 font-sans tracking-wide italic">
+                            {currentCoverSubtitle}
+                          </p>
+                        </>
+                      ) : (
+                        <div className="flex flex-col items-center gap-1.5 w-full px-2">
+                          <input
+                            type="text"
+                            value={design.coverTitle || ''}
+                            placeholder="Cover Title..."
+                            onChange={(e) => {
+                              updateDesignField('coverTitle', e.target.value);
+                            }}
+                            className="w-full text-center text-xs font-bold tracking-tight font-serif text-white uppercase bg-white/10 hover:bg-white/20 focus:bg-black/40 border border-transparent focus:border-white/30 rounded-md px-1 py-0.5 focus:outline-none placeholder-white/50"
+                          />
+                          <input
+                            type="text"
+                            value={design.coverSubtitle || ''}
+                            placeholder="Action Subtitle..."
+                            onChange={(e) => {
+                              updateDesignField('coverSubtitle', e.target.value);
+                            }}
+                            className="w-full text-center text-[9px] text-white/80 font-sans tracking-wide italic bg-white/10 hover:bg-white/20 focus:bg-black/40 border border-transparent focus:border-white/30 rounded-md px-1 py-0.5 focus:outline-none placeholder-white/50"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -553,7 +679,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                 >
                   <div className="absolute inset-0 p-6 flex flex-col items-center justify-center bg-stone-50/50">
                     <div className="w-10 h-10 rounded-full border border-stone-200 bg-white flex items-center justify-center shadow-sm">
-                      <Sparkles size={14} className="text-amber-500" />
+                      <Heart size={14} className="text-rose-500" />
                     </div>
                   </div>
                 </div>
@@ -662,7 +788,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                 <label className="text-[9px] uppercase tracking-wider font-bold text-stone-500 font-mono">Chime Oscillator Tone Instrument Style</label>
                 <div className="grid grid-cols-4 gap-1.5">
                   {[
-                    { id: 'celeste', label: '✨ Celeste', desc: 'Music box' },
+                    { id: 'celeste', label: 'Celeste', desc: 'Music box' },
                     { id: 'chime', label: '🔔 Bells', desc: 'Symphonic bells' },
                     { id: 'ambient', label: '🍃 Pad', desc: 'Slow swell' },
                     { id: 'arcade', label: '👾 Chiptune', desc: 'Retro 8-bit' }
@@ -759,7 +885,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                 <label className="text-[9px] uppercase tracking-wider font-bold text-stone-500 block font-mono">Front Panel Action Callout</label>
                 <input
                   type="text"
-                  placeholder="E.g., Click to reveal inner wishes... ✨"
+                  placeholder="E.g., Click to reveal inner wishes..."
                   value={design.coverSubtitle || ''}
                   onChange={(e) => updateDesignField('coverSubtitle', e.target.value)}
                   className="w-full text-xs rounded-xl border border-stone-200 bg-white px-3 py-2 max-w-full focus:outline-none focus:ring-1 focus:ring-amber-300"
@@ -769,7 +895,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
               {/* Color selectors */}
               <div className="space-y-1">
                 <label className="text-[9px] uppercase tracking-wider font-bold text-stone-500 block font-mono">Cover Color Coat</label>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-1.5 font-sans">
                   {[
                     { name: 'Peach Blush', base: '#fb7185', grad: 'linear-gradient(135deg, #f43f5e, #fda4af)' },
                     { name: 'Sage Green', base: '#86efac', grad: 'linear-gradient(135deg, #15803d, #86efac)' },
@@ -789,6 +915,30 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                       style={{ background: preset.grad }}
                     >
                       {preset.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Pattern selectors */}
+              <div className="space-y-1">
+                <label className="text-[9px] uppercase tracking-wider font-bold text-stone-500 block font-mono">Cover Pattern Texture</label>
+                <div className="flex gap-1.5 font-sans">
+                  {[
+                    { id: 'none', label: 'Plain Surface' },
+                    { id: 'stars', label: 'Starry Sky' },
+                    { id: 'stripes', label: 'Classic Stripes' }
+                  ].map((pat) => (
+                    <button
+                      key={pat.id}
+                      onClick={() => updateDesignField('coverPattern', pat.id === 'none' ? undefined : pat.id)}
+                      className={`px-3 py-1.5 rounded-lg border text-[10px] font-bold transition-all cursor-pointer ${
+                        (design.coverPattern || 'none') === pat.id
+                          ? 'border-amber-500 bg-amber-50 text-amber-900 shadow-sm'
+                          : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                      }`}
+                    >
+                      {pat.label}
                     </button>
                   ))}
                 </div>
@@ -832,6 +982,28 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
             </div>
           </div>
 
+        </div>
+      )}
+
+      {/* Full-screen Theme Screen Effect Container */}
+      {isOpen && screenParticles.length > 0 && (
+        <div className="fixed inset-0 pointer-events-none z-55 overflow-hidden select-none">
+          {screenParticles.map((p) => (
+            <div
+              key={p.id}
+              className="absolute select-none pointer-events-none transition-transform duration-75"
+              style={{
+                left: `${p.x}vw`,
+                top: `${p.y}vh`,
+                transform: `translate3d(0, 0, 0) rotate(${p.rotation}deg)`,
+                fontSize: `${p.size}px`,
+                opacity: p.opacity,
+                filter: p.char === '❄️' || p.char === '❄' ? 'drop-shadow(0 2px 4px rgba(255,255,255,0.4))' : 'none'
+              }}
+            >
+              {p.char}
+            </div>
+          ))}
         </div>
       )}
 

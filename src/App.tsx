@@ -329,7 +329,7 @@ export default function App() {
             }}
             className="rounded-full bg-pink-400 hover:bg-pink-500 text-white text-[11px] font-bold px-4 py-2 transition active:scale-95 cursor-pointer shadow-sm"
           >
-            Design My Own Greeting Card ✨
+            Design My Own Greeting Card
           </button>
         </header>
 
@@ -428,9 +428,6 @@ export default function App() {
               <div className="absolute bottom-0 left-0 h-96 w-96 rounded-full bg-stone-500/5 blur-3xl -ml-20 -mb-20" />
               
               <div className="max-w-2xl relative space-y-4">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100/50 border border-amber-200/80 px-3.5 py-1 text-xs font-bold text-amber-800 font-mono">
-                  <Sparkles size={11} /> Artisan Card Studio
-                </span>
                 <h1 className="text-3xl font-extrabold md:text-5xl tracking-tight leading-tight font-serif text-stone-900">
                   Compose Whimsical & Gorgeous digital Wishes
                 </h1>
@@ -518,6 +515,21 @@ export default function App() {
           /* CARD STUDIO DESIGNER VIEW - Directly focused on workspace canvas */
           <div className="space-y-6 animate-fadeIn">
             
+            {/* Elegant Back Button */}
+            <div className="flex items-center justify-start">
+              <button
+                onClick={() => {
+                  setCurrentTab('home');
+                  setCanvasOption('flat');
+                }}
+                className="group inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-bold text-stone-700 hover:text-stone-900 hover:border-stone-300 transition duration-150 shadow-xs cursor-pointer active:scale-95"
+                title="Return to themes gallery homepage"
+              >
+                <ChevronLeft size={15} className="text-stone-500 transition-transform group-hover:-translate-x-0.5" />
+                <span>Back to Home</span>
+              </button>
+            </div>
+
             {/* CANVAS INTERACTIVE FORMAT PICKER */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#fffcf8] border border-[#ebdcb9] rounded-2xl p-5 shadow-xs font-sans">
               <div className="space-y-1 text-left">
@@ -556,7 +568,7 @@ export default function App() {
                       : 'text-stone-700 hover:text-stone-900 hover:bg-stone-200/50'
                   }`}
                 >
-                  <Sparkles size={13} />
+                  <Mail size={13} />
                   <span>3D Openable Preview</span>
                 </button>
               </div>
@@ -699,7 +711,7 @@ export default function App() {
 
                     {/* Pre-made card presets quick loader */}
                     <div className="space-y-3 lg:border-l border-stone-200 pl-0 lg:pl-6 border-t lg:border-t-0 col-span-1">
-                      <h4 className="font-bold text-stone-900 font-serif">Artisan Theme Presets</h4>
+                      <h4 className="font-bold text-stone-900 font-serif">Layout Theme Presets</h4>
                       <p className="text-[10px] text-stone-550">Overwrite layout with a premade template designed with high harmony.</p>
                       
                       <div className="space-y-1.5">
@@ -715,7 +727,7 @@ export default function App() {
                             <span className="text-stone-900 bg-stone-50 shadow-xs px-2.5 py-1 rounded-md border border-stone-250">
                               Preset layout #{idx + 1}
                             </span>
-                            <span className="text-amber-700 hover:text-amber-800 font-mono text-[10px] uppercase">Load preset ✨</span>
+                            <span className="text-amber-700 hover:text-amber-800 font-mono text-[10px] uppercase">Load preset</span>
                           </button>
                         )) || (
                           <p className="text-stone-400 italic">No templates configured for this custom event yet.</p>
@@ -853,7 +865,7 @@ export default function App() {
                   }`}
                   title="Switch to 3D Openable Preview mode"
                 >
-                  <Sparkles size={13} />
+                  <Mail size={13} />
                   <span>3D Openable Preview</span>
                 </button>
 
@@ -907,7 +919,7 @@ export default function App() {
                   }`}
                   title="3D Openable Preview mode"
                 >
-                  <Sparkles size={13} />
+                  <Mail size={13} />
                   <span>3D Openable Preview</span>
                 </button>
 
@@ -932,6 +944,18 @@ export default function App() {
             </div>
 
             <CardOpeningSimulation design={design} onUpdateDesign={setDesign} readOnly={false} />
+
+            {/* Bottom Back to Flat Canvas Button */}
+            <div className="flex justify-center pt-8 pb-3 border-t border-stone-200/50 mt-8 font-sans">
+              <button
+                onClick={() => setCanvasOption('flat')}
+                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-white border border-stone-300 text-stone-700 hover:border-stone-400 hover:text-stone-900 px-6 py-3 text-xs font-bold transition duration-150 active:scale-95 shadow-xs cursor-pointer hover:bg-stone-50"
+                title="Go back to flat editor layout"
+              >
+                <Layout size={14} className="text-stone-500 transition-transform group-hover:-translate-x-0.5" />
+                <span>Back to Flat Canvas Editor</span>
+              </button>
+            </div>
           </div>
         )}
 
@@ -1129,7 +1153,7 @@ export default function App() {
               🎉 {design.occasion} Edition
             </span>
             <div className="h-9 w-9 rounded-full bg-white/15 flex items-center justify-center">
-              <Sparkles size={16} className="text-amber-100" />
+              <Heart size={16} className="text-rose-100 animate-pulse" />
             </div>
           </div>
 
@@ -1150,7 +1174,7 @@ export default function App() {
                 {design.coverTitle || 'A Special Greeting...'}
               </h2>
               <p className="text-sm text-white/80 font-sans tracking-wide">
-                {design.coverSubtitle || 'For Someone Beautiful ✨'}
+                {design.coverSubtitle || 'For Someone Beautiful'}
               </p>
             </div>
           </div>
@@ -1250,7 +1274,7 @@ export default function App() {
                     className="flex items-center justify-center"
                   >
                     <EmojiImage
-                      emoji={el.src || '✨'}
+                      emoji={el.src || '💝'}
                       className="max-w-full max-h-full object-contain"
                     />
                   </div>
