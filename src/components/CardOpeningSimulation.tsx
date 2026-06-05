@@ -20,20 +20,21 @@ import { RATIO_PROFILES } from '../constants';
 import EmojiImage from './EmojiImage';
 
 const MUSIC_PRESETS = [
-  { id: 'dream', name: '🌸 Dreamy Romance (Piano & Harp)', url: 'https://assets.mixkit.co/music/preview/mixkit-beautiful-dream-extra-long-1224.mp3' },
-  { id: 'guitar', name: '🎸 Cozy Guitar Folk (Acoustic)', url: 'https://assets.mixkit.co/music/preview/mixkit-sweet-hands-1317.mp3' },
-  { id: 'playful', name: '🎈 Delightful Celebration (Chimes & Bells)', url: 'https://assets.mixkit.co/music/preview/mixkit-delightful-1232.mp3' }
+  { id: 'dream', name: '🌸 Dreamy Romance (Acoustic Piano)', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
+  { id: 'guitar', name: '🎸 Cozy Ambient Folk (Acoustic)', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3' },
+  { id: 'playful', name: '🎈 Delightful Celebration (Chimes & Bells)', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3' }
 ];
 
 interface CardOpeningSimulationProps {
   design: CardDesign;
   onUpdateDesign?: (updated: CardDesign) => void;
+  readOnly?: boolean;
 }
 
-export default function CardOpeningSimulation({ design, onUpdateDesign }: CardOpeningSimulationProps) {
+export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly = false }: CardOpeningSimulationProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [activeTrack, setActiveTrack] = useState<string>('dream');
+  const [activeTrack, setActiveTrack] = useState<string>(design.musicTrack || 'dream');
   const [volume, setVolume] = useState<number>(0.6);
   const [isMuted, setIsMuted] = useState(false);
   const [containerWidth, setContainerWidth] = useState<number>(640);
@@ -94,6 +95,13 @@ export default function CardOpeningSimulation({ design, onUpdateDesign }: CardOp
       audioRef.current = null;
     };
   }, []);
+
+  // Sync active track state when design updates (e.g. key preset or template load)
+  useEffect(() => {
+    if (design.musicTrack && design.musicTrack !== activeTrack) {
+      setActiveTrack(design.musicTrack);
+    }
+  }, [design.musicTrack]);
 
   // Update track selection
   useEffect(() => {
@@ -224,13 +232,11 @@ export default function CardOpeningSimulation({ design, onUpdateDesign }: CardOp
       
       // Auto triggers audio background to create an immersive theatre aura
       if (!isPlaying && activeTrack !== 'none') {
-        setTimeout(() => {
-          if (audioRef.current) {
-            audioRef.current.play()
-              .then(() => setIsPlaying(true))
-              .catch(e => console.log('Autoplay request postponed for click action', e));
-          }
-        }, 300);
+        if (audioRef.current) {
+          audioRef.current.play()
+            .then(() => setIsPlaying(true))
+            .catch(e => console.warn('Autoplay request postponed for click action', e));
+        }
       }
     } else {
       setParticles([]);
@@ -245,6 +251,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign }: CardOp
     setCustomTrackName(file.name);
     const audioUrl = URL.createObjectURL(file);
     updateDesignField('customAudioUrl', audioUrl);
+    updateDesignField('musicTrack', 'custom');
     setActiveTrack('custom');
 
     // Auto-play the custom selection instantly
@@ -583,13 +590,45 @@ export default function CardOpeningSimulation({ design, onUpdateDesign }: CardOp
               📱 Tip: Rotate your device to landscape mode for an immersive widescreen experience!
             </p>
           )}
+
+          {/* Mini elegant soundtrack controller for receivers so they can unmute/control audio easily */}
+          {readOnly && activeTrack !== 'none' && (
+            <div className="flex items-center gap-3 bg-white/80 backdrop-blur-md px-4 py-1.5 rounded-full border border-pink-100 shadow-sm mt-3 animate-fadeIn">
+              <button
+                onClick={togglePlayMusic}
+                className={`h-7 w-7 rounded-full flex items-center justify-center text-white cursor-pointer shadow-xs active:scale-95 transition-all ${
+                  isPlaying ? 'bg-rose-500 hover:bg-rose-600' : 'bg-pink-400 hover:bg-pink-500'
+                }`}
+                title={isPlaying ? 'Pause music' : 'Play music'}
+              >
+                {isPlaying ? <Pause size={12} /> : <Play size={12} className="ml-0.5" />}
+              </button>
+              <div className="text-left">
+                <p className="text-[9px] font-bold text-pink-950 font-sans leading-none">
+                  {isPlaying ? 'Playing Ambient Soundtrack' : 'Soundtrack Paused'}
+                </p>
+                <p className="text-[8px] text-pink-700/80 font-mono mt-0.5">
+                  {MUSIC_PRESETS.find(t => t.id === activeTrack)?.name.replace(/^[^\s]+\s+/, '') || 'Audio Theme'}
+                </p>
+              </div>
+              <div className="h-4 w-[1px] bg-pink-100 mx-1" />
+              <button
+                onClick={() => setIsMuted(!isMuted)}
+                className={`h-6 w-6 rounded-md flex items-center justify-center transition-all cursor-pointer text-pink-850 hover:bg-pink-50`}
+                title={isMuted ? 'Unmute' : 'Mute'}
+              >
+                {isMuted ? <VolumeX size={11} /> : <Volume2 size={11} />}
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
       {/* AUDIO SOUNDTRACK & COVER CONFIGURATOR PANEL */}
-      <div className="w-full grid gap-6 md:grid-cols-2">
-        
-        {/* SOUNDTRACK CONTROLLER BOX */}
+      {!readOnly && (
+        <div className="w-full grid gap-6 md:grid-cols-2">
+          
+          {/* SOUNDTRACK CONTROLLER BOX */}
         <div className="bg-white/70 backdrop-blur-md rounded-2xl border border-pink-100 p-5 shadow-sm space-y-4">
           <div className="flex items-center gap-2.5 border-b border-pink-50 pb-3">
             <div className="h-8 w-8 rounded-full bg-pink-50 text-pink-600 flex items-center justify-center">
@@ -647,6 +686,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign }: CardOp
                     key={track.id}
                     onClick={() => {
                       setActiveTrack(track.id);
+                      updateDesignField('musicTrack', track.id);
                       if (track.id !== 'none' && !isPlaying) {
                         setIsPlaying(true);
                         setTimeout(() => audioRef.current?.play().catch(e => console.log(e)), 80);
@@ -812,6 +852,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign }: CardOp
         </div>
 
       </div>
+      )}
 
     </div>
   );

@@ -339,7 +339,7 @@ export default function App() {
             </p>
           </div>
 
-          <CardOpeningSimulation design={design} onUpdateDesign={setDesign} />
+          <CardOpeningSimulation design={design} onUpdateDesign={setDesign} readOnly={true} />
         </main>
 
         <footer className="bg-pink-50 border-t border-pink-100/50 py-5 text-center text-pink-700/80 text-[11px] mt-auto">
@@ -848,7 +848,7 @@ export default function App() {
               </div>
             </div>
 
-            <CardOpeningSimulation design={design} onUpdateDesign={setDesign} />
+            <CardOpeningSimulation design={design} onUpdateDesign={setDesign} readOnly={false} />
           </div>
         )}
 
