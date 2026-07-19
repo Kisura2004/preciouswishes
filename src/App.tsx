@@ -75,6 +75,11 @@ export default function App() {
         setDesign(decoded);
         setSelectedOccasion(decoded.occasion as CardOccasion);
         setIsReceiverMode(true);
+
+        const viewParam = searchParams.get('view');
+        if (viewParam === 'flat' || viewParam === '3D') {
+          setCanvasOption(viewParam as 'flat' | '3D');
+        }
       }
     }
   }, []);
@@ -83,7 +88,7 @@ export default function App() {
   const generateShareableLink = () => {
     try {
       const serialized = serializeCard(design);
-      const shareUrl = `${window.location.origin}${window.location.pathname}?card=${serialized}`;
+      const shareUrl = `${window.location.origin}${window.location.pathname}?card=${serialized}&view=${canvasOption}`;
       
       // Attempt copying to native device clipboard
       navigator.clipboard.writeText(shareUrl)
@@ -308,39 +313,93 @@ export default function App() {
 
    if (isReceiverMode) {
     return (
-      <div id="preciouswishes_receiver_app" className="min-h-screen text-[#4b2a33] flex flex-col font-sans selection:bg-pink-100 bg-[#fffdfa] overflow-x-hidden relative">
+      <div id="preciouswishes_receiver_app" className="min-h-screen text-[#4b2a33] flex flex-col font-sans selection:bg-amber-100 bg-[#fffdfa] overflow-x-hidden relative">
         
-        {/* Simple elegant create button */}
-        <div className="absolute top-4 right-4 z-50">
+        {/* Minimalist Top Bar for Recipient */}
+        <header className="absolute top-0 left-0 right-0 bg-white/80 backdrop-blur-md border-b border-stone-100 py-3 px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 z-40 transition-all">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-7.5 w-7.5 items-center justify-center rounded-lg bg-stone-900 text-amber-200">
+              <Heart size={13} fill="currentColor" />
+            </div>
+            <span className="text-sm font-semibold tracking-tight text-stone-950 font-serif">
+              PreciousWishes
+            </span>
+            <span className="text-[10px] bg-stone-100 text-stone-600 px-2.5 py-0.5 rounded-full font-medium border border-stone-200/30">
+              Received
+            </span>
+          </div>
+
+          {/* Mode Switch for Recipient */}
+          <div className="flex bg-stone-100 p-1 rounded-full border border-stone-200/40">
+            <button
+              onClick={() => setCanvasOption('flat')}
+              className={`rounded-full px-4 py-1 text-[11px] font-semibold tracking-wide transition-all cursor-pointer flex items-center gap-1.5 ${
+                canvasOption === 'flat'
+                  ? 'bg-stone-900 text-white shadow-xs font-bold'
+                  : 'text-stone-500 hover:text-stone-950'
+              }`}
+            >
+              <Layout size={11} />
+              <span>Flat Card View</span>
+            </button>
+            <button
+              onClick={() => setCanvasOption('3D')}
+              className={`rounded-full px-4 py-1 text-[11px] font-semibold tracking-wide transition-all cursor-pointer flex items-center gap-1.5 ${
+                canvasOption === '3D'
+                  ? 'bg-stone-900 text-white shadow-xs font-bold'
+                  : 'text-stone-500 hover:text-stone-950'
+              }`}
+            >
+              <Mail size={11} />
+              <span>3D Envelope View</span>
+            </button>
+          </div>
+
           <button
             onClick={() => {
               window.history.replaceState(null, '', window.location.pathname);
               setIsReceiverMode(false);
               setCurrentTab('home');
+              setCanvasOption('flat');
             }}
-            className="rounded-full bg-stone-900 hover:bg-stone-800 text-white text-[11px] font-bold px-4 py-2 transition active:scale-95 cursor-pointer shadow-md flex items-center gap-1 border border-stone-800/20"
+            className="rounded-full bg-stone-950 hover:bg-stone-900 text-white text-[11px] font-bold px-4 py-1.5 transition-all shadow-xs active:scale-98 cursor-pointer flex items-center gap-1 border border-stone-850/10"
           >
             <span>Create your own card</span>
             <span className="text-amber-300">✦</span>
           </button>
-        </div>
+        </header>
 
-        <main className="flex-1 w-full mx-auto p-4 sm:p-6 md:p-8 flex flex-col items-center justify-center">
-          <CardOpeningSimulation design={design} onUpdateDesign={setDesign} readOnly={true} />
+        <main className="flex-1 w-full max-w-4xl mx-auto p-4 pt-24 sm:p-6 sm:pt-24 md:p-8 md:pt-28 flex flex-col items-center justify-center animate-fadeIn">
+          {canvasOption === 'flat' ? (
+            <div className="w-full max-w-xl space-y-6">
+              <CardWorkspace design={design} readOnly={true} />
+              
+              <div className="text-center pt-4">
+                <p className="text-stone-400 text-[10px] tracking-wide uppercase font-mono font-bold">
+                  Designed by a loved one
+                </p>
+                <p className="text-xs text-stone-500 font-light mt-1">
+                  Enjoy this elegant visual layout. Tap "3D Envelope View" above to experience it with custom musical soundscapes.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <CardOpeningSimulation design={design} onUpdateDesign={setDesign} readOnly={true} />
+          )}
         </main>
 
         {/* CUSTOM ALERT WARNING MODAL FOR RECEIVING VIEW */}
         {customAlert && (
           <div className="fixed inset-0 z-55 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-            <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl animate-fadeIn">
-              <h3 className="text-base font-bold text-slate-900 mb-2">{customAlert.title || 'Information'}</h3>
-              <p className="text-xs text-slate-650 leading-relaxed mb-5">
+            <div className="w-full max-w-sm rounded-3xl border border-stone-200 bg-white p-6 shadow-2xl animate-fadeIn">
+              <h3 className="text-base font-bold text-stone-900 mb-2 font-serif">{customAlert.title || 'Information'}</h3>
+              <p className="text-xs text-stone-600 leading-relaxed mb-5">
                 {customAlert.message}
               </p>
               <div className="flex justify-end">
                 <button
                   onClick={() => setCustomAlert(null)}
-                  className="rounded-xl bg-slate-900 hover:bg-slate-800 px-5 py-2 text-xs font-bold text-white transition cursor-pointer"
+                  className="rounded-xl bg-stone-950 hover:bg-stone-900 px-5 py-2 text-xs font-bold text-white transition cursor-pointer"
                 >
                   Dismiss Notice
                 </button>
@@ -398,73 +457,67 @@ export default function App() {
           /* HOMEPAGE VIEW: CATEGORY BOARD & PRESET DISCOVERY */
           <div className="space-y-8 animate-fadeIn">
             
-            {/* Elegant banner */}
-            <div className="relative overflow-hidden rounded-3xl bg-radial from-stone-50 to-stone-100/50 border border-stone-200/55 p-8 text-stone-850 text-center md:text-left md:p-14 shadow-xs">
-              <div className="absolute top-0 right-0 h-96 w-96 rounded-full bg-amber-200/10 blur-3xl -mr-20 -mt-20 pointer-events-none" />
-              <div className="absolute bottom-0 left-0 h-96 w-96 rounded-full bg-rose-200/10 blur-3xl -ml-20 -mb-20 pointer-events-none" />
+            {/* Minimalist Hero Section */}
+            <div className="text-center py-16 sm:py-24 max-w-3xl mx-auto space-y-5 animate-fadeIn">
+              <h1 className="text-4xl sm:text-6xl font-light tracking-tight text-stone-900 font-sans leading-[1.1]">
+                PreciousWishes
+              </h1>
+              <p className="text-lg sm:text-xl font-light tracking-tight text-stone-500 max-w-2xl mx-auto leading-relaxed">
+                Beautiful digital greeting cards, designed with pure simplicity.
+              </p>
+              <p className="text-stone-400 text-[11px] tracking-wide leading-relaxed max-w-md mx-auto font-sans">
+                Compose fine-crafted layouts using elegant typographies and delicate stamps, then deliver them inside an immersive, musical 3D folding envelope.
+              </p>
               
-              <div className="max-w-2xl relative space-y-4">
-                <span className="inline-flex items-center gap-1.5 bg-stone-900 text-amber-200 text-[10px] font-bold tracking-wider uppercase px-3 py-1 rounded-full">
-                  <span>✨ Modern Canvas Design</span>
-                </span>
-                <h1 className="text-3xl font-bold md:text-5xl tracking-tight leading-tight font-serif text-stone-900">
-                  Compose Whimsical & Gorgeous digital Wishes
-                </h1>
-                <p className="text-stone-500 text-xs md:text-sm leading-relaxed max-w-xl">
-                  Design beautiful greeting cards using customizable fine typographies, lovely vector stamps, and layout frame parameters. Package your layouts into an immersive 3D-folding envelope experience backed by client-synthesized procedural chimes.
-                </p>
-                
-                <div className="pt-3">
-                  <button
-                    onClick={() => handleSelectOccasion('birthday')}
-                    className="rounded-xl bg-stone-950 hover:bg-stone-900 px-6 py-3 text-[11px] font-bold text-white transition-all shadow-md active:scale-98 cursor-pointer tracking-wider uppercase"
-                  >
-                    Start Designing Birthday Wishes
-                  </button>
-                </div>
+              <div className="pt-4 flex items-center justify-center gap-3">
+                <button
+                  onClick={() => handleSelectOccasion('custom')}
+                  className="rounded-full bg-stone-950 hover:bg-stone-900 px-6 py-2.5 text-xs font-semibold text-white transition-all shadow-xs active:scale-98 cursor-pointer tracking-wide"
+                >
+                  Create Custom Card
+                </button>
+                <button
+                  onClick={() => {
+                    const el = document.getElementById('occasions-grid-heading');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="rounded-full bg-stone-100 hover:bg-stone-200/80 px-6 py-2.5 text-xs font-semibold text-stone-750 transition-all active:scale-98 cursor-pointer tracking-wide border border-stone-200/40"
+                >
+                  Browse Templates
+                </button>
               </div>
             </div>
 
             {/* OCCASION TILES GRIDS */}
-            <div className="space-y-5 font-sans">
-              <div className="flex flex-col gap-1">
-                <h2 className="text-xs uppercase tracking-widest font-extrabold text-stone-400 font-mono">1. Select Target Card Occasion</h2>
-                <p className="text-xs text-stone-550">Select a theme to auto-load beautifully customized layouts and dedicated asset bundles.</p>
+            <div className="space-y-6 font-sans">
+              <div id="occasions-grid-heading" className="text-center space-y-1 pt-4">
+                <h2 className="text-[10px] uppercase tracking-widest font-extrabold text-stone-400 font-mono">1. Select a Design</h2>
+                <p className="text-xs text-stone-500 font-light">Choose an elegant pre-arranged theme to initialize your card canvas</p>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
                 {OCCASIONS_LIST.map((occ) => (
                   <button
                     key={occ.id}
                     onClick={() => handleSelectOccasion(occ.id as CardOccasion)}
-                    className="group relative border border-stone-200 rounded-2xl bg-white p-5 flex flex-col items-center justify-between text-center shadow-xs transition-all duration-300 hover:border-amber-500/50 hover:shadow-md hover:-translate-y-1.5 cursor-pointer active:scale-97 select-none overflow-hidden"
+                    className="group relative border border-stone-100 rounded-2xl bg-stone-50/50 p-6 flex flex-col items-center justify-between text-center transition-all duration-300 hover:bg-white hover:border-stone-200/80 hover:shadow-[0_4px_20px_rgba(0,0,0,0.02)] cursor-pointer active:scale-98 select-none overflow-hidden"
                   >
-                    {/* Visual paper fold top indicator */}
-                    <div className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-30 text-[8px] font-mono tracking-wider text-stone-500 uppercase select-none transition-opacity duration-300">
-                      FOLD ⎋
-                    </div>
-
-                    {/* Left top accent color ribbon */}
-                    <div className={`absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r ${occ.color}`} />
-                    {/* Hover blended backplate overlay */}
-                    <div className={`absolute inset-0 bg-gradient-to-tr ${occ.color} opacity-0 group-hover:opacity-[0.08] transition-opacity duration-500`} />
-
-                    <div className="w-full flex flex-col items-center relative z-10 pt-1">
-                      {/* Interactive Stamp Icon Frame */}
-                      <div className="mb-4 h-15 w-15 rounded-2xl bg-stone-50 border border-stone-200/60 flex items-center justify-center p-3 transition-all duration-300 group-hover:scale-110 group-hover:border-amber-300 group-hover:bg-white group-hover:shadow-xs">
+                    <div className="w-full flex flex-col items-center relative z-10">
+                      {/* Stamp Icon */}
+                      <div className="mb-3.5 h-11 w-11 rounded-xl bg-white border border-stone-150 flex items-center justify-center p-2.5 transition-all duration-300 group-hover:scale-105">
                         <EmojiImage
                           emoji={occ.icon}
-                          className="h-8 w-8 transition-transform duration-500 group-hover:rotate-12 group-hover:scale-105 pointer-events-none select-none"
+                          className="h-6 w-6 pointer-events-none select-none"
                         />
                       </div>
 
                       {/* Header label */}
-                      <span className="text-xs sm:text-xs font-black text-stone-900 group-hover:text-amber-950 transition-colors duration-200 font-serif">
+                      <span className="text-xs font-semibold text-stone-850 group-hover:text-stone-950 transition-colors duration-200">
                         {occ.label}
                       </span>
 
                       {/* Micro descriptor per theme */}
-                      <span className="text-[10px] text-stone-400 mt-1 block font-sans truncate w-full max-w-[130px] leading-relaxed">
+                      <span className="text-[10px] text-stone-400 mt-1 block font-sans truncate w-full max-w-[120px] font-light">
                         {occ.id === 'birthday' && 'Joyous annual wishes'}
                         {occ.id === 'christmas' && 'Cozy holiday cheer'}
                         {occ.id === 'wedding' && 'Love & union cards'}
@@ -479,10 +532,9 @@ export default function App() {
                       </span>
                     </div>
 
-                    {/* Hover Pill Action Indicator */}
-                    <div className="mt-4 w-full py-1 text-[9px] uppercase tracking-widest font-mono text-stone-500 group-hover:text-amber-800 transition-colors duration-300 flex items-center justify-center gap-1 bg-stone-50 border border-stone-150/50 rounded-lg group-hover:bg-amber-100/30 group-hover:border-amber-200">
-                      <span>Compose</span>
-                      <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+                    <div className="mt-4 text-[9px] font-bold text-stone-300 group-hover:text-stone-600 transition-colors duration-300 flex items-center gap-1">
+                      <span>Select</span>
+                      <span className="transition-transform duration-300 group-hover:translate-x-0.5">→</span>
                     </div>
                   </button>
                 ))}
@@ -490,40 +542,40 @@ export default function App() {
             </div>
 
             {/* HOW TO USE SECTION */}
-            <div className="pt-8 border-t border-stone-200/60 font-sans">
-              <div className="max-w-3xl mx-auto text-center space-y-2 mb-8">
-                <h2 className="text-xs uppercase tracking-widest font-extrabold text-stone-400 font-mono">2. How It Works</h2>
-                <p className="text-sm font-bold text-stone-900 font-serif">Compose and share immersive digital wishes in 3 simple steps</p>
+            <div className="pt-12 border-t border-stone-100 font-sans">
+              <div className="max-w-3xl mx-auto text-center space-y-1 mb-8">
+                <h2 className="text-[10px] uppercase tracking-widest font-extrabold text-stone-400 font-mono">2. How it works</h2>
+                <p className="text-xs text-stone-500 font-light">Three basic stages to beautiful custom messaging</p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-                <div className="bg-[#fffcf8]/40 border border-stone-200/50 rounded-2xl p-6 text-center space-y-3 shadow-xs">
-                  <div className="w-10 h-10 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center text-xs font-bold text-amber-700 mx-auto font-mono">
-                    1
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+                <div className="border border-stone-100 bg-stone-50/20 rounded-2xl p-6.5 text-center space-y-2.5 transition-all">
+                  <div className="w-8 h-8 rounded-full bg-stone-50 border border-stone-150 flex items-center justify-center text-[10px] font-mono font-bold text-stone-600 mx-auto">
+                    01
                   </div>
-                  <h3 className="text-xs font-bold text-stone-900 font-serif uppercase tracking-wider">Select a Theme</h3>
-                  <p className="text-[11px] text-stone-500 leading-relaxed">
-                    Pick from occasions like Birthday, Christmas, or Apology. Each category loads a pre-designed layout template with custom assets.
+                  <h3 className="text-xs font-semibold text-stone-850 uppercase tracking-wider">Choose Layout</h3>
+                  <p className="text-[10.5px] text-stone-400 leading-relaxed font-light">
+                    Pick from preset templates including Apology, Birthday, or begin with a clean blank Custom canvas.
                   </p>
                 </div>
 
-                <div className="bg-[#fffcf8]/40 border border-stone-200/50 rounded-2xl p-6 text-center space-y-3 shadow-xs">
-                  <div className="w-10 h-10 rounded-full bg-pink-50 border border-pink-100 flex items-center justify-center text-xs font-bold text-pink-700 mx-auto font-mono">
-                    2
+                <div className="border border-stone-100 bg-stone-50/20 rounded-2xl p-6.5 text-center space-y-2.5 transition-all">
+                  <div className="w-8 h-8 rounded-full bg-stone-50 border border-stone-150 flex items-center justify-center text-[10px] font-mono font-bold text-stone-600 mx-auto">
+                    02
                   </div>
-                  <h3 className="text-xs font-bold text-stone-900 font-serif uppercase tracking-wider">Design & Customize</h3>
-                  <p className="text-[11px] text-stone-500 leading-relaxed">
-                    Move components freely, customize your message, adjust fonts, alignments, background gradients, and add adorable decorative stamps.
+                  <h3 className="text-xs font-semibold text-stone-850 uppercase tracking-wider">Style Canvas</h3>
+                  <p className="text-[10.5px] text-stone-400 leading-relaxed font-light">
+                    Move layers around freely, fine-tune font typographies, choose color values, and pin customized stamps.
                   </p>
                 </div>
 
-                <div className="bg-[#fffcf8]/40 border border-stone-200/50 rounded-2xl p-6 text-center space-y-3 shadow-xs">
-                  <div className="w-10 h-10 rounded-full bg-stone-100 border border-stone-200 flex items-center justify-center text-xs font-bold text-stone-700 mx-auto font-mono">
-                    3
+                <div className="border border-stone-100 bg-stone-50/20 rounded-2xl p-6.5 text-center space-y-2.5 transition-all">
+                  <div className="w-8 h-8 rounded-full bg-stone-50 border border-stone-150 flex items-center justify-center text-[10px] font-mono font-bold text-stone-600 mx-auto">
+                    03
                   </div>
-                  <h3 className="text-xs font-bold text-stone-900 font-serif uppercase tracking-wider">Share the 3D Envelope</h3>
-                  <p className="text-[11px] text-stone-500 leading-relaxed">
-                    Copy the special link and send it. When opened, the recipient sees a beautiful 3D folded envelope that opens with whimsical chimes.
+                  <h3 className="text-xs font-semibold text-stone-850 uppercase tracking-wider">Share Envelope</h3>
+                  <p className="text-[10.5px] text-stone-400 leading-relaxed font-light">
+                    Copy the custom delivery link to send. Recipients will open a delightful physical-style 3D-folding envelope.
                   </p>
                 </div>
               </div>
@@ -892,11 +944,20 @@ export default function App() {
 
                 <button
                   onClick={() => executeCardSnapshot()}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-stone-900 text-white px-5 py-3 text-xs font-bold hover:bg-stone-800 transition active:scale-95 cursor-pointer shadow-sm text-center font-sans tracking-wide uppercase text-[10px]"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-stone-100 hover:bg-stone-200/80 text-stone-800 px-5 py-3 text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs text-center border border-stone-200"
                   title="Save PNG image file"
                 >
                   <Download size={13} />
-                  <span>Download Flat Card (HD Image)</span>
+                  <span>Download (HD Image)</span>
+                </button>
+
+                <button
+                  onClick={() => generateShareableLink()}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-stone-900 text-white px-5 py-3 text-xs font-bold hover:bg-stone-850 transition active:scale-95 cursor-pointer shadow-sm text-center font-sans tracking-wide uppercase text-[10px]"
+                  title="Generate custom sharable link for this flat layout"
+                >
+                  <Send size={13} />
+                  <span>Create & Copy Share Link</span>
                 </button>
               </div>
             </div>

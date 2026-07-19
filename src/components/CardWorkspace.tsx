@@ -12,16 +12,18 @@ import EmojiImage from './EmojiImage';
 
 interface CardWorkspaceProps {
   design: CardDesign;
-  onUpdateDesign: (newDesign: CardDesign) => void;
-  selectedElementId: string | null;
-  onSelectElement: (id: string | null) => void;
+  onUpdateDesign?: (newDesign: CardDesign) => void;
+  selectedElementId?: string | null;
+  onSelectElement?: (id: string | null) => void;
+  readOnly?: boolean;
 }
 
 export default function CardWorkspace({
   design,
   onUpdateDesign,
-  selectedElementId,
-  onSelectElement
+  selectedElementId = null,
+  onSelectElement,
+  readOnly = false
 }: CardWorkspaceProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -203,31 +205,33 @@ export default function CardWorkspace({
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12 items-start text-stone-800" onMouseUp={handleDragEnd}>
+    <div className={readOnly ? "flex flex-col items-center justify-center w-full" : "grid gap-6 lg:grid-cols-12 items-start text-stone-800"} onMouseUp={readOnly ? undefined : handleDragEnd}>
       
-      {/* LEFT: WORKSPACE CANVAS PREVIEW (8/12 divisions) */}
-      <div className="lg:col-span-8 flex flex-col items-center">
+      {/* LEFT: WORKSPACE CANVAS PREVIEW (8/12 divisions or full centered width) */}
+      <div className={readOnly ? "w-full max-w-xl flex flex-col items-center" : "lg:col-span-8 flex flex-col items-center"}>
         
         {/* Helper guide */}
-        <div className="mb-2.5 w-full flex items-center justify-between text-[11px] text-stone-500 px-1 select-none">
-          <div className="flex items-center gap-1.5">
-            <span className="h-1 w-1 rounded-full bg-amber-400 animate-ping" />
-            <span>Click or drag any text, photo, or stamp to move it</span>
+        {!readOnly && (
+          <div className="mb-2.5 w-full flex items-center justify-between text-[11px] text-stone-500 px-1 select-none">
+            <div className="flex items-center gap-1.5">
+              <span className="h-1 w-1 rounded-full bg-amber-400 animate-ping" />
+              <span>Click or drag any text, photo, or stamp to move it</span>
+            </div>
+            {selectedElementId && onSelectElement && (
+              <button
+                onClick={() => onSelectElement(null)}
+                className="text-stone-500 hover:text-stone-800 font-bold transition-colors cursor-pointer text-[10px] underline decoration-stone-300"
+              >
+                Deselect All
+              </button>
+            )}
           </div>
-          {selectedElementId && (
-            <button
-              onClick={() => onSelectElement(null)}
-              className="text-stone-500 hover:text-stone-800 font-bold transition-colors cursor-pointer text-[10px] underline decoration-stone-300"
-            >
-              Deselect All
-            </button>
-          )}
-        </div>
+        )}
 
         {/* Scalable frame workspace block */}
         <div 
           ref={containerRef}
-          className="relative w-full max-w-xl overflow-hidden rounded-2xl bg-gradient-to-br from-[#faf8f4] to-[#f5f0e6] select-none touch-none border border-stone-200/50 shadow-inner"
+          className={`relative w-full max-w-xl overflow-hidden rounded-2xl bg-gradient-to-br from-[#faf8f4] to-[#f5f0e6] select-none touch-none border border-stone-200/50 ${readOnly ? '' : 'shadow-inner'}`}
           style={{ aspectRatio: `${profile.editorWidth} / ${profile.editorHeight}` }}
         >
           <div 
@@ -242,11 +246,11 @@ export default function CardWorkspace({
               transform: `scale(${scale})`,
               transformOrigin: 'top left',
             }}
-            onMouseMove={handleMouseMove}
-            onTouchMove={handleTouchMove}
-            onMouseUp={handleDragEnd}
-            onTouchEnd={handleDragEnd}
-            onClick={() => onSelectElement(null)} // Click canvas blank to deselect
+            onMouseMove={readOnly ? undefined : handleMouseMove}
+            onTouchMove={readOnly ? undefined : handleTouchMove}
+            onMouseUp={readOnly ? undefined : handleDragEnd}
+            onTouchEnd={readOnly ? undefined : handleDragEnd}
+            onClick={readOnly ? undefined : () => onSelectElement?.(null)} // Click canvas blank to deselect
           >
             {/* Pattern layers on layout */}
             {design.backgroundPattern === 'dots' && (
@@ -264,25 +268,27 @@ export default function CardWorkspace({
 
             {/* Elements render chain */}
             {design.elements.map((el) => {
-              const isSelected = el.id === selectedElementId;
+              const isSelected = !readOnly && el.id === selectedElementId;
               const fontClass = el.type === 'text' ? getFontFamilyClass(el.fontFamily || 'font-sans') : '';
               
               return (
                 <div
                   key={el.id}
-                  onMouseDown={(e) => handleElementMouseDown(e, el)}
-                  onTouchStart={(e) => handleElementTouchStart(e, el)}
-                  onClick={(e) => e.stopPropagation()}
+                  onMouseDown={readOnly ? undefined : (e) => handleElementMouseDown(e, el)}
+                  onTouchStart={readOnly ? undefined : (e) => handleElementTouchStart(e, el)}
+                  onClick={readOnly ? undefined : (e) => e.stopPropagation()}
                   style={{
                     left: `${el.x}%`,
                     top: `${el.y}%`,
                     zIndex: el.zIndex,
                     transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
                   }}
-                  className={`absolute cursor-pointer p-2 select-none touch-none transition-shadow duration-75 ${
+                  className={`absolute p-2 select-none touch-none transition-shadow duration-75 ${
+                    readOnly ? '' : 'cursor-pointer'
+                  } ${
                     isSelected 
                       ? 'ring-2 ring-amber-400 ring-offset-2 rounded-lg bg-amber-50/10 backdrop-blur-[0.5px] shadow-sm' 
-                      : 'hover:ring-1 hover:ring-stone-300 rounded'
+                      : (!readOnly ? 'hover:ring-1 hover:ring-stone-300 rounded' : '')
                   }`}
                 >
                   {el.type === 'text' ? (
@@ -341,7 +347,8 @@ export default function CardWorkspace({
       </div>
 
       {/* RIGHT: ATTRIBUTES CONTROL PANEL (4/12 divisions) */}
-      <div className="lg:col-span-4 space-y-4">
+      {!readOnly && (
+        <div className="lg:col-span-4 space-y-4">
         
         {activeElement ? (
           /* Parameter configurator */
@@ -595,6 +602,7 @@ export default function CardWorkspace({
           </div>
         )}
       </div>
+      )}
 
     </div>
   );
