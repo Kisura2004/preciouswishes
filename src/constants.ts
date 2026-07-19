@@ -10,6 +10,8 @@ export const OCCASIONS_LIST = [
   { id: 'anniversary', label: 'Anniversary', icon: '❤️', color: 'from-red-100 to-pink-200', theme: 'pink' },
   { id: 'thankyou', label: 'Thank You', icon: '🙏', color: 'from-amber-100 to-pink-100', theme: 'rose' },
   { id: 'graduation', label: 'Graduation', icon: '🎓', color: 'from-pink-100 to-rose-200', theme: 'pink' },
+  { id: 'apology', label: 'Apology / Forgive Me', icon: '🥺', color: 'from-stone-100 to-amber-100', theme: 'rose' },
+  { id: 'custom', label: 'Custom Design', icon: '🎨', color: 'from-amber-100 to-rose-100', theme: 'pink' },
 ] as const;
 
 export const FONTS_LIST = [
@@ -1235,6 +1237,100 @@ export const TEMPLATES_PRESETS: Record<string, CardDesign[]> = {
           zIndex: 5,
           src: '🌈',
           fontSize: 36
+        }
+      ]
+    }
+  ],
+  apology: [
+    {
+      occasion: 'apology',
+      backgroundColor: '#f5f5f4',
+      backgroundGradient: 'linear-gradient(135deg, #f5f5f4, #e7e5e4)',
+      backgroundPattern: 'dots',
+      elements: [
+        {
+          id: 'ap1',
+          type: 'text',
+          x: 50,
+          y: 22,
+          rotation: 0,
+          zIndex: 1,
+          text: 'I AM SO SORRY',
+          fontFamily: 'font-space',
+          fontSize: 32,
+          color: '#44403c',
+          align: 'center',
+          bold: true
+        },
+        {
+          id: 'ap2',
+          type: 'sticker',
+          x: 50,
+          y: 44,
+          rotation: -5,
+          zIndex: 2,
+          src: '🥺',
+          fontSize: 54
+        },
+        {
+          id: 'ap3',
+          type: 'text',
+          x: 50,
+          y: 68,
+          rotation: 0,
+          zIndex: 3,
+          text: 'I deeply regret my actions and hope you can forgive me. You mean the world to me, and I want to make things right.',
+          fontFamily: 'font-sans',
+          fontSize: 15,
+          color: '#57534e',
+          align: 'center'
+        }
+      ]
+    }
+  ],
+  custom: [
+    {
+      occasion: 'custom',
+      backgroundColor: '#ffffff',
+      backgroundGradient: 'linear-gradient(135deg, #ffffff, #f9fafb)',
+      backgroundPattern: 'none',
+      elements: [
+        {
+          id: 'cu1',
+          type: 'text',
+          x: 50,
+          y: 30,
+          rotation: 0,
+          zIndex: 1,
+          text: 'YOUR TITLE HERE',
+          fontFamily: 'font-space',
+          fontSize: 28,
+          color: '#111827',
+          align: 'center',
+          bold: true
+        },
+        {
+          id: 'cu2',
+          type: 'text',
+          x: 50,
+          y: 60,
+          rotation: 0,
+          zIndex: 2,
+          text: 'Type your custom heartfelt messages here. Add adorable emojis, stickers, change colors, styles and alignments to design your dream layout.',
+          fontFamily: 'font-sans',
+          fontSize: 15,
+          color: '#4b5563',
+          align: 'center'
+        },
+        {
+          id: 'cu3',
+          type: 'sticker',
+          x: 15,
+          y: 15,
+          rotation: -12,
+          zIndex: 3,
+          src: '✨',
+          fontSize: 32
         }
       ]
     }

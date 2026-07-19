@@ -7,7 +7,9 @@ export type CardOccasion =
   | 'getwell'
   | 'anniversary'
   | 'thankyou'
-  | 'graduation';
+  | 'graduation'
+  | 'apology'
+  | 'custom';
 
 export interface CardElement {
   id: string;

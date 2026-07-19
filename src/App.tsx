@@ -473,6 +473,8 @@ export default function App() {
                         {occ.id === 'anniversary' && 'Romance anniversary'}
                         {occ.id === 'thankyou' && 'Warm gratitude note'}
                         {occ.id === 'graduation' && 'Class of 2026 paths'}
+                        {occ.id === 'apology' && 'Heartfelt forgiveness'}
+                        {occ.id === 'custom' && 'Blank canvas design'}
                       </span>
                     </div>
 
@@ -483,6 +485,46 @@ export default function App() {
                     </div>
                   </button>
                 ))}
+              </div>
+            </div>
+
+            {/* HOW TO USE SECTION */}
+            <div className="pt-8 border-t border-stone-200/60 font-sans">
+              <div className="max-w-3xl mx-auto text-center space-y-2 mb-8">
+                <h2 className="text-xs uppercase tracking-widest font-extrabold text-stone-400 font-mono">2. How It Works</h2>
+                <p className="text-sm font-bold text-stone-900 font-serif">Compose and share immersive digital wishes in 3 simple steps</p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+                <div className="bg-[#fffcf8]/40 border border-stone-200/50 rounded-2xl p-6 text-center space-y-3 shadow-xs">
+                  <div className="w-10 h-10 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center text-xs font-bold text-amber-700 mx-auto font-mono">
+                    1
+                  </div>
+                  <h3 className="text-xs font-bold text-stone-900 font-serif uppercase tracking-wider">Select a Theme</h3>
+                  <p className="text-[11px] text-stone-500 leading-relaxed">
+                    Pick from occasions like Birthday, Christmas, or Apology. Each category loads a pre-designed layout template with custom assets.
+                  </p>
+                </div>
+
+                <div className="bg-[#fffcf8]/40 border border-stone-200/50 rounded-2xl p-6 text-center space-y-3 shadow-xs">
+                  <div className="w-10 h-10 rounded-full bg-pink-50 border border-pink-100 flex items-center justify-center text-xs font-bold text-pink-700 mx-auto font-mono">
+                    2
+                  </div>
+                  <h3 className="text-xs font-bold text-stone-900 font-serif uppercase tracking-wider">Design & Customize</h3>
+                  <p className="text-[11px] text-stone-500 leading-relaxed">
+                    Move components freely, customize your message, adjust fonts, alignments, background gradients, and add adorable decorative stamps.
+                  </p>
+                </div>
+
+                <div className="bg-[#fffcf8]/40 border border-stone-200/50 rounded-2xl p-6 text-center space-y-3 shadow-xs">
+                  <div className="w-10 h-10 rounded-full bg-stone-100 border border-stone-200 flex items-center justify-center text-xs font-bold text-stone-700 mx-auto font-mono">
+                    3
+                  </div>
+                  <h3 className="text-xs font-bold text-stone-900 font-serif uppercase tracking-wider">Share the 3D Envelope</h3>
+                  <p className="text-[11px] text-stone-500 leading-relaxed">
+                    Copy the special link and send it. When opened, the recipient sees a beautiful 3D folded envelope that opens with whimsical chimes.
+                  </p>
+                </div>
               </div>
             </div>
 

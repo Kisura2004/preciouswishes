@@ -234,6 +234,10 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
       candidates = ['🌸', '🌼', '💐', '💕', '🌿'];
     } else if (theme === 'graduation') {
       candidates = ['🎓', '⭐', '📜', '🌟', '🎉'];
+    } else if (theme === 'apology') {
+      candidates = ['🥺', '❤️', '🙏', '🌸', '✨'];
+    } else if (theme === 'custom') {
+      candidates = ['✨', '⭐', '💖', '🌈', '🎨'];
     }
 
     // Interval to spawn new particles
