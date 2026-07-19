@@ -356,26 +356,24 @@ export default function App() {
     <div id="preciouswishes_app_applet" className="min-h-screen text-stone-850 flex flex-col font-sans selection:bg-amber-100 selection:text-stone-900 overflow-x-hidden">
       
       {/* GLOBAL BACKGROUND-SUPPORTED HEADER */}
-      <header className="bg-[#fcfbfa]/90 backdrop-blur-md border-b border-stone-200/60 py-3.5 px-4 sm:px-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sticky top-0 z-40">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-stone-900 text-amber-200 shadow-sm">
-            <Heart size={16} fill="currentColor" />
+      <header className="bg-white/80 backdrop-blur-md border-b border-stone-100 py-3.5 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-40 transition-all">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-7.5 w-7.5 items-center justify-center rounded-lg bg-stone-900 text-amber-200">
+            <Heart size={13} fill="currentColor" />
           </div>
-          <div>
-            <span className="text-base font-extrabold tracking-tight text-stone-900 flex items-center gap-1.5 animate-fadeIn font-playfair">
-              PreciousWishes
-            </span>
-          </div>
+          <span className="text-sm font-extrabold tracking-tight text-stone-950 font-serif">
+            PreciousWishes
+          </span>
         </div>
 
         {/* Global tab controllers */}
-        <nav className="flex items-center gap-1 sm:gap-1.5 justify-center flex-wrap">
+        <nav className="flex items-center gap-1.5 bg-stone-100/80 p-1 rounded-full border border-stone-200/40">
           <button
             onClick={() => setCurrentTab('home')}
-            className={`rounded-full px-4 py-1.5 text-xs font-bold tracking-wide transition-all cursor-pointer ${
+            className={`rounded-full px-4 py-1 text-[11px] font-medium tracking-wide transition-all cursor-pointer ${
               currentTab === 'home'
-                ? 'bg-stone-900 text-white shadow-sm'
-                : 'text-stone-600 hover:bg-stone-100'
+                ? 'bg-stone-900 text-white shadow-xs'
+                : 'text-stone-500 hover:text-stone-900'
             }`}
           >
             Home
@@ -383,10 +381,10 @@ export default function App() {
           
           <button
             onClick={() => setCurrentTab('studio')}
-            className={`rounded-full px-4 py-1.5 text-xs font-bold tracking-wide transition-all cursor-pointer ${
+            className={`rounded-full px-4 py-1 text-[11px] font-medium tracking-wide transition-all cursor-pointer ${
               currentTab === 'studio'
-                ? 'bg-stone-900 text-white shadow-sm'
-                : 'text-stone-600 hover:bg-stone-100'
+                ? 'bg-stone-900 text-white shadow-xs'
+                : 'text-stone-500 hover:text-stone-900'
             }`}
           >
             Studio
@@ -401,22 +399,25 @@ export default function App() {
           <div className="space-y-8 animate-fadeIn">
             
             {/* Elegant banner */}
-            <div className="relative overflow-hidden rounded-2xl bg-[#fffcf8] border border-[#ebdcb9] p-8 text-stone-850 text-center md:text-left md:p-12 shadow-sm">
-              <div className="absolute top-0 right-0 h-96 w-96 rounded-full bg-amber-500/5 blur-3xl -mr-20 -mt-20" />
-              <div className="absolute bottom-0 left-0 h-96 w-96 rounded-full bg-stone-500/5 blur-3xl -ml-20 -mb-20" />
+            <div className="relative overflow-hidden rounded-3xl bg-radial from-stone-50 to-stone-100/50 border border-stone-200/55 p-8 text-stone-850 text-center md:text-left md:p-14 shadow-xs">
+              <div className="absolute top-0 right-0 h-96 w-96 rounded-full bg-amber-200/10 blur-3xl -mr-20 -mt-20 pointer-events-none" />
+              <div className="absolute bottom-0 left-0 h-96 w-96 rounded-full bg-rose-200/10 blur-3xl -ml-20 -mb-20 pointer-events-none" />
               
               <div className="max-w-2xl relative space-y-4">
-                <h1 className="text-3xl font-extrabold md:text-5xl tracking-tight leading-tight font-serif text-stone-900">
+                <span className="inline-flex items-center gap-1.5 bg-stone-900 text-amber-200 text-[10px] font-bold tracking-wider uppercase px-3 py-1 rounded-full">
+                  <span>✨ Modern Canvas Design</span>
+                </span>
+                <h1 className="text-3xl font-bold md:text-5xl tracking-tight leading-tight font-serif text-stone-900">
                   Compose Whimsical & Gorgeous digital Wishes
                 </h1>
-                <p className="text-stone-600 text-sm md:text-base leading-relaxed font-sans">
+                <p className="text-stone-500 text-xs md:text-sm leading-relaxed max-w-xl">
                   Design beautiful greeting cards using customizable fine typographies, lovely vector stamps, and layout frame parameters. Package your layouts into an immersive 3D-folding envelope experience backed by client-synthesized procedural chimes.
                 </p>
                 
-                <div className="pt-2">
+                <div className="pt-3">
                   <button
                     onClick={() => handleSelectOccasion('birthday')}
-                    className="rounded-xl bg-stone-900 hover:bg-stone-850 px-6 py-3 text-xs font-bold text-white transition-all shadow-sm cursor-pointer font-mono uppercase tracking-wider"
+                    className="rounded-xl bg-stone-950 hover:bg-stone-900 px-6 py-3 text-[11px] font-bold text-white transition-all shadow-md active:scale-98 cursor-pointer tracking-wider uppercase"
                   >
                     Start Designing Birthday Wishes
                   </button>
@@ -551,12 +552,12 @@ export default function App() {
             </div>
 
             {/* CANVAS INTERACTIVE FORMAT PICKER */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#fffcf8] border border-[#ebdcb9] rounded-2xl p-5 shadow-xs font-sans">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-stone-200/60 rounded-3xl p-6 shadow-xs font-sans transition-all">
               <div className="space-y-1 text-left">
-                <h3 className="text-base font-extrabold font-serif text-stone-900">
-                  {canvasOption === 'flat' ? '🎨 Flat Canvas Editor' : '🎁 3D'}
+                <h3 className="text-sm font-bold uppercase tracking-wider text-stone-900 font-mono">
+                  {canvasOption === 'flat' ? '🎨 Editor' : '🎁 3D Preview'}
                 </h3>
-                <p className="text-[11px] text-stone-605">
+                <p className="text-[11px] text-stone-500 max-w-md">
                   {canvasOption === 'flat' 
                     ? 'Drag elements, insert lovely stamps, and arrange layouts freely on the inner canvas area.' 
                     : 'Experience folding page animations with synthesized chimes and copy delivery links.'}
@@ -564,17 +565,17 @@ export default function App() {
               </div>
 
               {/* Segmented Switch Control */}
-              <div className="flex bg-stone-100 p-1 rounded-xl border border-stone-200 self-start sm:self-auto shadow-inner">
+              <div className="flex bg-stone-100 p-1 rounded-2xl border border-stone-200/50 self-start sm:self-auto">
                 <button
                   onClick={() => setCanvasOption('flat')}
-                  className={`px-4 py-2 text-xs font-bold rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-4.5 py-1.5 text-[11px] font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
                     canvasOption === 'flat'
-                      ? 'bg-stone-900 text-white shadow-md font-bold'
-                      : 'text-stone-700 hover:text-stone-900 hover:bg-stone-200/50'
+                      ? 'bg-stone-900 text-white shadow-xs'
+                      : 'text-stone-500 hover:text-stone-900'
                   }`}
                 >
-                  <Layout size={13} />
-                  <span>Flat Canvas Editor</span>
+                  <Layout size={11} />
+                  <span>Editor</span>
                 </button>
 
                 <button
@@ -582,13 +583,13 @@ export default function App() {
                     setCanvasOption('3D');
                     setSelectedElementId(null); // Clear selection focus
                   }}
-                  className={`px-4 py-2 text-xs font-bold rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-4.5 py-1.5 text-[11px] font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
                     canvasOption === '3D'
-                      ? 'bg-stone-900 text-white shadow-md font-bold'
-                      : 'text-stone-700 hover:text-stone-900 hover:bg-stone-200/50'
+                      ? 'bg-stone-900 text-white shadow-xs'
+                      : 'text-stone-500 hover:text-stone-900'
                   }`}
                 >
-                  <Mail size={13} />
+                  <Mail size={11} />
                   <span>3D</span>
                 </button>
               </div>
@@ -605,19 +606,19 @@ export default function App() {
                 />
 
             {/* CARD PROPERTIES TABS PANEL CONTAINER */}
-            <div className="rounded-2xl border border-stone-200 bg-[#fffcf8] p-5 shadow-sm space-y-4">
+            <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs space-y-4">
               
               {/* Tab Category controllers */}
-              <div className="flex border-b border-stone-250 pb-3 flex-wrap gap-1.5">
+              <div className="flex border-b border-stone-100 pb-3 flex-wrap gap-1.5">
                 <button
                   onClick={() => setStudioTab('background')}
                   className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
                     studioTab === 'background'
-                      ? 'bg-stone-900 text-white font-mono uppercase text-[10px] tracking-wider shadow-sm'
-                      : 'text-stone-605 hover:bg-stone-100 font-mono uppercase text-[10px] tracking-wider'
+                      ? 'bg-stone-900 text-white font-mono uppercase text-[9px] tracking-wider'
+                      : 'text-stone-500 hover:text-stone-900 font-mono uppercase text-[9px] tracking-wider'
                   }`}
                 >
-                  <Palette size={13} />
+                  <Palette size={12} />
                   <span>Canvas Background</span>
                 </button>
 
@@ -625,11 +626,11 @@ export default function App() {
                   onClick={() => setStudioTab('elements')}
                   className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
                     studioTab === 'elements'
-                      ? 'bg-stone-900 text-white font-mono uppercase text-[10px] tracking-wider shadow-sm'
-                      : 'text-stone-605 hover:bg-stone-100 font-mono uppercase text-[10px] tracking-wider'
+                      ? 'bg-stone-900 text-white font-mono uppercase text-[9px] tracking-wider'
+                      : 'text-stone-500 hover:text-stone-900 font-mono uppercase text-[9px] tracking-wider'
                   }`}
                 >
-                  <Layout size={13} />
+                  <Layout size={12} />
                   <span>Add Elements & Stamps</span>
                 </button>
               </div>
@@ -903,7 +904,7 @@ export default function App() {
         ) : (
           <div className="space-y-6 animate-fadeIn font-sans">
             {/* 3D INTERACTIVE CARD PRESENTATION BLOCK */}
-            <div className="bg-[#fffcf8] border border-[#ebdcb9] rounded-2xl p-5 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+            <div className="bg-white border border-stone-200/60 rounded-3xl p-6 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-4 transition-all">
               <div className="space-y-1 text-left">
                 <h3 className="text-base font-extrabold font-serif text-stone-900">
                   🎁 3D
@@ -995,7 +996,7 @@ export default function App() {
               }
             </p>
 
-            <div className="bg-[#fffcf8] rounded-2xl p-3 border border-stone-200 flex items-center gap-2">
+            <div className="bg-stone-50 rounded-2xl p-3 border border-stone-200/60 flex items-center gap-2">
               <input
                 type="text"
                 readOnly
