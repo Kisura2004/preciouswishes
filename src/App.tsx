@@ -308,48 +308,26 @@ export default function App() {
 
    if (isReceiverMode) {
     return (
-      <div id="preciouswishes_receiver_app" className="min-h-screen text-[#4b2a33] flex flex-col font-sans selection:bg-pink-100 bg-[#fffdfa] overflow-x-hidden">
-        {/* Simple elegant greeting banner */}
-        <header className="bg-[#fffdfa]/85 backdrop-blur-md border-b border-pink-100 py-3.5 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-40 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-pink-400 to-rose-300 text-white shadow-sm">
-              <Heart size={14} fill="currentColor" />
-            </div>
-            <span className="text-sm font-bold tracking-tight text-pink-950 font-playfair flex items-center gap-1.5 font-bold">
-              PreciousWishes Presentation 🎁
-            </span>
-          </div>
-
+      <div id="preciouswishes_receiver_app" className="min-h-screen text-[#4b2a33] flex flex-col font-sans selection:bg-pink-100 bg-[#fffdfa] overflow-x-hidden relative">
+        
+        {/* Simple elegant create button */}
+        <div className="absolute top-4 right-4 z-50">
           <button
             onClick={() => {
-              // Delete parameters from URL cleanly
               window.history.replaceState(null, '', window.location.pathname);
               setIsReceiverMode(false);
               setCurrentTab('home');
             }}
-            className="rounded-full bg-pink-400 hover:bg-pink-500 text-white text-[11px] font-bold px-4 py-2 transition active:scale-95 cursor-pointer shadow-sm"
+            className="rounded-full bg-stone-900 hover:bg-stone-800 text-white text-[11px] font-bold px-4 py-2 transition active:scale-95 cursor-pointer shadow-md flex items-center gap-1 border border-stone-800/20"
           >
-            Design My Own Greeting Card
+            <span>Create your own card</span>
+            <span className="text-amber-300">✦</span>
           </button>
-        </header>
+        </div>
 
-        <main className="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6 md:p-8 flex flex-col items-center justify-center space-y-6">
-          <div className="text-center space-y-2 max-w-xl">
-            <span className="inline-flex items-center gap-1 bg-pink-100 border border-pink-200 px-3 py-0.5 rounded-full text-[10px] font-bold text-pink-700 animate-pulse">
-              📬 You Received a Personalized Greeting Card!
-            </span>
-            <h1 className="text-2xl font-bold font-playfair text-pink-950">A Precious Gift Waiting For You</h1>
-            <p className="text-xs text-pink-850 leading-relaxed font-sans">
-              Someone special designed and sent you this custom digital greeting card. Tap the card envelope to reveal the interactive 3D folding wishes and background audio theme!
-            </p>
-          </div>
-
+        <main className="flex-1 w-full mx-auto p-4 sm:p-6 md:p-8 flex flex-col items-center justify-center">
           <CardOpeningSimulation design={design} onUpdateDesign={setDesign} readOnly={true} />
         </main>
-
-        <footer className="bg-pink-50 border-t border-pink-100/50 py-5 text-center text-pink-700/80 text-[11px] mt-auto">
-          <p>© 2026 PreciousWishes. Share delightful moments with modern elements.</p>
-        </footer>
 
         {/* CUSTOM ALERT WARNING MODAL FOR RECEIVING VIEW */}
         {customAlert && (
@@ -534,7 +512,7 @@ export default function App() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#fffcf8] border border-[#ebdcb9] rounded-2xl p-5 shadow-xs font-sans">
               <div className="space-y-1 text-left">
                 <h3 className="text-base font-extrabold font-serif text-stone-900">
-                  {canvasOption === 'flat' ? '🎨 Flat Canvas Editor' : '🎁 3D Openable Preview'}
+                  {canvasOption === 'flat' ? '🎨 Flat Canvas Editor' : '🎁 3D'}
                 </h3>
                 <p className="text-[11px] text-stone-605">
                   {canvasOption === 'flat' 
@@ -569,7 +547,7 @@ export default function App() {
                   }`}
                 >
                   <Mail size={13} />
-                  <span>3D Openable Preview</span>
+                  <span>3D</span>
                 </button>
               </div>
             </div>
@@ -863,10 +841,10 @@ export default function App() {
                       ? 'bg-stone-950 text-white border-transparent shadow-sm'
                       : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50'
                   }`}
-                  title="Switch to 3D Openable Preview mode"
+                  title="Switch to 3D mode"
                 >
                   <Mail size={13} />
-                  <span>3D Openable Preview</span>
+                  <span>3D</span>
                 </button>
 
                 <button
@@ -886,7 +864,7 @@ export default function App() {
             <div className="bg-[#fffcf8] border border-[#ebdcb9] rounded-2xl p-5 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-4">
               <div className="space-y-1 text-left">
                 <h3 className="text-base font-extrabold font-serif text-stone-900">
-                  🎁 3D Openable Preview
+                  🎁 3D
                 </h3>
                 <p className="text-[11px] text-stone-605 leading-relaxed">
                   Experience folding animations with atmospheric music. Copy personalized links to send to your lucky recipient!
@@ -917,19 +895,10 @@ export default function App() {
                       ? 'bg-stone-950 text-white border-transparent shadow-sm'
                       : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50'
                   }`}
-                  title="3D Openable Preview mode"
+                  title="3D mode"
                 >
                   <Mail size={13} />
-                  <span>3D Openable Preview</span>
-                </button>
-
-                <button
-                  onClick={() => executeCardSnapshot()}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-stone-300 text-stone-700 font-bold px-4 py-2.5 text-xs transition duration-150 active:scale-95 cursor-pointer shadow-xs hover:bg-stone-50"
-                  title="Download side-by-side folding printable card layout"
-                >
-                  <Download size={13} />
-                  <span>Download Folding Card (Print Layout)</span>
+                  <span>3D</span>
                 </button>
                 
                 <button

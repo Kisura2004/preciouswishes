@@ -209,25 +209,19 @@ export default function CardWorkspace({
       <div className="lg:col-span-8 flex flex-col items-center">
         
         {/* Helper guide */}
-        <div className="mb-3 w-full bg-[#fffcf5] border border-[#ebdcb9]/70 py-2.5 px-4 rounded-xl flex items-center justify-between text-xs text-stone-650 shadow-[0_2px_10px_rgba(0,0,0,0.01)] animate-fadeIn">
-          <div className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-            <span className="font-mono">Click or drag any text / photo layer on the canvas grid below:</span>
+        <div className="mb-2.5 w-full flex items-center justify-between text-[11px] text-stone-500 px-1 select-none">
+          <div className="flex items-center gap-1.5">
+            <span className="h-1 w-1 rounded-full bg-amber-400 animate-ping" />
+            <span>Click or drag any text, photo, or stamp to move it</span>
           </div>
           {selectedElementId && (
             <button
               onClick={() => onSelectElement(null)}
-              className="text-[#b45309] font-bold text-[10px] uppercase font-mono hover:underline cursor-pointer"
+              className="text-stone-500 hover:text-stone-800 font-bold transition-colors cursor-pointer text-[10px] underline decoration-stone-300"
             >
               Deselect All
             </button>
           )}
-        </div>
-
-        {/* Only the selected canvas resolution is shown below */}
-        <div className="mb-4 w-full flex items-center justify-center gap-2 text-xs font-mono text-stone-500 bg-stone-50 px-4 py-2.5 rounded-xl border border-stone-200/60 animate-fadeIn">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-500/85" />
-          <span>Selected Resolution: <strong className="text-stone-900">{profile.editorWidth} × {profile.editorHeight} px</strong></span>
         </div>
 
         {/* Scalable frame workspace block */}
@@ -593,11 +587,10 @@ export default function CardWorkspace({
           </div>
         ) : (
           /* Neutral state */
-          <div className="rounded-2xl border border-[#ebdcb9] bg-[#fffcf8] p-5 text-center text-xs text-stone-500 shadow-sm leading-relaxed space-y-2 animate-fadeIn">
-            <Layers size={18} className="mx-auto text-amber-500/80 mb-1 animate-pulse" />
-            <p className="font-extrabold uppercase font-mono tracking-wider text-stone-800 text-[11px]">No element active</p>
-            <p className="font-sans leading-relaxed text-stone-550">
-              Click directly on any text or sticker layer inside the left canvas preview to customize font styles, layout angles, hierarchy order, or frame dimensions here.
+          <div className="rounded-2xl border border-stone-200 bg-[#fffcf8]/40 p-6 text-center text-xs text-stone-500 shadow-xs leading-relaxed space-y-1.5 animate-fadeIn">
+            <p className="font-bold text-stone-700 text-[11px] font-mono uppercase tracking-wider">Customize Layer</p>
+            <p className="font-sans text-stone-500 max-w-[240px] mx-auto">
+              Select any item on your canvas to modify its fonts, scaling, angles, or order here.
             </p>
           </div>
         )}
