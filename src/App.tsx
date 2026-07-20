@@ -619,6 +619,51 @@ export default function App() {
 
             {canvasOption === 'flat' ? (
               <div className="space-y-6">
+                {/* PRIMARY ACTIONS PANEL - PLACED AT THE TOP ABOVE CANVAS */}
+                <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 bg-stone-50/60 p-4 rounded-3xl border border-stone-200/50">
+                  <button
+                    onClick={handleResetCard}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 px-5 py-3 text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs text-center duration-150"
+                    title="Reset layout canvas to defaults"
+                  >
+                    <Trash2 size={13} className="text-rose-600" />
+                    <span>Reset Canvas</span>
+                  </button>
+
+                  <button
+                    onClick={() => executeCardSnapshot()}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-stone-100 hover:bg-stone-200/80 text-stone-850 px-5 py-3 text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs text-center border border-stone-250 duration-150"
+                    title="Save PNG image file"
+                  >
+                    <Download size={13} />
+                    <span>Download (HD Image)</span>
+                  </button>
+
+                  <button
+                    onClick={() => generateShareableLink('flat')}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-stone-200 hover:border-stone-300 text-stone-800 px-5 py-3 text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs text-center duration-150"
+                    title="Generate custom sharable link for this flat layout"
+                  >
+                    <Send size={13} />
+                    <span>Create & Copy Share Link</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setCanvasOption('3D');
+                      setSelectedElementId(null);
+                      setTimeout(() => {
+                        generateShareableLink('3D');
+                      }, 50);
+                    }}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-stone-900 text-white px-5 py-3 text-xs font-bold hover:bg-stone-850 transition active:scale-95 cursor-pointer shadow-sm text-center duration-150"
+                    title="View in 3D envelope mode and copy presentation link"
+                  >
+                    <Mail size={13} />
+                    <span>Make 3D & Share</span>
+                  </button>
+                </div>
+
                 {/* Core Workspace editor component */}
                 <CardWorkspace
                   design={design}
@@ -873,53 +918,7 @@ export default function App() {
 
             </div>
 
-            {/* FLAT DESIGN ACTIONS ROW */}
-            <div className="pt-6 font-sans border-t border-stone-200/50 mt-6 space-y-5">
-              {/* Primary Action Buttons (Reset, Download, Share, 3D Share) grouped at the top */}
-              <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
-                <button
-                  onClick={handleResetCard}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 px-5 py-3 text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs text-center duration-150"
-                  title="Reset layout canvas to defaults"
-                >
-                  <Trash2 size={13} className="text-rose-600" />
-                  <span>Reset Canvas</span>
-                </button>
 
-                <button
-                  onClick={() => executeCardSnapshot()}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-stone-100 hover:bg-stone-200/80 text-stone-850 px-5 py-3 text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs text-center border border-stone-250 duration-150"
-                  title="Save PNG image file"
-                >
-                  <Download size={13} />
-                  <span>Download (HD Image)</span>
-                </button>
-
-                <button
-                  onClick={() => generateShareableLink('flat')}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-stone-200 hover:border-stone-300 text-stone-800 px-5 py-3 text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs text-center duration-150"
-                  title="Generate custom sharable link for this flat layout"
-                >
-                  <Send size={13} />
-                  <span>Create & Copy Share Link</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    setCanvasOption('3D');
-                    setSelectedElementId(null);
-                    setTimeout(() => {
-                      generateShareableLink('3D');
-                    }, 50);
-                  }}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-stone-900 text-white px-5 py-3 text-xs font-bold hover:bg-stone-850 transition active:scale-95 cursor-pointer shadow-sm text-center duration-150"
-                  title="View in 3D envelope mode and copy presentation link"
-                >
-                  <Mail size={13} />
-                  <span>Make 3D & Share</span>
-                </button>
-              </div>
-            </div>
           </div>
         ) : (
           <div className="space-y-6 animate-fadeIn font-sans">
@@ -1307,7 +1306,7 @@ export default function App() {
 
       {/* GLOBAL FOOTER */}
       <footer className="bg-stone-50 border-t border-stone-200/60 py-6 text-center text-stone-500 text-[10px] font-mono tracking-wider mt-auto">
-        <p>© 2026 PreciousWishes. Design and deliver beautiful digital greeting cards instantly.</p>
+        <p>© 2026 preciouswishes.com. Design and deliver beautiful digital greeting cards instantly.</p>
       </footer>
 
     </div>

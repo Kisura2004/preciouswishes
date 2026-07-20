@@ -67,6 +67,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
   const animationFrameRef = useRef<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const customAudioRef = useRef<HTMLAudioElement | null>(null);
+  const loadedAudioSrcRef = useRef<string>('');
 
   // Auto-respond to container resizing for responsive visual representation
   useEffect(() => {
@@ -149,13 +150,16 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
         setIsPlaying(false);
       } else if (activeTrack === 'custom') {
         globalSynth.stop();
-        if (design.customAudioBase64) {
+        const audioSource = design.customAudioUrl || design.customAudioBase64;
+        if (audioSource) {
           if (!customAudioRef.current) {
-            customAudioRef.current = new Audio(design.customAudioBase64);
+            customAudioRef.current = new Audio(audioSource);
             customAudioRef.current.loop = true;
-          } else if (customAudioRef.current.src !== design.customAudioBase64) {
+            loadedAudioSrcRef.current = audioSource;
+          } else if (loadedAudioSrcRef.current !== audioSource) {
             customAudioRef.current.pause();
-            customAudioRef.current.src = design.customAudioBase64;
+            customAudioRef.current.src = audioSource;
+            loadedAudioSrcRef.current = audioSource;
           }
           customAudioRef.current.volume = isMuted ? 0 : volume;
           customAudioRef.current.play().catch(e => console.warn("Audio play failed", e));
@@ -172,7 +176,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
         customAudioRef.current.pause();
       }
     }
-  }, [activeTrack, instrument, isPlaying, design.customAudioBase64]);
+  }, [activeTrack, instrument, isPlaying, design.customAudioUrl, design.customAudioBase64]);
 
   // Handle Playback State Transitions
   const togglePlayMusic = () => {
@@ -191,10 +195,16 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
         globalSynth.playMelody(fallback, instrument);
       } else if (activeTrack === 'custom') {
         globalSynth.stop();
-        if (design.customAudioBase64) {
+        const audioSource = design.customAudioUrl || design.customAudioBase64;
+        if (audioSource) {
           if (!customAudioRef.current) {
-            customAudioRef.current = new Audio(design.customAudioBase64);
+            customAudioRef.current = new Audio(audioSource);
             customAudioRef.current.loop = true;
+            loadedAudioSrcRef.current = audioSource;
+          } else if (loadedAudioSrcRef.current !== audioSource) {
+            customAudioRef.current.pause();
+            customAudioRef.current.src = audioSource;
+            loadedAudioSrcRef.current = audioSource;
           }
           customAudioRef.current.volume = isMuted ? 0 : volume;
           customAudioRef.current.play().catch(e => console.warn("Audio play failed", e));
@@ -928,7 +938,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                   OR: Upload Your Own Audio Track 🎵
                 </label>
                 
-                {design.customAudioBase64 ? (
+                {(design.customAudioUrl || design.customAudioBase64) ? (
                   <div className="flex items-center justify-between bg-amber-50/40 border border-amber-200 rounded-xl p-2.5 text-xs">
                     <div className="flex items-center gap-2 truncate">
                       <Music size={13} className="text-amber-600 shrink-0" />
@@ -961,11 +971,22 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                             customAudioRef.current.pause();
                             customAudioRef.current = null;
                           }
-                          updateDesignField('customAudioBase64', undefined);
-                          updateDesignField('customAudioName', undefined);
+                          if (design.customAudioUrl) {
+                            try {
+                              URL.revokeObjectURL(design.customAudioUrl);
+                            } catch (e) {}
+                          }
+                          if (onUpdateDesign) {
+                            onUpdateDesign({
+                              ...design,
+                              customAudioUrl: undefined,
+                              customAudioBase64: undefined,
+                              customAudioName: undefined,
+                              musicTrack: activeTrack === 'custom' ? 'none' : design.musicTrack
+                            });
+                          }
                           if (activeTrack === 'custom') {
                             setActiveTrack('none');
-                            updateDesignField('musicTrack', 'none');
                             setIsPlaying(false);
                           }
                         }}
@@ -987,12 +1008,27 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                             alert("Please select an audio file under 1.5MB to keep your shareable URL perfectly stable.");
                             return;
                           }
+                          
+                          // Revoke old object URL if exists
+                          if (design.customAudioUrl) {
+                            try {
+                              URL.revokeObjectURL(design.customAudioUrl);
+                            } catch (e) {}
+                          }
+                          
+                          const audioUrl = URL.createObjectURL(file);
                           const reader = new FileReader();
                           reader.onload = (event) => {
                             const base64Data = event.target?.result as string;
-                            updateDesignField('customAudioBase64', base64Data);
-                            updateDesignField('customAudioName', file.name);
-                            updateDesignField('musicTrack', 'custom');
+                            if (onUpdateDesign) {
+                              onUpdateDesign({
+                                ...design,
+                                customAudioUrl: audioUrl,
+                                customAudioBase64: base64Data,
+                                customAudioName: file.name,
+                                musicTrack: 'custom'
+                              });
+                            }
                             setActiveTrack('custom');
                             if (!isPlaying) setIsPlaying(true);
                           };
