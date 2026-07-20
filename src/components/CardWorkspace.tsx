@@ -438,116 +438,124 @@ export default function CardWorkspace({
 
             {/* MESSAGE PROPERTIES */}
             {activeElement.type === 'text' && (
-              <div className="space-y-4 text-xs font-sans">
+              <div className="space-y-3.5 text-xs font-sans text-stone-800">
                 {/* Text string */}
                 <div>
-                  <label className="block font-bold text-stone-600 mb-1 font-mono text-[10px] uppercase">Message Text</label>
+                  <label className="block text-stone-500 mb-1 font-mono text-[9px] uppercase tracking-wide">Message Text</label>
                   <textarea
-                    rows={3}
+                    rows={2}
                     value={activeElement.text || ''}
                     onChange={(e) => handleUpdateActiveElement({ text: e.target.value })}
-                    className="w-full rounded-xl border border-stone-200 bg-white p-2.5 text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-300 resize-none shadow-inner"
+                    className="w-full rounded-xl border border-stone-200 bg-white p-2 text-xs text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-300 resize-none shadow-inner"
+                    placeholder="Type wishes here..."
                   />
                 </div>
 
-                {/* Typography options */}
-                <div>
-                  <label className="block font-bold text-stone-600 mb-1 font-mono text-[10px] uppercase font-bold">Typography Face</label>
-                  <select
-                    value={activeElement.fontFamily || 'font-sans'}
-                    onChange={(e) => handleUpdateActiveElement({ fontFamily: e.target.value })}
-                    className="w-full rounded-xl border border-stone-200 bg-white text-stone-900 p-2 focus:outline-none focus:ring-1 focus:ring-amber-300 transition"
-                  >
-                    {FONTS_LIST.map((font) => (
-                      <option key={font.id} value={font.styleName} className="bg-white text-stone-900 font-mono">
-                        {font.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Dimensions slider */}
-                <div>
-                  <div className="flex justify-between font-bold text-stone-600 mb-1 font-mono text-[10px] uppercase">
-                    <span>Font Sizing</span>
-                    <span className="font-mono">{activeElement.fontSize || 16}px</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="10"
-                    max="64"
-                    value={activeElement.fontSize || 16}
-                    onChange={(e) => handleUpdateActiveElement({ fontSize: parseInt(e.target.value) })}
-                    className="w-full h-1 bg-stone-200 rounded accent-stone-900 cursor-pointer"
-                  />
-                </div>
-
-                {/* Layout styling and bold formatting buttons */}
-                <div className="grid grid-cols-2 gap-3 p-2.5 rounded-xl border border-stone-200 bg-white">
+                {/* Font Face & Sizing in 2-column row */}
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <span className="block text-[8px] uppercase tracking-wider font-bold text-stone-550 mb-1 font-mono">Align</span>
-                    <div className="flex gap-1">
-                      {['left', 'center', 'right'].map((al) => (
-                        <button
-                          key={al}
-                          onClick={() => handleUpdateActiveElement({ align: al as any })}
-                          className={`rounded px-2 py-1 text-[9px] font-bold uppercase transition cursor-pointer ${
-                            activeElement.align === al
-                              ? 'bg-stone-900 text-white shadow-sm'
-                              : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200'
-                          }`}
-                        >
-                          {al[0]}
-                        </button>
+                    <label className="block text-stone-500 mb-1 font-mono text-[9px] uppercase tracking-wide">Font Style</label>
+                    <select
+                      value={activeElement.fontFamily || 'font-sans'}
+                      onChange={(e) => handleUpdateActiveElement({ fontFamily: e.target.value })}
+                      className="w-full rounded-xl border border-stone-200 bg-white text-stone-900 p-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-amber-300 transition"
+                    >
+                      {FONTS_LIST.map((font) => (
+                        <option key={font.id} value={font.styleName}>
+                          {font.label}
+                        </option>
                       ))}
-                    </div>
+                    </select>
                   </div>
 
                   <div>
-                    <span className="block text-[8px] uppercase tracking-wider font-bold text-stone-550 mb-1 font-mono">Weight</span>
-                    <div className="flex gap-1">
-                      <button
-                        onClick={() => handleUpdateActiveElement({ bold: !activeElement.bold })}
-                        className={`rounded px-2.5 py-1 text-[9px] font-bold transition cursor-pointer ${
-                          activeElement.bold
-                            ? 'bg-stone-900 text-white shadow-sm'
-                            : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border border-[#dbdbd1]'
-                        }`}
-                      >
-                        B
-                      </button>
-                      <button
-                        onClick={() => handleUpdateActiveElement({ italic: !activeElement.italic })}
-                        className={`rounded px-2.5 py-1 text-[9px] font-bold italic transition cursor-pointer ${
-                          activeElement.italic
-                            ? 'bg-stone-900 text-white shadow-sm'
-                            : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200'
-                        }`}
-                      >
-                        I
-                      </button>
+                    <div className="flex justify-between text-stone-500 mb-1 font-mono text-[9px] uppercase tracking-wide">
+                      <span>Size</span>
+                      <span className="font-mono font-bold text-stone-900">{activeElement.fontSize || 16}px</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="10"
+                      max="64"
+                      value={activeElement.fontSize || 16}
+                      onChange={(e) => handleUpdateActiveElement({ fontSize: parseInt(e.target.value) })}
+                      className="w-full h-1 bg-stone-200 rounded accent-stone-900 cursor-pointer mt-2"
+                    />
+                  </div>
+                </div>
+
+                {/* Alignment, Formatting, & Color row */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-stone-100">
+                  {/* Align & Format */}
+                  <div>
+                    <label className="block text-stone-500 mb-1 font-mono text-[9px] uppercase tracking-wide">Format & Align</label>
+                    <div className="flex items-center gap-1.5">
+                      {/* Align buttons */}
+                      <div className="flex bg-stone-100 p-0.5 rounded-lg border border-stone-200">
+                        {['left', 'center', 'right'].map((al) => (
+                          <button
+                            key={al}
+                            onClick={() => handleUpdateActiveElement({ align: al as any })}
+                            className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase transition cursor-pointer ${
+                              activeElement.align === al
+                                ? 'bg-stone-950 text-white'
+                                : 'text-stone-500 hover:text-stone-900'
+                            }`}
+                            title={`Align ${al}`}
+                          >
+                            {al[0].toUpperCase()}
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* Weight buttons */}
+                      <div className="flex bg-stone-100 p-0.5 rounded-lg border border-stone-200">
+                        <button
+                          onClick={() => handleUpdateActiveElement({ bold: !activeElement.bold })}
+                          className={`rounded px-2 py-0.5 text-[9px] font-bold transition cursor-pointer ${
+                            activeElement.bold
+                              ? 'bg-stone-950 text-white shadow-sm'
+                              : 'text-stone-500 hover:text-stone-900'
+                          }`}
+                          title="Toggle Bold"
+                        >
+                          B
+                        </button>
+                        <button
+                          onClick={() => handleUpdateActiveElement({ italic: !activeElement.italic })}
+                          className={`rounded px-2 py-0.5 text-[9px] font-bold italic transition cursor-pointer ${
+                            activeElement.italic
+                              ? 'bg-stone-950 text-white shadow-sm'
+                              : 'text-stone-500 hover:text-stone-900'
+                          }`}
+                          title="Toggle Italic"
+                        >
+                          I
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Color Picker */}
+                  <div>
+                    <label className="block text-stone-500 mb-1 font-mono text-[9px] uppercase tracking-wide">Text Color</label>
+                    <div className="flex gap-1.5 items-center">
+                      <input
+                        type="color"
+                        value={activeElement.color || '#334155'}
+                        onChange={(e) => handleUpdateActiveElement({ color: e.target.value })}
+                        className="h-6 w-6 cursor-pointer rounded-md border border-stone-200 bg-white p-0 overflow-hidden"
+                      />
+                      <input
+                        type="text"
+                        value={activeElement.color || '#334155'}
+                        onChange={(e) => handleUpdateActiveElement({ color: e.target.value })}
+                        className="flex-1 rounded-lg border border-stone-200 bg-white px-2 py-1 font-mono text-[10px] uppercase text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-300"
+                      />
                     </div>
                   </div>
                 </div>
 
-                {/* Custom layout Hex selector */}
-                <div>
-                  <label className="block font-bold text-stone-600 mb-1 font-mono text-[10px] uppercase">Color overlay</label>
-                  <div className="flex gap-2 items-center">
-                    <input
-                      type="color"
-                      value={activeElement.color || '#334155'}
-                      onChange={(e) => handleUpdateActiveElement({ color: e.target.value })}
-                      className="h-8 w-8 cursor-pointer rounded border border-stone-200 bg-white p-0 overflow-hidden"
-                    />
-                    <input
-                      type="text"
-                      value={activeElement.color || '#334155'}
-                      onChange={(e) => handleUpdateActiveElement({ color: e.target.value })}
-                      className="w-full rounded-xl border border-stone-200 bg-white p-1.5 font-mono text-xs uppercase text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-300"
-                    />
-                  </div>
-                </div>
               </div>
             )}
 

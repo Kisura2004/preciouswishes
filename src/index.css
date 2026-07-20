@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Great+Vibes&family=Inter:wght@300..800&family=Josefin+Sans:ital,wght@0,100..700;1,100..700&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Orbitron:wght@400..900&family=Pacifico&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Space+Grotesk:wght@300..700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Great+Vibes&family=Inter:wght@300..800&family=Josefin+Sans:ital,wght@0,100..700;1,100..700&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Orbitron:wght@400..900&family=Pacifico&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Space+Grotesk:wght@300..700&family=Cinzel:wght@400..900&family=Dancing+Script:wght@400..700&family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Comfortaa:wght@300..700&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -10,6 +10,11 @@
   --font-caveat: "Caveat", cursive;
   --font-orbitron: "Orbitron", sans-serif;
   --font-space: "Space Grotesk", sans-serif;
+  --font-cinzel: "Cinzel", serif;
+  --font-dancing: "Dancing Script", cursive;
+  --font-courier: "Courier Prime", monospace;
+  --font-comfortaa: "Comfortaa", sans-serif;
+  --font-montserrat: "Montserrat", sans-serif;
 }
 
 /* Warm minimal paper canvas background with subtle grid */

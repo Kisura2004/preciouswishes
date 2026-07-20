@@ -15,12 +15,17 @@ export const OCCASIONS_LIST = [
 ] as const;
 
 export const FONTS_LIST = [
-  { id: 'font-sans', label: 'Modern Sans', styleName: 'font-sans' },
+  { id: 'font-sans', label: 'Modern Sans (Inter)', styleName: 'font-sans' },
   { id: 'font-playfair', label: 'Elegant Serif (Playfair)', styleName: 'font-playfair' },
+  { id: 'font-cinzel', label: 'Classical Roman (Cinzel)', styleName: 'font-cinzel' },
   { id: 'font-vibes', label: 'Graceful Script (Great Vibes)', styleName: 'font-vibes' },
+  { id: 'font-dancing', label: 'Dancing Script', styleName: 'font-dancing' },
   { id: 'font-pacifico', label: 'Playful Retro (Pacifico)', styleName: 'font-pacifico' },
   { id: 'font-josefin', label: 'Clean Geometric (Josefin)', styleName: 'font-josefin' },
+  { id: 'font-montserrat', label: 'Bold Montserrat', styleName: 'font-montserrat' },
+  { id: 'font-comfortaa', label: 'Cute Round (Comfortaa)', styleName: 'font-comfortaa' },
   { id: 'font-caveat', label: 'Personal Handwriting (Caveat)', styleName: 'font-caveat' },
+  { id: 'font-courier', label: 'Typewriter (Courier)', styleName: 'font-courier' },
   { id: 'font-orbitron', label: 'Sci-Fi Tech (Orbitron)', styleName: 'font-orbitron' },
   { id: 'font-space', label: 'Modern Grotesque (Space)', styleName: 'font-space' },
 ];
