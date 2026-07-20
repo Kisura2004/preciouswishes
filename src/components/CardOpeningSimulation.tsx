@@ -66,6 +66,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
 
   const animationFrameRef = useRef<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const customAudioRef = useRef<HTMLAudioElement | null>(null);
 
   // Auto-respond to container resizing for responsive visual representation
   useEffect(() => {
@@ -97,9 +98,12 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
     }
   }, [design.musicInstrument]);
 
-  // Sync volume state of procedural engine
+  // Sync volume state of procedural engine & custom audio
   useEffect(() => {
     globalSynth.setVolume(isMuted ? 0 : volume);
+    if (customAudioRef.current) {
+      customAudioRef.current.volume = isMuted ? 0 : volume;
+    }
   }, [volume, isMuted]);
 
   // Connect synthesizer callback to trigger dynamic drifting notes on beats
@@ -127,25 +131,56 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
 
     return () => {
       globalSynth.stop();
+      if (customAudioRef.current) {
+        customAudioRef.current.pause();
+        customAudioRef.current = null;
+      }
     };
   }, []);
 
-  // Update track/instrument when they change
+  // Update track/instrument/custom audio when they change
   useEffect(() => {
     if (isPlaying) {
       if (activeTrack === 'none') {
         globalSynth.stop();
+        if (customAudioRef.current) {
+          customAudioRef.current.pause();
+        }
         setIsPlaying(false);
+      } else if (activeTrack === 'custom') {
+        globalSynth.stop();
+        if (design.customAudioBase64) {
+          if (!customAudioRef.current) {
+            customAudioRef.current = new Audio(design.customAudioBase64);
+            customAudioRef.current.loop = true;
+          } else if (customAudioRef.current.src !== design.customAudioBase64) {
+            customAudioRef.current.pause();
+            customAudioRef.current.src = design.customAudioBase64;
+          }
+          customAudioRef.current.volume = isMuted ? 0 : volume;
+          customAudioRef.current.play().catch(e => console.warn("Audio play failed", e));
+        }
       } else {
+        if (customAudioRef.current) {
+          customAudioRef.current.pause();
+        }
         globalSynth.playMelody(activeTrack, instrument);
       }
+    } else {
+      globalSynth.stop();
+      if (customAudioRef.current) {
+        customAudioRef.current.pause();
+      }
     }
-  }, [activeTrack, instrument, isPlaying]);
+  }, [activeTrack, instrument, isPlaying, design.customAudioBase64]);
 
   // Handle Playback State Transitions
   const togglePlayMusic = () => {
     if (isPlaying) {
       globalSynth.stop();
+      if (customAudioRef.current) {
+        customAudioRef.current.pause();
+      }
       setIsPlaying(false);
     } else {
       if (activeTrack === 'none') {
@@ -154,7 +189,20 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
         setActiveTrack(fallback);
         updateDesignField('musicTrack', fallback);
         globalSynth.playMelody(fallback, instrument);
+      } else if (activeTrack === 'custom') {
+        globalSynth.stop();
+        if (design.customAudioBase64) {
+          if (!customAudioRef.current) {
+            customAudioRef.current = new Audio(design.customAudioBase64);
+            customAudioRef.current.loop = true;
+          }
+          customAudioRef.current.volume = isMuted ? 0 : volume;
+          customAudioRef.current.play().catch(e => console.warn("Audio play failed", e));
+        }
       } else {
+        if (customAudioRef.current) {
+          customAudioRef.current.pause();
+        }
         globalSynth.playMelody(activeTrack, instrument);
       }
       setIsPlaying(true);
@@ -333,14 +381,32 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
     
     if (nextState) {
       spawnConfetti();
-      // Resume or trigger synthesiser for high interactivity
+      // Resume or trigger sound systems for high interactivity
       if (activeTrack !== 'none') {
-        globalSynth.playMelody(activeTrack, instrument);
+        if (activeTrack === 'custom') {
+          globalSynth.stop();
+          if (design.customAudioBase64) {
+            if (!customAudioRef.current) {
+              customAudioRef.current = new Audio(design.customAudioBase64);
+              customAudioRef.current.loop = true;
+            }
+            customAudioRef.current.volume = isMuted ? 0 : volume;
+            customAudioRef.current.play().catch(e => console.warn("Audio play failed", e));
+          }
+        } else {
+          if (customAudioRef.current) {
+            customAudioRef.current.pause();
+          }
+          globalSynth.playMelody(activeTrack, instrument);
+        }
         setIsPlaying(true);
       }
     } else {
       setParticles([]);
       globalSynth.stop();
+      if (customAudioRef.current) {
+        customAudioRef.current.pause();
+      }
       setIsPlaying(false);
     }
   };
@@ -716,10 +782,10 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
               </button>
               <div className="text-left font-sans">
                 <p className="text-[9px] font-bold text-stone-800 uppercase leading-none mt-0.5">
-                  {isPlaying ? 'Playing Synth Chime' : 'Precomposed Audio theme'}
+                  {isPlaying ? 'Playing Audio' : 'Card Audio Track'}
                 </p>
                 <p className="text-[8px] text-stone-500 font-mono leading-none mt-1">
-                  🎵 {MELODIES[activeTrack]?.title || activeTrack || 'Silent'} ({instrument})
+                  🎵 {activeTrack === 'custom' ? (design.customAudioName || 'Custom Uploaded Audio') : `${MELODIES[activeTrack]?.title || activeTrack || 'Silent'} (${instrument})`}
                 </p>
               </div>
               <div className="h-3 w-[1px] bg-stone-200 mx-1" />
@@ -854,6 +920,95 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                     </button>
                   ))}
                 </div>
+              </div>
+
+              {/* Custom Audio Upload Block */}
+              <div className="space-y-2 border-t border-stone-100 pt-3.5">
+                <label className="text-[9px] uppercase tracking-wider font-bold text-stone-500 font-mono block">
+                  OR: Upload Your Own Audio Track 🎵
+                </label>
+                
+                {design.customAudioBase64 ? (
+                  <div className="flex items-center justify-between bg-amber-50/40 border border-amber-200 rounded-xl p-2.5 text-xs">
+                    <div className="flex items-center gap-2 truncate">
+                      <Music size={13} className="text-amber-600 shrink-0" />
+                      <div className="truncate">
+                        <p className="font-bold text-stone-900 truncate text-[10px] leading-tight">
+                          {design.customAudioName || 'My Uploaded Audio'}
+                        </p>
+                        <p className="text-[8px] text-stone-400 font-mono">Custom track imported</p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex gap-1.5 shrink-0">
+                      <button
+                        onClick={() => {
+                          setActiveTrack('custom');
+                          updateDesignField('musicTrack', 'custom');
+                          if (!isPlaying) setIsPlaying(true);
+                        }}
+                        className={`rounded-lg px-2.5 py-1 text-[9px] font-bold cursor-pointer transition ${
+                          activeTrack === 'custom'
+                            ? 'bg-stone-950 text-white shadow-xs'
+                            : 'bg-white border border-stone-200 text-stone-700 hover:bg-stone-50'
+                        }`}
+                      >
+                        Select
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (customAudioRef.current) {
+                            customAudioRef.current.pause();
+                            customAudioRef.current = null;
+                          }
+                          updateDesignField('customAudioBase64', undefined);
+                          updateDesignField('customAudioName', undefined);
+                          if (activeTrack === 'custom') {
+                            setActiveTrack('none');
+                            updateDesignField('musicTrack', 'none');
+                            setIsPlaying(false);
+                          }
+                        }}
+                        className="rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 px-2 py-1 text-[9px] font-bold cursor-pointer transition"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <label className="flex flex-col items-center justify-center gap-1.5 border border-dashed border-stone-200 rounded-xl p-3.5 bg-white hover:border-amber-400 hover:bg-amber-50/5 transition cursor-pointer text-center text-xs">
+                    <input
+                      type="file"
+                      accept="audio/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          if (file.size > 1.5 * 1024 * 1024) {
+                            alert("Please select an audio file under 1.5MB to keep your shareable URL perfectly stable.");
+                            return;
+                          }
+                          const reader = new FileReader();
+                          reader.onload = (event) => {
+                            const base64Data = event.target?.result as string;
+                            updateDesignField('customAudioBase64', base64Data);
+                            updateDesignField('customAudioName', file.name);
+                            updateDesignField('musicTrack', 'custom');
+                            setActiveTrack('custom');
+                            if (!isPlaying) setIsPlaying(true);
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                      className="hidden"
+                    />
+                    <Upload size={14} className="text-stone-400" />
+                    <span className="text-[10px] font-bold text-stone-700">Choose MP3 / WAV / M4A file</span>
+                    <span className="text-[8px] text-stone-400">Drag & drop or browse (Max 1.5MB)</span>
+                  </label>
+                )}
+                <p className="text-[8.5px] text-stone-400 italic leading-normal">
+                  Custom audio tracks are serialized into the shared URL base64 payload. Recipients will automatically play this when opening the card!
+                </p>
               </div>
 
             </div>

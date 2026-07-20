@@ -53,6 +53,14 @@ export default function CardWorkspace({
     elX: 50,
     elY: 50
   });
+  const pinchStartRef = useRef<{
+    distance: number;
+    angle: number;
+    initialFontSize: number;
+    initialWidth: number;
+    initialHeight: number;
+    initialRotation: number;
+  } | null>(null);
 
   // Native touch prevention for browser bouncing/kinetic viewport scroll
   useEffect(() => {
@@ -60,7 +68,7 @@ export default function CardWorkspace({
     if (!cardEl) return;
 
     const handlePreventScroll = (e: TouchEvent) => {
-      if (draggingId) {
+      if (draggingId || (e.touches.length === 2 && selectedElementId)) {
         if (e.cancelable) {
           e.preventDefault();
         }
@@ -75,7 +83,7 @@ export default function CardWorkspace({
       cardEl.removeEventListener('touchmove', handlePreventScroll);
       cardEl.removeEventListener('touchstart', handlePreventScroll);
     };
-  }, [draggingId]);
+  }, [draggingId, selectedElementId]);
 
   // Handle drag mechanics
   const handleElementMouseDown = (e: React.MouseEvent, el: CardElement) => {
@@ -95,14 +103,32 @@ export default function CardWorkspace({
     e.stopPropagation();
     onSelectElement(el.id);
     
-    const touch = e.touches[0];
-    setDraggingId(el.id);
-    dragStartRef.current = {
-      clientX: touch.clientX,
-      clientY: touch.clientY,
-      elX: el.x,
-      elY: el.y
-    };
+    if (e.touches.length === 1) {
+      const touch = e.touches[0];
+      setDraggingId(el.id);
+      dragStartRef.current = {
+        clientX: touch.clientX,
+        clientY: touch.clientY,
+        elX: el.x,
+        elY: el.y
+      };
+      pinchStartRef.current = null;
+    } else if (e.touches.length === 2) {
+      setDraggingId(null);
+      const touch1 = e.touches[0];
+      const touch2 = e.touches[1];
+      const initialDist = Math.hypot(touch2.clientX - touch1.clientX, touch2.clientY - touch1.clientY);
+      const initialAngle = Math.atan2(touch2.clientY - touch1.clientY, touch2.clientX - touch1.clientX) * (180 / Math.PI);
+      
+      pinchStartRef.current = {
+        distance: initialDist,
+        angle: initialAngle,
+        initialFontSize: el.fontSize || (el.type === 'sticker' ? 40 : 16),
+        initialWidth: el.width || 120,
+        initialHeight: el.height || 100,
+        initialRotation: el.rotation || 0,
+      };
+    }
   };
 
   // Move element
@@ -128,31 +154,70 @@ export default function CardWorkspace({
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (!draggingId || !cardRef.current) return;
-    
-    if (e.cancelable) {
-      e.preventDefault();
+    if (!selectedElementId || !cardRef.current) return;
+    const el = design.elements.find(item => item.id === selectedElementId);
+    if (!el) return;
+
+    if (e.touches.length === 1 && draggingId) {
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+      
+      const touch = e.touches[0];
+      const cardRect = cardRef.current.getBoundingClientRect();
+      const deltaXPixels = touch.clientX - dragStartRef.current.clientX;
+      const deltaYPixels = touch.clientY - dragStartRef.current.clientY;
+
+      const deltaXPercent = (deltaXPixels / cardRect.width) * 100;
+      const deltaYPercent = (deltaYPixels / cardRect.height) * 100;
+
+      let targetX = dragStartRef.current.elX + deltaXPercent;
+      let targetY = dragStartRef.current.elY + deltaYPercent;
+
+      targetX = Math.max(5, Math.min(95, targetX));
+      targetY = Math.max(5, Math.min(95, targetY));
+
+      updateElementPosition(draggingId, targetX, targetY);
+    } else if (e.touches.length === 2 && pinchStartRef.current) {
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+
+      const touch1 = e.touches[0];
+      const touch2 = e.touches[1];
+      const currentDist = Math.hypot(touch2.clientX - touch1.clientX, touch2.clientY - touch1.clientY);
+      const currentAngle = Math.atan2(touch2.clientY - touch1.clientY, touch2.clientX - touch1.clientX) * (180 / Math.PI);
+
+      const scaleRatio = currentDist / pinchStartRef.current.distance;
+      const angleDelta = currentAngle - pinchStartRef.current.angle;
+
+      // Update rotation
+      let targetRotation = Math.round((pinchStartRef.current.initialRotation + angleDelta) % 360);
+      if (targetRotation < 0) targetRotation += 360;
+
+      // Update dimensions
+      if (el.type === 'image') {
+        const targetWidth = Math.max(40, Math.min(500, Math.round(pinchStartRef.current.initialWidth * scaleRatio)));
+        const targetHeight = Math.max(30, Math.min(400, Math.round(pinchStartRef.current.initialHeight * scaleRatio)));
+        
+        handleUpdateActiveElement({
+          width: targetWidth,
+          height: targetHeight,
+          rotation: targetRotation
+        });
+      } else {
+        const targetFontSize = Math.max(8, Math.min(100, Math.round(pinchStartRef.current.initialFontSize * scaleRatio)));
+        handleUpdateActiveElement({
+          fontSize: targetFontSize,
+          rotation: targetRotation
+        });
+      }
     }
-    
-    const touch = e.touches[0];
-    const cardRect = cardRef.current.getBoundingClientRect();
-    const deltaXPixels = touch.clientX - dragStartRef.current.clientX;
-    const deltaYPixels = touch.clientY - dragStartRef.current.clientY;
-
-    const deltaXPercent = (deltaXPixels / cardRect.width) * 100;
-    const deltaYPercent = (deltaYPixels / cardRect.height) * 100;
-
-    let targetX = dragStartRef.current.elX + deltaXPercent;
-    let targetY = dragStartRef.current.elY + deltaYPercent;
-
-    targetX = Math.max(5, Math.min(95, targetX));
-    targetY = Math.max(5, Math.min(95, targetY));
-
-    updateElementPosition(draggingId, targetX, targetY);
   };
 
   const handleDragEnd = () => {
     setDraggingId(null);
+    pinchStartRef.current = null;
   };
 
   const updateElementPosition = (id: string, x: number, y: number) => {
@@ -352,22 +417,22 @@ export default function CardWorkspace({
         
         {activeElement ? (
           /* Parameter configurator */
-          <div className="rounded-2xl border border-[#ebdcb9] bg-[#fffcf8] p-5 shadow-sm space-y-4 animate-fadeIn text-stone-800">
-            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
-              <div className="flex gap-2 items-center">
-                <span className="rounded-lg bg-white p-1.5 text-stone-750 border border-stone-200 font-mono">
+          <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs space-y-5 animate-fadeIn text-stone-850">
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <div className="flex gap-2.5 items-center">
+                <span className="rounded-xl bg-stone-50 p-1.5 text-stone-700 border border-stone-200 font-mono">
                   {activeElement.type === 'text' ? <Type size={12} /> : <Smile size={12} />}
                 </span>
-                <span className="text-[11px] font-bold font-mono uppercase tracking-wider text-stone-900">
-                  {activeElement.type} Settings
+                <span className="text-[10px] font-bold font-mono uppercase tracking-wider text-stone-900">
+                  {activeElement.type} Properties
                 </span>
               </div>
               <button
                 onClick={() => handleDeleteElement(activeElement.id)}
-                className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 hover:text-red-700 transition cursor-pointer"
+                className="rounded-xl p-2 text-stone-400 hover:bg-rose-50 hover:text-rose-600 transition duration-150 cursor-pointer"
                 title="Delete layer"
               >
-                <Trash2 size={15} />
+                <Trash2 size={14} />
               </button>
             </div>
 
@@ -594,10 +659,10 @@ export default function CardWorkspace({
           </div>
         ) : (
           /* Neutral state */
-          <div className="rounded-2xl border border-stone-200 bg-[#fffcf8]/40 p-6 text-center text-xs text-stone-500 shadow-xs leading-relaxed space-y-1.5 animate-fadeIn">
-            <p className="font-bold text-stone-700 text-[11px] font-mono uppercase tracking-wider">Customize Layer</p>
-            <p className="font-sans text-stone-500 max-w-[240px] mx-auto">
-              Select any item on your canvas to modify its fonts, scaling, angles, or order here.
+          <div className="rounded-3xl border border-stone-200/60 bg-stone-50/40 p-8 text-center text-xs text-stone-400 leading-relaxed space-y-2 animate-fadeIn font-sans">
+            <p className="font-bold text-stone-800 text-[10px] font-mono uppercase tracking-wider">Properties Inspector</p>
+            <p className="max-w-[240px] mx-auto text-stone-400 font-light">
+              Select any text message, photo, or decorative stamp on your card to adjust its dimensions, angle, color, or layer order.
             </p>
           </div>
         )}

@@ -53,9 +53,11 @@ export interface CardDesign {
   coverImage?: string; // Base64 or uploaded URL
 
   // soundtrack configuration
-  musicTrack?: string; // 'none' | 'birthday' | 'christmas' | 'wedding' | 'anniversary' | 'congratulations' | 'getwell' | 'goodluck' | 'thankyou' | 'graduation'
+  musicTrack?: string; // 'none' | 'birthday' | 'christmas' | 'wedding' | 'anniversary' | 'congratulations' | 'getwell' | 'goodluck' | 'thankyou' | 'graduation' | 'custom'
   musicInstrument?: 'celeste' | 'chime' | 'ambient' | 'arcade';
   customAudioUrl?: string; // Object URL for user-uploaded audio
+  customAudioBase64?: string; // Base64 encoded custom audio file for recipient sharing
+  customAudioName?: string; // Display name of custom uploaded audio track
 }
 
 export interface ScheduledCard {
