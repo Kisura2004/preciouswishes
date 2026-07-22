@@ -74,8 +74,8 @@ export default function App() {
         {/* Minimalist Top Bar for Recipient */}
         <header className="absolute top-0 left-0 right-0 bg-white/80 backdrop-blur-md border-b border-stone-100 py-3.5 px-4 flex items-center justify-center z-40 transition-all select-none">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-7.5 w-7.5 items-center justify-center rounded-lg bg-stone-900 text-amber-200">
-              <Heart size={13} fill="currentColor" />
+            <div className="flex h-7.5 w-7.5 items-center justify-center rounded-lg bg-stone-900 text-yellow-400">
+              <Heart size={13} className="text-yellow-400 fill-yellow-400" />
             </div>
             <span className="text-sm font-semibold tracking-tight text-stone-950 font-serif">
               PreciousWishes

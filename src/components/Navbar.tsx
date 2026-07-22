@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Sparkles, Menu, X, Mail } from 'lucide-react';
+import { Sparkles, Menu, X, Mail, Heart } from 'lucide-react';
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
@@ -30,7 +30,7 @@ export default function Navbar() {
         {/* LOGO */}
         <Link to="/" className="flex items-center gap-2 group">
           <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-stone-950 text-white shadow-md transition-transform group-hover:scale-105 duration-200">
-            <Mail size={18} className="text-stone-150" />
+            <Heart size={18} className="text-yellow-400 fill-yellow-400" />
           </div>
           <div>
             <span className="text-base font-extralight tracking-tight text-stone-900 block leading-tight font-serif py-1">
