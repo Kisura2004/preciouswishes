@@ -12,6 +12,83 @@ const PORT = 3000;
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
+// Local JSON File sharing persistence registry
+import fs from "fs";
+const SHARES_FILE = path.join(process.cwd(), "src", "data", "shares.json");
+
+// Ensure shares.json exists
+if (!fs.existsSync(SHARES_FILE)) {
+  try {
+    fs.mkdirSync(path.dirname(SHARES_FILE), { recursive: true });
+    fs.writeFileSync(SHARES_FILE, JSON.stringify({}), "utf8");
+  } catch (err) {
+    console.error("Failed to initialize shares file:", err);
+  }
+}
+
+// Helpers to read/write shares
+function readShares(): Record<string, any> {
+  try {
+    if (fs.existsSync(SHARES_FILE)) {
+      const data = fs.readFileSync(SHARES_FILE, "utf8");
+      return JSON.parse(data || "{}");
+    }
+  } catch (err) {
+    console.error("Error reading shares:", err);
+  }
+  return {};
+}
+
+function writeShares(shares: Record<string, any>) {
+  try {
+    fs.writeFileSync(SHARES_FILE, JSON.stringify(shares, null, 2), "utf8");
+  } catch (err) {
+    console.error("Error writing shares:", err);
+  }
+}
+
+// API: Save shared card layout and get short sharing ID
+app.post("/api/share", (req, res) => {
+  const { design } = req.body;
+  if (!design) {
+    return res.status(400).json({ error: "Card design data is required." });
+  }
+
+  const shares = readShares();
+  
+  // Generate unique 6-character code
+  let shortId = "";
+  const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  for (let i = 0; i < 6; i++) {
+    shortId += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  // Guarantee uniqueness
+  while (shares[shortId]) {
+    shortId = "";
+    for (let i = 0; i < 6; i++) {
+      shortId += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+  }
+
+  shares[shortId] = design;
+  writeShares(shares);
+
+  return res.json({ id: shortId });
+});
+
+// API: Retrieve shared card layout by short ID
+app.get("/api/share/:id", (req, res) => {
+  const { id } = req.params;
+  const shares = readShares();
+  const design = shares[id];
+
+  if (!design) {
+    return res.status(404).json({ error: "Shared card layout not found." });
+  }
+
+  return res.json({ design });
+});
+
 // Initialize Gemini API Client
 let ai: GoogleGenAI | null = null;
 const apiKey = process.env.GEMINI_API_KEY;

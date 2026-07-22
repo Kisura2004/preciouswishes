@@ -39,21 +39,46 @@ export default function App() {
     elements: []
   });
 
-  // Check on load if 'card' query parameter or hash exists (e.g. for e-card recipient view)
+  // Check on load if 'card' or 'c' query parameter or hash exists (e.g. for e-card recipient view)
   useEffect(() => {
     const searchParams = new URLSearchParams(window.location.search);
+    let shareId = searchParams.get('c');
     let cardParam = searchParams.get('card');
     let viewParam = searchParams.get('view');
 
     // Fallback to parsing hash fragment (prevents URI_TOO_LONG for large payloads)
-    if (!cardParam && window.location.hash) {
+    if (!shareId && !cardParam && window.location.hash) {
       const hashContent = window.location.hash.substring(1);
       const hashParams = new URLSearchParams(hashContent);
+      shareId = hashParams.get('c');
       cardParam = hashParams.get('card');
       viewParam = hashParams.get('view');
     }
 
-    if (cardParam) {
+    if (shareId) {
+      // Fetch the full design from server
+      fetch(`/api/share/${shareId}`)
+        .then((res) => {
+          if (!res.ok) throw new Error("Shared card not found");
+          return res.json();
+        })
+        .then((data) => {
+          if (data && data.design) {
+            setDesign(data.design);
+            setIsReceiverMode(true);
+            if (viewParam === 'flat' || viewParam === '3D') {
+              setCanvasOption(viewParam as 'flat' | '3D');
+            }
+          }
+        })
+        .catch((err) => {
+          console.error("Failed to load shared card:", err);
+          setCustomAlert({
+            title: "Greeting Card Not Found",
+            message: "We were unable to retrieve your customized card. The link might be expired or incomplete."
+          });
+        });
+    } else if (cardParam) {
       const decoded = deserializeCard(cardParam);
       if (decoded) {
         setDesign(decoded);

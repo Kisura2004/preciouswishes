@@ -100,21 +100,49 @@ export default function Create() {
     }
   }, []);
 
-  // Generate URL parameter base64 string, copy to clipboard, and open popup
-  const generateShareableLink = (forcedView?: 'flat' | '3D') => {
+  // Generate compact short sharing ID or fallback URL, copy to clipboard, and open popup
+  const generateShareableLink = async (forcedView?: 'flat' | '3D') => {
+    const viewMode = forcedView || canvasOption;
+    
+    // 1. Attempt to provision a compact short URL via the backend sharing registry
     try {
-      const viewMode = forcedView || canvasOption;
+      const response = await fetch('/api/share', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ design }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data && data.id) {
+          const shortUrl = `${window.location.origin}/?c=${data.id}&view=${viewMode}`;
+          
+          try {
+            await navigator.clipboard.writeText(shortUrl);
+            setShareConfig({ url: shortUrl, copied: true });
+          } catch {
+            setShareConfig({ url: shortUrl, copied: false });
+          }
+          return;
+        }
+      }
+    } catch (apiErr) {
+      console.warn('Backend shortener registry offline, resorting to local Base64 compilation:', apiErr);
+    }
+
+    // 2. Safe standalone fallback using client-side Hash parameters
+    try {
       const serialized = serializeCard(design);
-      // Generate shared card link using hash to bypass URI_TOO_LONG server restrictions
       const shareUrl = `${window.location.origin}/create#card=${serialized}&view=${viewMode}`;
       
-      navigator.clipboard.writeText(shareUrl)
-        .then(() => {
-          setShareConfig({ url: shareUrl, copied: true });
-        })
-        .catch(() => {
-          setShareConfig({ url: shareUrl, copied: false });
-        });
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        setShareConfig({ url: shareUrl, copied: true });
+      } catch {
+        setShareConfig({ url: shareUrl, copied: false });
+      }
     } catch (unDataErr) {
       console.error('Packaging failed:', unDataErr);
       setCustomAlert({
