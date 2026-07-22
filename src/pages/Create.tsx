@@ -1102,7 +1102,7 @@ export default function Create() {
           <div className="flex-1 flex flex-col items-center justify-center gap-6 text-center py-6 relative z-10 font-sans">
             {design.coverImage ? (
               <div className="h-44 w-36 rounded-2xl border-4 border-white/85 shadow-lg overflow-hidden bg-rose-50/20 rotate-[-2deg]">
-                <img src={design.coverImage} alt="Cover layout graphic" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+              <img src={design.coverImage} alt="Cover layout graphic" className="h-full w-full object-cover" crossOrigin="anonymous" referrerPolicy="no-referrer" />
               </div>
             ) : (
               <div className="h-24 w-24 rounded-3xl bg-white/20 backdrop-blur-md flex items-center justify-center shadow-inner">
@@ -1211,7 +1211,7 @@ export default function Create() {
                       boxShadow: '0 4px 10px rgba(0,0,0,0.1)'
                     }}
                   >
-                    <img src={el.src} className="w-full h-full object-cover" alt="Custom Card Element" referrerPolicy="no-referrer" />
+                    <img src={el.src} className="w-full h-full object-cover" alt="Custom Card Element" crossOrigin="anonymous" referrerPolicy="no-referrer" />
                   </div>
                 );
               }

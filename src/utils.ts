@@ -1,4 +1,47 @@
 import { CardDesign } from './types';
+import LZString from 'lz-string';
+
+const KEY_MAP_DESIGN: Record<string, string> = {
+  occasion: 'oc',
+  aspectRatio: 'ar',
+  backgroundColor: 'bc',
+  backgroundGradient: 'bg',
+  backgroundPattern: 'bp',
+  backgroundImage: 'bi',
+  elements: 'el',
+  coverTitle: 'ct',
+  coverSubtitle: 'cs',
+  coverColor: 'cc',
+  coverGradient: 'cg',
+  coverPattern: 'cp',
+  coverImage: 'ci',
+  coverImageFull: 'cf',
+  musicTrack: 'mt',
+  musicInstrument: 'mi',
+  customAudioUrl: 'au',
+  customAudioBase64: 'ab',
+  customAudioName: 'an',
+};
+
+const KEY_MAP_ELEMENT: Record<string, string> = {
+  id: 'i',
+  type: 't',
+  x: 'x',
+  y: 'y',
+  width: 'w',
+  height: 'h',
+  rotation: 'r',
+  zIndex: 'z',
+  text: 'tx',
+  fontFamily: 'ff',
+  fontSize: 'fs',
+  color: 'co',
+  align: 'al',
+  bold: 'b',
+  italic: 'it',
+  src: 's',
+  borderRadius: 'br',
+};
 
 /**
  * Utility function to convert standard unicode emojis into safe, fast high-quality
@@ -85,8 +128,8 @@ export function compressImageBase64(dataUrl: string, maxDimension: number = 400)
 }
 
 /**
- * Encodes the CardDesign state object to a robust, URL-safe Base64 encoded string.
- * It automatically checks for massive custom raw images to prevent query string truncation limits.
+ * Encodes the CardDesign state object to a highly-compressed, URL-safe string.
+ * Uses key-abbreviation mappings and LZ-string compression to produce minimal size.
  */
 export function serializeCard(design: CardDesign): string {
   const copy = JSON.parse(JSON.stringify(design)) as CardDesign;
@@ -106,27 +149,98 @@ export function serializeCard(design: CardDesign): string {
   // Blob URLs are device-bound, clear temporary custom file references to prevent broken audio rendering
   copy.customAudioUrl = undefined;
 
-  const jsonStr = JSON.stringify(copy);
+  // Build a compact abbreviated object mapping long property names to single/double characters
+  const abbreviated: any = {};
+  for (const [fullKey, value] of Object.entries(copy)) {
+    const shortKey = KEY_MAP_DESIGN[fullKey] || fullKey;
+    if (fullKey === 'elements' && Array.isArray(value)) {
+      abbreviated[shortKey] = value.map(el => {
+        const shortEl: any = {};
+        for (const [elKey, elVal] of Object.entries(el)) {
+          const shortElKey = KEY_MAP_ELEMENT[elKey] || elKey;
+          shortEl[shortElKey] = elVal;
+        }
+        return shortEl;
+      });
+    } else {
+      abbreviated[shortKey] = value;
+    }
+  }
+
+  const jsonStr = JSON.stringify(abbreviated);
   
-  // Standard unicode-safe base64 encoding scheme to handle emojis perfectly
-  const utf8Bytes = new TextEncoder().encode(jsonStr);
-  const binaryStr = Array.from(utf8Bytes, byte => String.fromCharCode(byte)).join('');
-  const base64Str = btoa(binaryStr);
-  
-  return encodeURIComponent(base64Str);
+  // LZString compression guarantees the absolute shortest URI-safe representation
+  return LZString.compressToEncodedURIComponent(jsonStr);
 }
 
 /**
- * Decodes a URL-safe Base64 representation of CardDesign state safely back to the object format.
+ * Decodes a URL-safe LZString or legacy Base64 representation of CardDesign state safely back to the object format.
  */
 export function deserializeCard(param: string): CardDesign | null {
   if (!param) return null;
   try {
-    const decodedB64 = decodeURIComponent(param);
-    const binaryStr = atob(decodedB64);
-    const bytes = new Uint8Array(Array.from(binaryStr, char => char.charCodeAt(0)));
-    const jsonStr = new TextDecoder().decode(bytes);
-    return JSON.parse(jsonStr) as CardDesign;
+    const decodedParam = decodeURIComponent(param);
+    
+    // 1. Try decompresing via LZString
+    let jsonStr: string | null = null;
+    try {
+      jsonStr = LZString.decompressFromEncodedURIComponent(decodedParam);
+      if (!jsonStr) {
+        jsonStr = LZString.decompressFromEncodedURIComponent(param);
+      }
+    } catch {
+      // ignore compression-specific errors and proceed to base64 fallback
+    }
+
+    // 2. Fallback to decoding as uncompressed legacy Base64
+    if (!jsonStr) {
+      try {
+        const decodedB64 = decodeURIComponent(param);
+        const binaryStr = atob(decodedB64);
+        const bytes = new Uint8Array(Array.from(binaryStr, char => char.charCodeAt(0)));
+        jsonStr = new TextDecoder().decode(bytes);
+      } catch {
+        const binaryStr = atob(param);
+        const bytes = new Uint8Array(Array.from(binaryStr, char => char.charCodeAt(0)));
+        jsonStr = new TextDecoder().decode(bytes);
+      }
+    }
+
+    if (!jsonStr) return null;
+
+    const parsed = JSON.parse(jsonStr);
+
+    // If it's a legacy uncompressed card design with direct keys, return it immediately
+    if ('occasion' in parsed) {
+      return parsed as CardDesign;
+    }
+
+    // Otherwise, reverse-map the abbreviated keys back to standard property names
+    const REVERSE_DESIGN: Record<string, string> = Object.fromEntries(
+      Object.entries(KEY_MAP_DESIGN).map(([k, v]) => [v, k])
+    );
+    const REVERSE_ELEMENT: Record<string, string> = Object.fromEntries(
+      Object.entries(KEY_MAP_ELEMENT).map(([k, v]) => [v, k])
+    );
+
+    const fullDesign: any = {};
+    for (const [shortKey, value] of Object.entries(parsed)) {
+      const fullKey = REVERSE_DESIGN[shortKey] || shortKey;
+      if (fullKey === 'elements' && Array.isArray(value)) {
+        fullDesign[fullKey] = value.map(el => {
+          const fullEl: any = {};
+          for (const [shortElKey, elVal] of Object.entries(el)) {
+            const fullElKey = REVERSE_ELEMENT[shortElKey] || shortElKey;
+            fullEl[fullElKey] = elVal;
+          }
+          return fullEl;
+        });
+      } else {
+        fullDesign[fullKey] = value;
+      }
+    }
+
+    return fullDesign as CardDesign;
   } catch (err) {
     console.warn('URL parsing fallback active: Invalid or corrupted Card parameters verified', err);
     return null;

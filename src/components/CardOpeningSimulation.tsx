@@ -298,13 +298,22 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
         }
       }
 
-      const recorder = new MediaRecorder(combinedStream, {
-        mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-          ? 'video/webm;codecs=vp9'
-          : MediaRecorder.isTypeSupported('video/webm')
-          ? 'video/webm'
-          : 'video/mp4'
-      });
+      let recorderOptions: any = {};
+      try {
+        if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9')) {
+          recorderOptions = { mimeType: 'video/webm;codecs=vp9' };
+        } else if (MediaRecorder.isTypeSupported('video/webm')) {
+          recorderOptions = { mimeType: 'video/webm' };
+        } else if (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1')) {
+          recorderOptions = { mimeType: 'video/mp4;codecs=avc1' };
+        } else if (MediaRecorder.isTypeSupported('video/mp4')) {
+          recorderOptions = { mimeType: 'video/mp4' };
+        }
+      } catch (err) {
+        console.warn("MimeType check failed, using default options", err);
+      }
+
+      const recorder = new MediaRecorder(combinedStream, recorderOptions);
 
       recorder.ondataavailable = (event) => {
         if (event.data && event.data.size > 0) {
@@ -760,6 +769,8 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                             <img
                               src={el.src}
                               alt="Custom design snapshot"
+                              crossOrigin="anonymous"
+                              referrerPolicy="no-referrer"
                               className="h-full w-full object-cover"
                             />
                           </div>
@@ -852,7 +863,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                     {design.coverImage ? (
                       !design.coverImageFull ? (
                         <div className="h-24 w-20 rounded-lg border-2 border-white/90 shadow overflow-hidden bg-rose-50/20 rotate-[-1deg]">
-                          <img src={design.coverImage} alt="Cover graphic upload" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+                          <img src={design.coverImage} alt="Cover graphic upload" className="h-full w-full object-cover" crossOrigin="anonymous" referrerPolicy="no-referrer" />
                         </div>
                       ) : null
                     ) : (
