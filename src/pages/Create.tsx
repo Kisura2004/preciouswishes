@@ -1015,19 +1015,17 @@ export default function Create() {
       )}
 
       {/* HIDDEN PRINTABLE COMPONENT FOR Snapshot Exports */}
-      <div 
-        id="preciouswishes-fold-printable-card" 
-        style={{ 
-          width: `${profile.editorWidth * 2}px`, 
-          height: `${profile.editorHeight}px`, 
-          left: '-3000px', 
-          top: '-3000px',
-          position: 'fixed',
-          background: '#ffffff',
-          display: 'flex',
-          overflow: 'hidden'
-        }}
-      >
+      <div style={{ width: 0, height: 0, overflow: 'hidden', position: 'absolute', pointerEvents: 'none' }}>
+        <div 
+          id="preciouswishes-fold-printable-card" 
+          style={{ 
+            width: `${profile.editorWidth * 2}px`, 
+            height: `${profile.editorHeight}px`, 
+            background: '#ffffff',
+            display: 'flex',
+            overflow: 'hidden'
+          }}
+        >
         <div 
           style={{ 
             width: `${profile.editorWidth}px`, 
@@ -1181,6 +1179,7 @@ export default function Create() {
             })}
           </div>
         </div>
+      </div>
       </div>
 
     </div>

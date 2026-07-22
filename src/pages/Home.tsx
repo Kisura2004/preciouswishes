@@ -315,9 +315,11 @@ export default function Home() {
           <div className="pt-4">
             <Link
               to="/create"
-              className="inline-flex items-center gap-1.5 rounded-full bg-white text-stone-950 px-8 py-4.5 text-xs font-bold hover:bg-stone-100 transition shadow-md cursor-pointer active:scale-95"
+              className="inline-flex items-center gap-2.5 rounded-full bg-white text-stone-950 px-8 py-4.5 text-xs font-bold hover:bg-stone-100 transition shadow-md cursor-pointer active:scale-95"
             >
-              <Mail size={13} className="text-amber-600" />
+              <div className="h-5 w-5 rounded-full bg-black flex items-center justify-center border border-stone-950 shadow-sm">
+                <Heart size={10} className="text-yellow-400 fill-yellow-400" />
+              </div>
               <span>Design Your Card Now</span>
             </Link>
           </div>

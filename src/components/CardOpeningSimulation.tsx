@@ -661,6 +661,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
 
         {/* 3D Pivot Frame */}
         <div 
+          id="preciouswishes-fold-card-container"
           className="relative transition-all duration-700 flex items-center justify-center overflow-visible"
           style={{
             width: `${simWidth}px`,
