@@ -303,13 +303,12 @@ export default function Create() {
 
       const canvas = await html2canvas(element, {
         useCORS: true,
-        scale: 2.5,
-        backgroundColor: null,
+        allowTaint: true,
+        scale: 2.0, // 2.0x is robust and high-definition
+        backgroundColor: is3D ? '#ffffff' : null,
         logging: false,
-        scrollX: 0,
-        scrollY: 0,
-        windowWidth: is3D ? profile.editorWidth * 2 : profile.editorWidth,
-        windowHeight: profile.editorHeight
+        width: is3D ? profile.editorWidth * 2 : profile.editorWidth,
+        height: profile.editorHeight
       });
       
       if (!is3D) {
@@ -326,7 +325,9 @@ export default function Create() {
           ? `preciouswishes_${selectedOccasion}_printable_folding_card.png`
           : `preciouswishes_${selectedOccasion}_flat_card.png`;
         link.href = cardImgData;
+        document.body.appendChild(link);
         link.click();
+        document.body.removeChild(link);
       } catch (dlErr) {
         console.warn("Direct browser file trigger blocked by active iframe sandboxing. Displaying manual fallback interface.", dlErr);
       }
@@ -1043,7 +1044,18 @@ export default function Create() {
       )}
 
       {/* HIDDEN PRINTABLE COMPONENT FOR Snapshot Exports */}
-      <div style={{ width: 0, height: 0, overflow: 'hidden', position: 'absolute', pointerEvents: 'none' }}>
+      <div 
+        style={{ 
+          position: 'fixed', 
+          top: '-9999px', 
+          left: '-9999px', 
+          width: `${profile.editorWidth * 2}px`, 
+          height: `${profile.editorHeight}px`, 
+          overflow: 'hidden', 
+          pointerEvents: 'none',
+          zIndex: -9999
+        }}
+      >
         <div 
           id="preciouswishes-fold-printable-card" 
           style={{ 

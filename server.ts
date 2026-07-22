@@ -12,38 +12,38 @@ const PORT = 3000;
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
-// Local JSON File sharing persistence registry
+// Local JSON File sharing persistence registry with ultra-robust in-memory cache and /tmp fallback
 import fs from "fs";
-const SHARES_FILE = path.join(process.cwd(), "src", "data", "shares.json");
+import os from "os";
 
-// Ensure shares.json exists
-if (!fs.existsSync(SHARES_FILE)) {
-  try {
-    fs.mkdirSync(path.dirname(SHARES_FILE), { recursive: true });
-    fs.writeFileSync(SHARES_FILE, JSON.stringify({}), "utf8");
-  } catch (err) {
-    console.error("Failed to initialize shares file:", err);
+const SHARES_FILE = path.join(os.tmpdir(), "preciouswishes_shares.json");
+
+// In-memory cache to guarantee 100% availability even on stateless/read-only systems
+const sharesCache: Record<string, any> = {};
+
+// Seed the cache from the file on startup if available
+try {
+  if (fs.existsSync(SHARES_FILE)) {
+    const data = fs.readFileSync(SHARES_FILE, "utf8");
+    const parsed = JSON.parse(data || "{}");
+    Object.assign(sharesCache, parsed);
+    console.log(`Successfully loaded ${Object.keys(sharesCache).length} active shared cards on startup.`);
   }
+} catch (err) {
+  console.warn("Failed to load initial shares from file, starting with fresh memory cache:", err);
 }
 
 // Helpers to read/write shares
 function readShares(): Record<string, any> {
-  try {
-    if (fs.existsSync(SHARES_FILE)) {
-      const data = fs.readFileSync(SHARES_FILE, "utf8");
-      return JSON.parse(data || "{}");
-    }
-  } catch (err) {
-    console.error("Error reading shares:", err);
-  }
-  return {};
+  return { ...sharesCache };
 }
 
 function writeShares(shares: Record<string, any>) {
+  Object.assign(sharesCache, shares);
   try {
-    fs.writeFileSync(SHARES_FILE, JSON.stringify(shares, null, 2), "utf8");
+    fs.writeFileSync(SHARES_FILE, JSON.stringify(sharesCache, null, 2), "utf8");
   } catch (err) {
-    console.error("Error writing shares:", err);
+    console.error("Non-fatal: Failed to persist shares file to disk:", err);
   }
 }
 
