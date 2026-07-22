@@ -180,6 +180,14 @@ export class MelodicSynthesizer {
   private rootGain: GainNode | null = null;
   private isSynthesizing: boolean = false;
   
+  public getAudioContext(): AudioContext | null {
+    return this.ctx;
+  }
+
+  public getRootGain(): GainNode | null {
+    return this.rootGain;
+  }
+  
   private bpm: number = 100;
   private notes: SynthNote[] = [];
   private currentNoteIndex: number = 0;

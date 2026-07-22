@@ -28,7 +28,7 @@ import { OCCASIONS_LIST, PRESET_GRADIENTS, STICKERS_GALLERY, TEMPLATES_PRESETS, 
 import CardWorkspace from '../components/CardWorkspace';
 import EmojiImage from '../components/EmojiImage';
 import CardOpeningSimulation from '../components/CardOpeningSimulation';
-import { getEmojiSvgUrl, serializeCard } from '../utils';
+import { getEmojiSvgUrl, serializeCard, compressImageBase64 } from '../utils';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';
 
 export default function Create() {
@@ -70,6 +70,7 @@ export default function Create() {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [pendingTemplate, setPendingTemplate] = useState<any | null>(null);
   const [customAlert, setCustomAlert] = useState<{ message: string; title?: string } | null>(null);
+  const [snapshotImage, setSnapshotImage] = useState<string | null>(null);
 
   // Sticker filter
   const [stickerFilter, setStickerFilter] = useState<'all' | 'birthday' | 'wedding' | 'congratulations' | 'goodluck' | 'getwell'>('all');
@@ -216,9 +217,12 @@ export default function Create() {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (uploadEvent) => {
-      const dataUrl = uploadEvent.target?.result as string;
-      if (!dataUrl) return;
+    reader.onload = async (uploadEvent) => {
+      const rawDataUrl = uploadEvent.target?.result as string;
+      if (!rawDataUrl) return;
+
+      // Compress the image data to 380px maximum dimension at 60% quality
+      const compressedDataUrl = await compressImageBase64(rawDataUrl, 380);
 
       const imgId = 'img_' + Math.random().toString(36).substring(2, 9);
       const newImgElement: CardElement = {
@@ -228,7 +232,7 @@ export default function Create() {
         y: 50,
         rotation: 0,
         zIndex: design.elements.length + 1,
-        src: dataUrl,
+        src: compressedDataUrl,
         width: 130,
         height: 110,
         borderRadius: 8
@@ -261,7 +265,7 @@ export default function Create() {
       return;
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 150));
     const originalTransform = element.style.transform;
 
     try {
@@ -271,7 +275,7 @@ export default function Create() {
 
       const canvas = await html2canvas(element, {
         useCORS: true,
-        scale: 3,
+        scale: 2.5,
         backgroundColor: null,
         logging: false,
         scrollX: 0,
@@ -285,13 +289,19 @@ export default function Create() {
       }
       
       const cardImgData = canvas.toDataURL('image/png');
+      setSnapshotImage(cardImgData); // Show interactive modal to bypass cross-origin browser frame limitations
 
-      const link = document.createElement('a');
-      link.download = is3D 
-        ? `preciouswishes_${selectedOccasion}_printable_folding_card.png`
-        : `preciouswishes_${selectedOccasion}_flat_card.png`;
-      link.href = cardImgData;
-      link.click();
+      // Attempt automatic download link
+      try {
+        const link = document.createElement('a');
+        link.download = is3D 
+          ? `preciouswishes_${selectedOccasion}_printable_folding_card.png`
+          : `preciouswishes_${selectedOccasion}_flat_card.png`;
+        link.href = cardImgData;
+        link.click();
+      } catch (dlErr) {
+        console.warn("Direct browser file trigger blocked by active iframe sandboxing. Displaying manual fallback interface.", dlErr);
+      }
     } catch (err) {
       if (!is3D) {
         element.style.transform = originalTransform;
@@ -563,6 +573,139 @@ export default function Create() {
                     </div>
                   </div>
 
+                  {/* COVER PAGE (FRONT) CUSTOMIZATION */}
+                  <div className="space-y-4 pt-4 border-t border-stone-200">
+                    <div className="border-b border-stone-100 pb-1.5">
+                      <h4 className="text-[11px] font-bold text-stone-950 font-serif tracking-wide flex items-center gap-1">
+                        <div className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" />
+                        <span>3. Cover Page Design (Front Face)</span>
+                      </h4>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <label className="block text-stone-500 font-mono text-[9px] uppercase tracking-wide">Cover Title</label>
+                        <input
+                          type="text"
+                          value={design.coverTitle || ''}
+                          onChange={(e) => setDesign({ ...design, coverTitle: e.target.value })}
+                          className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs text-stone-900 focus:outline-none focus:ring-1 focus:ring-rose-300 shadow-sm"
+                          placeholder="A Special Greeting..."
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="block text-stone-500 font-mono text-[9px] uppercase tracking-wide">Cover Subtitle</label>
+                        <input
+                          type="text"
+                          value={design.coverSubtitle || ''}
+                          onChange={(e) => setDesign({ ...design, coverSubtitle: e.target.value })}
+                          className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs text-stone-900 focus:outline-none focus:ring-1 focus:ring-rose-300 shadow-sm"
+                          placeholder="For Someone Beautiful"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-2">
+                        <h5 className="font-bold text-stone-900 text-[10px] uppercase font-mono">Cover Base Color</h5>
+                        <div className="flex flex-wrap gap-1">
+                          {PRESET_GRADIENTS.slice(0, 8).map((pre, idx) => (
+                            <button
+                              key={idx}
+                              onClick={() => {
+                                if (pre.value.includes('gradient')) {
+                                  setDesign({ ...design, coverColor: '#ffffff', coverGradient: pre.value });
+                                } else {
+                                  setDesign({ ...design, coverColor: pre.value, coverGradient: undefined });
+                                }
+                              }}
+                              className="h-6 w-10 rounded-md border border-stone-200 transition-transform hover:scale-105 active:scale-95 shadow-xs overflow-hidden cursor-pointer"
+                              style={{ background: pre.value }}
+                              title={pre.name}
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <h5 className="font-bold text-stone-900 text-[10px] uppercase font-mono">Cover Patterns</h5>
+                        <div className="flex gap-1.5">
+                          {[
+                            { id: 'none', label: 'Solid' },
+                            { id: 'stars', label: '⭐ Stars' },
+                            { id: 'stripes', label: '斜 Stripes' },
+                          ].map((pat) => (
+                            <button
+                              key={pat.id}
+                              onClick={() => setDesign({ ...design, coverPattern: pat.id })}
+                              className={`flex-1 rounded-lg border px-2 py-1 text-[9px] text-center font-bold transition cursor-pointer ${
+                                design.coverPattern === pat.id || (!design.coverPattern && pat.id === 'none')
+                                  ? 'border-stone-900 bg-stone-100 font-bold text-stone-950 shadow-sm'
+                                  : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-50'
+                              }`}
+                            >
+                              {pat.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* COVER CUSTOM BACKDROP IMAGE UPLOAD */}
+                    <div className="space-y-2.5 pt-1">
+                      <div className="flex justify-between items-center">
+                        <span className="font-bold text-stone-900 text-[10px] uppercase font-mono">Cover Graphic / Image</span>
+                        {design.coverImage && (
+                          <button
+                            onClick={() => setDesign({ ...design, coverImage: undefined, coverImageFull: false })}
+                            className="text-red-500 hover:text-red-700 text-[9px] font-bold cursor-pointer"
+                          >
+                            Remove Cover Image
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row gap-3 items-center">
+                        <label className="flex-1 w-full flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white p-2.5 hover:border-rose-400 hover:bg-rose-50/5 text-center transition cursor-pointer shadow-xs text-[10px]">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                const reader = new FileReader();
+                                reader.onload = async (event) => {
+                                  if (event.target?.result) {
+                                    const rawDataUrl = event.target.result as string;
+                                    const compressedDataUrl = await compressImageBase64(rawDataUrl, 380);
+                                    setDesign({ ...design, coverImage: compressedDataUrl });
+                                  }
+                                };
+                                reader.readAsDataURL(file);
+                              }
+                            }}
+                            className="hidden"
+                          />
+                          <ImageIcon size={12} className="text-rose-500" />
+                          <span className="font-bold text-stone-700">Upload Cover Image</span>
+                        </label>
+
+                        {design.coverImage && (
+                          <button
+                            onClick={() => setDesign({ ...design, coverImageFull: !design.coverImageFull })}
+                            className={`flex-1 w-full rounded-xl border p-2 text-center text-[10px] font-bold transition cursor-pointer ${
+                              design.coverImageFull
+                                ? 'border-rose-500 bg-rose-50 text-rose-700 shadow-xs'
+                                : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                            }`}
+                          >
+                            {design.coverImageFull ? "✓ Full Cover Layout" : "Thumbnail Graphic Layout"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
                 </div>
 
                 {/* COLUMN 2: ADD ELEMENTS (TEXT, PHOTOS, STAMPS) */}
@@ -822,6 +965,50 @@ export default function Create() {
               >
                 Dismiss Notice
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SANDBOX-PROOF HD DOWNLOAD SUCCESS MODAL */}
+      {snapshotImage && (
+        <div className="fixed inset-0 z-55 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+          <div className="w-full max-w-lg rounded-3xl border border-stone-200 bg-white p-6 shadow-2xl animate-fadeIn flex flex-col max-h-[90vh] overflow-y-auto">
+            <h3 className="text-base font-bold text-stone-900 mb-2 font-serif text-center flex items-center justify-center gap-2">
+              <span className="text-amber-500">✨</span>
+              <span>Your HD Card Image is Ready!</span>
+            </h3>
+            <p className="text-[11px] text-stone-600 leading-relaxed mb-4 text-center">
+              We have compiled a gorgeous high-definition copy of your card layout. If your browser restricts direct downloads within sandboxed environments, <strong>simply right-click (or tap and hold on mobile)</strong> the preview below to save it instantly!
+            </p>
+            
+            <div className="flex-1 min-h-[180px] bg-stone-50 border border-stone-100 rounded-2xl overflow-hidden shadow-inner flex items-center justify-center p-2 mb-5">
+              <img 
+                src={snapshotImage} 
+                alt="Rendered card layout" 
+                className="max-w-full max-h-[40vh] object-contain rounded-lg shadow-sm"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+
+            <div className="flex gap-2.5 justify-end">
+              <button
+                onClick={() => setSnapshotImage(null)}
+                className="flex-1 rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs font-bold text-stone-700 hover:bg-stone-50 transition cursor-pointer text-center"
+              >
+                Close Window
+              </button>
+              <a
+                href={snapshotImage}
+                download={canvasOption === '3D' 
+                  ? `preciouswishes_${selectedOccasion}_printable_folding_card.png`
+                  : `preciouswishes_${selectedOccasion}_flat_card.png`
+                }
+                className="flex-1 rounded-xl bg-stone-900 hover:bg-stone-800 px-4 py-2.5 text-xs font-bold text-white text-center transition cursor-pointer shadow-sm flex items-center justify-center gap-1.5"
+              >
+                <Download size={12} />
+                <span>Save Image File</span>
+              </a>
             </div>
           </div>
         </div>

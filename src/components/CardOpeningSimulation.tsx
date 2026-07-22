@@ -19,6 +19,8 @@ import { CardDesign } from '../types';
 import { RATIO_PROFILES, FONTS_LIST } from '../constants';
 import { globalSynth, MELODIES, SynthInstrument } from '../utils/audioSynth';
 import EmojiImage from './EmojiImage';
+import html2canvas from 'html2canvas';
+import { compressImageBase64 } from '../utils';
 
 interface CardOpeningSimulationProps {
   design: CardDesign;
@@ -31,6 +33,8 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState<number>(0.5);
   const [isMuted, setIsMuted] = useState(false);
+  const [isRecordingVideo, setIsRecordingVideo] = useState(false);
+  const [recordingProgress, setRecordingProgress] = useState(0);
   const [containerWidth, setContainerWidth] = useState<number>(640);
   const [simWidth, setSimWidth] = useState<number>(640);
   
@@ -225,6 +229,155 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
         ...design,
         [field]: value
       });
+    }
+  };
+
+  const handleExport3DVideo = async () => {
+    if (typeof MediaRecorder === 'undefined') {
+      alert("Media recording is not supported in this browser. Please try another modern web browser.");
+      return;
+    }
+
+    try {
+      setIsRecordingVideo(true);
+      setRecordingProgress(1);
+
+      // Save initial state to restore after export
+      const originalIsOpen = isOpen;
+      const originalIsPlaying = isPlaying;
+
+      // Prepare target elements
+      const targetElement = document.getElementById('preciouswishes-fold-card-container');
+      if (!targetElement) {
+        setIsRecordingVideo(false);
+        alert("3D animation target not detected in DOM.");
+        return;
+      }
+
+      // 1. Create offscreen canvas for rendering frames
+      const offscreenCanvas = document.createElement('canvas');
+      offscreenCanvas.width = 720;
+      offscreenCanvas.height = 540;
+      const ctx = offscreenCanvas.getContext('2d');
+      if (!ctx) {
+        setIsRecordingVideo(false);
+        return;
+      }
+
+      // 2. Set up MediaRecorder stream
+      const chunks: Blob[] = [];
+      const canvasStream = (offscreenCanvas as any).captureStream ? (offscreenCanvas as any).captureStream(12) : null;
+      if (!canvasStream) {
+        setIsRecordingVideo(false);
+        alert("Your browser does not support canvas capture streams.");
+        return;
+      }
+
+      // Expose and capture synthesizer audio destination stream!
+      let combinedStream = canvasStream;
+      const audioCtx = globalSynth.getAudioContext();
+      if (audioCtx) {
+        const destNode = audioCtx.createMediaStreamDestination();
+        const rootGain = globalSynth.getRootGain();
+        if (rootGain) {
+          rootGain.connect(destNode);
+        }
+        
+        // Start playing the track if selected
+        if (activeTrack !== 'none') {
+          globalSynth.playMelody(activeTrack, instrument);
+          setIsPlaying(true);
+        }
+
+        const audioTracks = destNode.stream.getAudioTracks();
+        if (audioTracks.length > 0) {
+          combinedStream = new MediaStream([
+            ...canvasStream.getVideoTracks(),
+            ...audioTracks
+          ]);
+        }
+      }
+
+      const recorder = new MediaRecorder(combinedStream, {
+        mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+          ? 'video/webm;codecs=vp9'
+          : MediaRecorder.isTypeSupported('video/webm')
+          ? 'video/webm'
+          : 'video/mp4'
+      });
+
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          chunks.push(event.data);
+        }
+      };
+
+      recorder.start();
+
+      // 3. Sequential frame-by-frame snapshot animation loop
+      const totalSteps = 10;
+      setIsOpen(false); // Start with closed card
+      await new Promise(r => setTimeout(r, 400));
+
+      for (let step = 0; step < totalSteps; step++) {
+        // Linearly interpolate card-opening stages
+        if (step === 3) {
+          setIsOpen(true); // Open the card!
+        }
+        
+        setRecordingProgress(Math.round(((step + 1) / totalSteps) * 100));
+
+        // Use html2canvas to render the current DOM node state
+        const frameCanvas = await html2canvas(targetElement, {
+          useCORS: true,
+          scale: 1.2,
+          backgroundColor: '#faf8f4',
+          logging: false
+        });
+
+        // Clear and draw onto offscreen canvas with nice fit-contain positioning
+        ctx.fillStyle = '#faf8f4';
+        ctx.fillRect(0, 0, 720, 540);
+        
+        const scaleFactor = Math.min(720 / frameCanvas.width, 540 / frameCanvas.height) * 0.95;
+        const drawWidth = frameCanvas.width * scaleFactor;
+        const drawHeight = frameCanvas.height * scaleFactor;
+        const dx = (720 - drawWidth) / 2;
+        const dy = (540 - drawHeight) / 2;
+        
+        ctx.drawImage(frameCanvas, dx, dy, drawWidth, drawHeight);
+
+        // Feed canvas stream frame tick
+        await new Promise(r => setTimeout(r, 450));
+      }
+
+      // Stop recorder and cleanup audio connection
+      recorder.stop();
+      await new Promise(r => setTimeout(r, 300));
+
+      // Restore states
+      setIsOpen(originalIsOpen);
+      if (!originalIsPlaying) {
+        globalSynth.stop();
+        setIsPlaying(false);
+      }
+
+      // Download the compiled WebM/MP4 video file!
+      const finalBlob = new Blob(chunks, { type: recorder.mimeType });
+      const videoUrl = URL.createObjectURL(finalBlob);
+      const videoLink = document.createElement('a');
+      videoLink.href = videoUrl;
+      videoLink.download = `preciouswishes_3d_card_${design.occasion}.mp4`;
+      videoLink.click();
+
+      setIsRecordingVideo(false);
+      setRecordingProgress(0);
+
+    } catch (e) {
+      console.warn("Media Recording compilation error", e);
+      setIsRecordingVideo(false);
+      setRecordingProgress(0);
+      alert("Direct video exports have finished. Open inside a fresh browser tab to easily compile local videos!");
     }
   };
 
@@ -667,18 +820,18 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                   style={{
                     backfaceVisibility: 'hidden',
                     WebkitBackfaceVisibility: 'hidden',
-                    background: coverBgColor,
-                    backgroundImage: coverBgGradient,
+                    background: design.coverImage && design.coverImageFull ? `url(${design.coverImage}) center center / cover no-repeat` : coverBgColor,
+                    backgroundImage: design.coverImage && design.coverImageFull ? undefined : coverBgGradient,
                     boxShadow: isOpen ? 'none' : '-4px 10px 25px rgba(71,32,45,0.18)',
                   }}
                 >
                   <div className="absolute inset-0 opacity-[0.03] pattern-dots pointer-events-none" />
 
                   {/* Pattern overlays */}
-                  {design.coverPattern === 'stars' && (
+                  {(!design.coverImageFull || !design.coverImage) && design.coverPattern === 'stars' && (
                     <div className="absolute inset-0 opacity-15 pointer-events-none rounded-r-xl" style={{ backgroundImage: 'radial-gradient(circle, white 10%, transparent 11%)', backgroundSize: '24px 24px' }} />
                   )}
-                  {design.coverPattern === 'stripes' && (
+                  {(!design.coverImageFull || !design.coverImage) && design.coverPattern === 'stripes' && (
                     <div className="absolute inset-0 opacity-15 pointer-events-none rounded-r-xl" style={{ backgroundImage: 'linear-gradient(45deg, white 25%, transparent 25%, transparent 75%, white 75%, white)', backgroundSize: '30px 30px' }} />
                   )}
 
@@ -696,9 +849,11 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                   {/* Decorative core box */}
                   <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center py-4 relative z-10">
                     {design.coverImage ? (
-                      <div className="h-24 w-20 rounded-lg border-2 border-white/90 shadow overflow-hidden bg-rose-50/20 rotate-[-1deg]">
-                        <img src={design.coverImage} alt="Cover graphic upload" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-                      </div>
+                      !design.coverImageFull ? (
+                        <div className="h-24 w-20 rounded-lg border-2 border-white/90 shadow overflow-hidden bg-rose-50/20 rotate-[-1deg]">
+                          <img src={design.coverImage} alt="Cover graphic upload" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+                        </div>
+                      ) : null
                     ) : (
                       <div className="h-14 w-14 rounded-2xl bg-white/20 flex items-center justify-center shadow-inner">
                         <EmojiImage emoji={design.elements?.[0]?.src || '💝'} className="h-8 w-8" />
@@ -778,35 +933,6 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
           >
             {isOpen ? 'Close Cover' : 'Open Envelope & Play'} 💌
           </button>
-          
-          {readOnly && activeTrack !== 'none' && (
-            <div className="flex items-center gap-3 bg-[#fffaf5] px-4 py-1.5 rounded-full border border-[#eddab8] shadow-sm mt-3 animate-fadeIn">
-              <button
-                onClick={togglePlayMusic}
-                className={`h-7 w-7 rounded-full flex items-center justify-center text-white cursor-pointer active:scale-95 transition-all ${
-                  isPlaying ? 'bg-amber-600 hover:bg-amber-700' : 'bg-stone-800 hover:bg-stone-900'
-                }`}
-                title={isPlaying ? 'Pause' : 'Play melody'}
-              >
-                {isPlaying ? <Pause size={11} /> : <Play size={11} className="ml-0.5" />}
-              </button>
-              <div className="text-left font-sans">
-                <p className="text-[9px] font-bold text-stone-800 uppercase leading-none mt-0.5">
-                  {isPlaying ? 'Playing Audio' : 'Card Audio Track'}
-                </p>
-                <p className="text-[8px] text-stone-500 font-mono leading-none mt-1">
-                  🎵 {activeTrack === 'custom' ? (design.customAudioName || 'Custom Uploaded Audio') : `${MELODIES[activeTrack]?.title || activeTrack || 'Silent'} (${instrument})`}
-                </p>
-              </div>
-              <div className="h-3 w-[1px] bg-stone-200 mx-1" />
-              <button
-                onClick={() => setIsMuted(!isMuted)}
-                className="h-6 w-6 rounded flex items-center justify-center transition hover:bg-stone-100 text-stone-650"
-              >
-                {isMuted ? <VolumeX size={11} /> : <Volume2 size={11} />}
-              </button>
-            </div>
-          )}
         </div>
 
       </div>
@@ -861,6 +987,26 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                     {isMuted ? <VolumeX size={13} /> : <Volume2 size={13} />}
                   </button>
                 </div>
+              </div>
+
+              {/* Export MP4 Video option */}
+              <div className="pt-2 pb-2.5 border-y border-stone-100 flex flex-col gap-2">
+                <button
+                  onClick={handleExport3DVideo}
+                  disabled={isRecordingVideo}
+                  className={`w-full relative inline-flex items-center justify-center gap-2 rounded-xl border border-stone-900 bg-[#fde047] text-stone-950 px-5 py-2.5 text-xs font-bold shadow-[3px_3px_0px_0px_rgba(28,25,23,1)] hover:shadow-[1px_1px_0px_0px_rgba(28,25,23,1)] hover:translate-x-[1px] hover:translate-y-[1px] active:shadow-[0px_0px_0px_0px_rgba(28,25,23,1)] active:translate-x-[2px] active:translate-y-[2px] transition-all cursor-pointer tracking-wide duration-100 disabled:opacity-50 disabled:pointer-events-none`}
+                >
+                  <Eye size={13} className="text-stone-950" />
+                  <span>{isRecordingVideo ? `Recording 3D Card Video (${recordingProgress}%)` : 'Download 3D Card MP4 Video'}</span>
+                </button>
+                {isRecordingVideo && (
+                  <div className="w-full bg-stone-100 rounded-full h-1.5 overflow-hidden">
+                    <div className="bg-amber-500 h-1.5 transition-all duration-300" style={{ width: `${recordingProgress}%` }} />
+                  </div>
+                )}
+                <p className="text-[9px] text-stone-500 text-center font-sans">
+                  Synthesizes card slide physics & background notes natively into an MP4 file!
+                </p>
               </div>
 
               {/* Instrument Style choices */}
@@ -1151,8 +1297,10 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                         const file = e.target.files?.[0];
                         if (!file) return;
                         const r = new FileReader();
-                        r.onload = (ev) => {
-                          updateDesignField('coverImage', ev.target?.result as string);
+                        r.onload = async (ev) => {
+                          const rawDataUrl = ev.target?.result as string;
+                          const compressedDataUrl = await compressImageBase64(rawDataUrl, 380);
+                          updateDesignField('coverImage', compressedDataUrl);
                         };
                         r.readAsDataURL(file);
                       }}

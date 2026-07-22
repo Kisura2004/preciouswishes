@@ -36,6 +36,55 @@ export function getEmojiSvgUrl(emojiStr: string): string {
 }
 
 /**
+ * Compresses an image data URL using an offscreen canvas to keep shared payload weights light.
+ * Limits the maximum dimension and outputs a highly-optimized JPEG format.
+ */
+export function compressImageBase64(dataUrl: string, maxDimension: number = 400): Promise<string> {
+  return new Promise((resolve) => {
+    if (!dataUrl || !dataUrl.startsWith('data:image')) {
+      resolve(dataUrl);
+      return;
+    }
+    
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let width = img.width;
+      let height = img.height;
+      
+      if (width > maxDimension || height > maxDimension) {
+        if (width > height) {
+          height = Math.round((height * maxDimension) / width);
+          width = maxDimension;
+        } else {
+          width = Math.round((width * maxDimension) / height);
+          height = maxDimension;
+        }
+      }
+      
+      canvas.width = width;
+      canvas.height = height;
+      
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(dataUrl);
+        return;
+      }
+      
+      ctx.drawImage(img, 0, 0, width, height);
+      // Export as compact JPEG with 0.6 quality for minimal size with great look
+      const compressed = canvas.toDataURL('image/jpeg', 0.6);
+      resolve(compressed);
+    };
+    img.onerror = () => {
+      resolve(dataUrl);
+    };
+    img.src = dataUrl;
+  });
+}
+
+/**
  * Encodes the CardDesign state object to a robust, URL-safe Base64 encoded string.
  * It automatically checks for massive custom raw images to prevent query string truncation limits.
  */

@@ -133,8 +133,8 @@ export default function Home() {
         <div className="relative pt-8 max-w-4xl mx-auto">
           <div className="rounded-3xl border border-stone-200 bg-white shadow-[0_20px_50px_rgba(0,0,0,0.03)] p-4 sm:p-6 overflow-hidden">
             <div className="bg-stone-50 rounded-2xl p-8 border border-stone-100 flex flex-col items-center justify-center min-h-[300px] gap-6 text-center">
-              <div className="h-16 w-16 rounded-3xl bg-amber-50 shadow-inner flex items-center justify-center border border-amber-100">
-                <Mail size={24} className="text-amber-600 animate-bounce" />
+              <div className="h-16 w-16 rounded-full bg-black flex items-center justify-center border border-stone-900 shadow-xl transition-transform hover:scale-110">
+                <Heart size={26} className="text-yellow-400 fill-yellow-400 animate-pulse" />
               </div>
               <div className="space-y-1 max-w-md">
                 <h3 className="text-base font-bold text-stone-950">Experience the 3D Folding Physics</h3>

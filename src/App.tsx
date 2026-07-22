@@ -72,7 +72,7 @@ export default function App() {
       <div id="preciouswishes_receiver_app" className="min-h-screen text-[#4b2a33] flex flex-col font-sans selection:bg-amber-100 bg-[#fffdfa] overflow-x-hidden relative">
         
         {/* Minimalist Top Bar for Recipient */}
-        <header className="absolute top-0 left-0 right-0 bg-white/80 backdrop-blur-md border-b border-stone-100 py-3 px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 z-40 transition-all select-none">
+        <header className="absolute top-0 left-0 right-0 bg-white/80 backdrop-blur-md border-b border-stone-100 py-3.5 px-4 flex items-center justify-center z-40 transition-all select-none">
           <div className="flex items-center gap-2.5">
             <div className="flex h-7.5 w-7.5 items-center justify-center rounded-lg bg-stone-900 text-amber-200">
               <Heart size={13} fill="currentColor" />
@@ -80,65 +80,13 @@ export default function App() {
             <span className="text-sm font-semibold tracking-tight text-stone-950 font-serif">
               PreciousWishes
             </span>
-            <span className="text-[10px] bg-stone-100 text-stone-600 px-2.5 py-0.5 rounded-full font-medium border border-stone-200/30">
-              Received
-            </span>
           </div>
-
-          {/* Mode Switch for Recipient */}
-          <div className="flex bg-stone-100 p-1 rounded-full border border-stone-200/40">
-            <button
-              onClick={() => setCanvasOption('flat')}
-              className={`rounded-full px-4 py-1 text-[11px] font-semibold tracking-wide transition-all cursor-pointer flex items-center gap-1.5 ${
-                canvasOption === 'flat'
-                  ? 'bg-stone-900 text-white shadow-xs font-bold'
-                  : 'text-stone-500 hover:text-stone-950'
-              }`}
-            >
-              <Layout size={11} />
-              <span>Flat Card View</span>
-            </button>
-            <button
-              onClick={() => setCanvasOption('3D')}
-              className={`rounded-full px-4 py-1 text-[11px] font-semibold tracking-wide transition-all cursor-pointer flex items-center gap-1.5 ${
-                canvasOption === '3D'
-                  ? 'bg-stone-900 text-white shadow-xs font-bold'
-                  : 'text-stone-500 hover:text-stone-950'
-              }`}
-            >
-              <Mail size={11} />
-              <span>3D Envelope View</span>
-            </button>
-          </div>
-
-          <button
-            onClick={() => {
-              // Clean URL and redirect recipient to start designing their own card
-              window.history.replaceState(null, '', window.location.pathname);
-              setIsReceiverMode(false);
-              setCanvasOption('flat');
-              window.location.href = '/create';
-            }}
-            className="rounded-full bg-stone-950 hover:bg-stone-900 text-white text-[11px] font-bold px-4 py-1.5 transition-all shadow-xs active:scale-98 cursor-pointer flex items-center gap-1 border border-stone-850/10"
-          >
-            <span>Create your own card</span>
-            <span className="text-amber-300 font-sans">✦</span>
-          </button>
         </header>
 
-        <main className="flex-1 w-full max-w-4xl mx-auto p-4 pt-24 sm:p-6 sm:pt-24 md:p-8 md:pt-28 flex flex-col items-center justify-center animate-fadeIn text-center">
+        <main className="flex-1 w-full max-w-4xl mx-auto p-4 pt-20 sm:p-6 sm:pt-24 md:p-8 md:pt-28 flex flex-col items-center justify-center animate-fadeIn">
           {canvasOption === 'flat' ? (
-            <div className="w-full max-w-xl space-y-6">
+            <div className="w-full max-w-xl flex flex-col items-center justify-center">
               <CardWorkspace design={design} readOnly={true} />
-              
-              <div className="text-center pt-4 select-none">
-                <p className="text-stone-400 text-[10px] tracking-wide uppercase font-mono font-bold">
-                  Designed by a loved one
-                </p>
-                <p className="text-xs text-stone-500 font-light mt-1">
-                  Enjoy this elegant visual layout. Tap "3D Envelope View" above to experience it with custom musical soundscapes.
-                </p>
-              </div>
             </div>
           ) : (
             <CardOpeningSimulation design={design} onUpdateDesign={setDesign} readOnly={true} />

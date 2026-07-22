@@ -51,6 +51,7 @@ export interface CardDesign {
   coverGradient?: string;
   coverPattern?: string;
   coverImage?: string; // Base64 or uploaded URL
+  coverImageFull?: boolean; // Toggle full size stretch background cover
 
   // soundtrack configuration
   musicTrack?: string; // 'none' | 'birthday' | 'christmas' | 'wedding' | 'anniversary' | 'congratulations' | 'getwell' | 'goodluck' | 'thankyou' | 'graduation' | 'custom'
