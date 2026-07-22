@@ -1,5 +1,6 @@
 import { CardDesign } from './types';
 import LZString from 'lz-string';
+import html2canvas from 'html2canvas';
 
 const KEY_MAP_DESIGN: Record<string, string> = {
   occasion: 'oc',
@@ -82,7 +83,7 @@ export function getEmojiSvgUrl(emojiStr: string): string {
  * Compresses an image data URL using an offscreen canvas to keep shared payload weights light.
  * Limits the maximum dimension and outputs a highly-optimized JPEG format.
  */
-export function compressImageBase64(dataUrl: string, maxDimension: number = 400): Promise<string> {
+export function compressImageBase64(dataUrl: string, maxDimension: number = 200): Promise<string> {
   return new Promise((resolve) => {
     if (!dataUrl || !dataUrl.startsWith('data:image')) {
       resolve(dataUrl);
@@ -116,8 +117,8 @@ export function compressImageBase64(dataUrl: string, maxDimension: number = 400)
       }
       
       ctx.drawImage(img, 0, 0, width, height);
-      // Export as compact JPEG with 0.6 quality for minimal size with great look
-      const compressed = canvas.toDataURL('image/jpeg', 0.6);
+      // Export as compact JPEG with 0.45 quality for minimal size with great look
+      const compressed = canvas.toDataURL('image/jpeg', 0.45);
       resolve(compressed);
     };
     img.onerror = () => {
@@ -152,11 +153,31 @@ export function serializeCard(design: CardDesign): string {
   // Build a compact abbreviated object mapping long property names to single/double characters
   const abbreviated: any = {};
   for (const [fullKey, value] of Object.entries(copy)) {
+    // Strip default or empty values to optimize space
+    if (
+      value === undefined || 
+      value === null || 
+      value === '' || 
+      value === false ||
+      (Array.isArray(value) && value.length === 0)
+    ) {
+      continue;
+    }
+
     const shortKey = KEY_MAP_DESIGN[fullKey] || fullKey;
     if (fullKey === 'elements' && Array.isArray(value)) {
       abbreviated[shortKey] = value.map(el => {
         const shortEl: any = {};
         for (const [elKey, elVal] of Object.entries(el)) {
+          // Strip empty or false values for elements (e.g. bold: false, italic: false)
+          if (
+            elVal === undefined || 
+            elVal === null || 
+            elVal === '' || 
+            elVal === false
+          ) {
+            continue;
+          }
           const shortElKey = KEY_MAP_ELEMENT[elKey] || elKey;
           shortEl[shortElKey] = elVal;
         }
@@ -244,5 +265,81 @@ export function deserializeCard(param: string): CardDesign | null {
   } catch (err) {
     console.warn('URL parsing fallback active: Invalid or corrupted Card parameters verified', err);
     return null;
+  }
+}
+
+export async function safeHtml2Canvas(element: HTMLElement, options: any): Promise<HTMLCanvasElement> {
+  const originalStyles: { element: HTMLStyleElement; content: string }[] = [];
+  const originalLinks: { element: HTMLLinkElement; disabled: boolean }[] = [];
+  const temporaryStyles: HTMLStyleElement[] = [];
+
+  try {
+    // 1. Sanitize <style> elements
+    const styleElements = Array.from(document.querySelectorAll('style'));
+    for (const styleEl of styleElements) {
+      if (styleEl.innerHTML.includes('oklch')) {
+        originalStyles.push({ element: styleEl, content: styleEl.innerHTML });
+        styleEl.innerHTML = styleEl.innerHTML.replace(/oklch\([^)]+\)/g, 'rgb(120, 120, 120)');
+      }
+    }
+
+    // 2. Sanitize <link rel="stylesheet"> elements (if same-origin)
+    const linkElements = Array.from(document.querySelectorAll('link[rel="stylesheet"]')) as HTMLLinkElement[];
+    for (const link of linkElements) {
+      try {
+        const res = await fetch(link.href);
+        if (res.ok) {
+          let cssText = await res.text();
+          if (cssText.includes('oklch')) {
+            cssText = cssText.replace(/oklch\([^)]+\)/g, 'rgb(120, 120, 120)');
+            
+            const tempStyle = document.createElement('style');
+            tempStyle.innerHTML = cssText;
+            document.head.appendChild(tempStyle);
+            temporaryStyles.push(tempStyle);
+            
+            originalLinks.push({ element: link, disabled: link.disabled });
+            link.disabled = true;
+          }
+        }
+      } catch (err) {
+        // Cross-origin link or network issue, skip
+        console.warn('Could not sanitize link stylesheet:', link.href, err);
+      }
+    }
+  } catch (err) {
+    console.error('Error during styles sanitization for html2canvas:', err);
+  }
+
+  try {
+    const canvas = await html2canvas(element, options);
+    return canvas;
+  } finally {
+    // Restore original <style> elements
+    for (const style of originalStyles) {
+      try {
+        style.element.innerHTML = style.content;
+      } catch (err) {
+        console.warn('Failed to restore style tag content', err);
+      }
+    }
+
+    // Remove temporary style tags
+    for (const tempStyle of temporaryStyles) {
+      try {
+        tempStyle.remove();
+      } catch (err) {
+        console.warn('Failed to remove temp style tag', err);
+      }
+    }
+
+    // Restore <link> elements
+    for (const linkObj of originalLinks) {
+      try {
+        linkObj.element.disabled = linkObj.disabled;
+      } catch (err) {
+        console.warn('Failed to restore link element disabled state', err);
+      }
+    }
   }
 }

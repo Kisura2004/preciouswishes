@@ -19,16 +19,24 @@ import {
   Send,
   Loader,
   Heart,
-  Undo
+  Undo,
+  ArrowLeft,
+  ArrowRight,
+  Volume2,
+  Check,
+  RotateCw,
+  RotateCcw,
+  ZoomIn,
+  ZoomOut,
+  Music
 } from 'lucide-react';
-import html2canvas from 'html2canvas';
-
 import { CardDesign, CardElement, CardOccasion } from '../types';
 import { OCCASIONS_LIST, PRESET_GRADIENTS, STICKERS_GALLERY, TEMPLATES_PRESETS, RATIO_PROFILES } from '../constants';
+import { MELODIES } from '../utils/audioSynth';
 import CardWorkspace from '../components/CardWorkspace';
 import EmojiImage from '../components/EmojiImage';
 import CardOpeningSimulation from '../components/CardOpeningSimulation';
-import { getEmojiSvgUrl, serializeCard, compressImageBase64 } from '../utils';
+import { getEmojiSvgUrl, serializeCard, compressImageBase64, safeHtml2Canvas } from '../utils';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';
 
 export default function Create() {
@@ -62,6 +70,57 @@ export default function Create() {
     ]
   });
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
+  const [currentStep, setCurrentStep] = useState<number>(1);
+
+  const adjustElement = (id: string, action: 'left' | 'right' | 'up' | 'down' | 'larger' | 'smaller' | 'rotateLeft' | 'rotateRight') => {
+    setDesign(prev => {
+      const updatedElements = prev.elements.map(el => {
+        if (el.id !== id) return el;
+        let newX = el.x;
+        let newY = el.y;
+        let newFontSize = el.fontSize || 18;
+        let newWidth = el.width || 120;
+        let newHeight = el.height || 100;
+        let newRotation = el.rotation || 0;
+
+        switch (action) {
+          case 'left': newX = Math.max(0, el.x - 4); break;
+          case 'right': newX = Math.min(100, el.x + 4); break;
+          case 'up': newY = Math.max(0, el.y - 4); break;
+          case 'down': newY = Math.min(100, el.y + 4); break;
+          case 'larger':
+            if (el.type === 'text') {
+              newFontSize = Math.min(100, newFontSize + 3);
+            } else {
+              newWidth = Math.min(500, newWidth + 15);
+              newHeight = Math.min(500, newHeight + 12);
+            }
+            break;
+          case 'smaller':
+            if (el.type === 'text') {
+              newFontSize = Math.max(8, newFontSize - 3);
+            } else {
+              newWidth = Math.max(25, newWidth - 15);
+              newHeight = Math.max(25, newHeight - 12);
+            }
+            break;
+          case 'rotateLeft': newRotation = (el.rotation - 15) % 360; break;
+          case 'rotateRight': newRotation = (el.rotation + 15) % 360; break;
+        }
+
+        return {
+          ...el,
+          x: newX,
+          y: newY,
+          fontSize: el.type === 'text' ? newFontSize : undefined,
+          width: el.type !== 'text' ? newWidth : undefined,
+          height: el.type !== 'text' ? newHeight : undefined,
+          rotation: newRotation
+        };
+      });
+      return { ...prev, elements: updatedElements };
+    });
+  };
 
   const currentRatio = design.aspectRatio || 'landscape';
   const profile = RATIO_PROFILES[currentRatio] || RATIO_PROFILES.landscape;
@@ -249,8 +308,8 @@ export default function Create() {
       const rawDataUrl = uploadEvent.target?.result as string;
       if (!rawDataUrl) return;
 
-      // Compress the image data to 380px maximum dimension at 60% quality
-      const compressedDataUrl = await compressImageBase64(rawDataUrl, 380);
+      // Compress the image data to 200px maximum dimension at 45% quality
+      const compressedDataUrl = await compressImageBase64(rawDataUrl, 200);
 
       const imgId = 'img_' + Math.random().toString(36).substring(2, 9);
       const newImgElement: CardElement = {
@@ -286,7 +345,7 @@ export default function Create() {
     const currentRatio = design.aspectRatio || 'landscape';
     const profile = RATIO_PROFILES[currentRatio] || RATIO_PROFILES.landscape;
 
-    const targetId = is3D ? 'preciouswishes-fold-printable-card' : 'preciouswishes-print-card';
+    const targetId = is3D ? 'preciouswishes-fold-printable-card' : 'preciouswishes-flat-printable-card';
     const element = document.getElementById(targetId);
     if (!element) {
       console.warn('Export target not found in DOM:', targetId);
@@ -294,26 +353,19 @@ export default function Create() {
     }
 
     await new Promise((resolve) => setTimeout(resolve, 150));
-    const originalTransform = element.style.transform;
 
     try {
-      if (!is3D) {
-        element.style.transform = 'none';
-      }
-
-      const canvas = await html2canvas(element, {
+      const canvas = await safeHtml2Canvas(element, {
         useCORS: true,
-        allowTaint: true,
+        allowTaint: false,
         scale: 2.0, // 2.0x is robust and high-definition
-        backgroundColor: is3D ? '#ffffff' : null,
+        backgroundColor: '#ffffff',
         logging: false,
+        scrollX: 0,
+        scrollY: 0,
         width: is3D ? profile.editorWidth * 2 : profile.editorWidth,
         height: profile.editorHeight
       });
-      
-      if (!is3D) {
-        element.style.transform = originalTransform;
-      }
       
       const cardImgData = canvas.toDataURL('image/png');
       setSnapshotImage(cardImgData); // Show interactive modal to bypass cross-origin browser frame limitations
@@ -332,9 +384,6 @@ export default function Create() {
         console.warn("Direct browser file trigger blocked by active iframe sandboxing. Displaying manual fallback interface.", dlErr);
       }
     } catch (err) {
-      if (!is3D) {
-        element.style.transform = originalTransform;
-      }
       console.error('Failed to snapshot card frame', err);
       setCustomAlert({
         title: 'Snapshot Action Needed',
@@ -344,18 +393,23 @@ export default function Create() {
   };
 
   return (
-    <div id="preciouswishes_app_applet" className="min-h-screen text-stone-850 flex flex-col font-sans selection:bg-amber-100 selection:text-stone-900 overflow-x-hidden">
+    <div id="preciouswishes_app_applet" className="min-h-screen text-stone-800 flex flex-col font-sans selection:bg-amber-100 selection:text-stone-900 overflow-x-hidden bg-[#faf8f4]">
       
-      {/* OCCASION QUICK SWITCH BAR */}
-      <div className="bg-stone-50 border-b border-stone-200/50 py-4 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-4">
-          <div className="flex items-center gap-2">
-            <ChevronLeft size={16} className="text-stone-400 cursor-pointer hover:text-stone-900" onClick={() => navigate(-1)} />
+      {/* ARTISAN THEMATIC SELECTION BAR */}
+      <div className="bg-gradient-to-r from-stone-100 via-[#fffdfa] to-stone-50 border-b border-stone-200 py-5 px-4 sm:px-6 relative shadow-[0_2px_10px_rgba(139,92,26,0.02)]">
+        <div className="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-5">
+          <div className="flex items-center gap-3">
+            <button 
+              onClick={() => navigate(-1)}
+              className="h-8 w-8 rounded-full bg-white border border-stone-200 flex items-center justify-center text-stone-500 hover:text-stone-900 hover:border-stone-400 hover:scale-105 transition-all shadow-xs cursor-pointer"
+            >
+              <ChevronLeft size={15} />
+            </button>
             <div>
-              <span className="text-[10px] text-stone-400 font-mono tracking-wider block uppercase">Active occasion</span>
-              <span className="text-xs font-bold text-stone-900 capitalize flex items-center gap-1.5">
-                <span>{OCCASIONS_LIST.find(o => o.id === selectedOccasion)?.icon || '🎉'}</span>
-                <span>{selectedOccasion} Theme</span>
+              <span className="text-[9px] text-amber-800 font-bold font-mono tracking-widest block uppercase">Bespoke Occasions</span>
+              <span className="text-sm font-extrabold text-stone-950 font-serif tracking-wide flex items-center gap-1.5">
+                <span className="text-base animate-pulse">{OCCASIONS_LIST.find(o => o.id === selectedOccasion)?.icon || '🎉'}</span>
+                <span>{selectedOccasion} Creative Suite</span>
               </span>
             </div>
           </div>
@@ -365,491 +419,908 @@ export default function Create() {
               <button
                 key={occ.id}
                 onClick={() => handleSelectOccasion(occ.id as CardOccasion)}
-                className={`rounded-full px-3 py-1.5 text-[10px] font-semibold tracking-wide transition whitespace-nowrap cursor-pointer ${
+                className={`rounded-xl px-4 py-2 text-[11px] font-bold tracking-wide transition-all duration-200 whitespace-nowrap cursor-pointer flex items-center gap-1.5 border ${
                   selectedOccasion === occ.id
-                    ? 'bg-stone-900 text-white shadow-xs'
-                    : 'bg-white border border-stone-200 text-stone-600 hover:text-stone-900 hover:border-stone-300'
+                    ? 'bg-stone-900 text-white border-stone-900 shadow-md scale-[1.02]'
+                    : 'bg-white border-stone-200/80 text-stone-600 hover:text-stone-900 hover:border-stone-350 hover:bg-stone-50/50'
                 }`}
               >
-                {occ.icon} {occ.label}
+                <span className="text-xs">{occ.icon}</span>
+                <span className="font-josefin uppercase tracking-wider text-[10px]">{occ.label}</span>
               </button>
             ))}
           </div>
         </div>
       </div>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 md:p-6 pb-20 overflow-x-hidden">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 md:p-8 pb-20 overflow-x-hidden">
         
-        {/* CANVAS INTERACTIVE FORMAT PICKER */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-stone-200/60 rounded-3xl p-6 shadow-xs font-sans transition-all mb-6">
-          <div className="space-y-1 text-left">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-stone-900 font-mono">
-              {canvasOption === 'flat' ? '🎨 Editor Workspace' : '🎁 3D Envelope Presentation'}
-            </h3>
-            <p className="text-[11px] text-stone-500 max-w-md">
-              {canvasOption === 'flat' 
-                ? 'Drag text layers, place cozy emoji stamps, change proportions and paint background colors.' 
-                : 'Preview realistic double-sided folding cover details, envelope slide physics, and synth melodies.'}
-            </p>
+        {/* WIZARD PROGRESS STEP TRACKER */}
+        <div className="bg-white border border-stone-200 rounded-[28px] p-6 shadow-sm mb-8 font-sans">
+          {/* Progress Steps for Tablet and Desktop */}
+          <div className="hidden md:flex items-center justify-between relative">
+            <div className="absolute top-1/2 left-4 right-4 h-1 bg-stone-100 -translate-y-1/2 z-0" />
+            <div 
+              className="absolute top-1/2 left-4 h-1 bg-amber-500 -translate-y-1/2 z-0 transition-all duration-300"
+              style={{ width: `${((currentStep - 1) / 4) * 96}%` }}
+            />
+            
+            {[
+              { num: 1, label: 'Celebration', icon: '🎈', desc: 'Pick occasion' },
+              { num: 2, label: 'Greetings', icon: '✍️', desc: 'Cover & messages' },
+              { num: 3, label: 'Photos & Stamps', icon: '🖼️', desc: 'Add decorations' },
+              { num: 4, label: 'Music Tune', icon: '🎵', desc: 'Add background melody' },
+              { num: 5, label: 'Send in 3D!', icon: '🎁', desc: 'Preview & share link' },
+            ].map((step) => (
+              <button
+                key={step.num}
+                onClick={() => {
+                  setCurrentStep(step.num);
+                  setCanvasOption(step.num === 5 ? '3D' : 'flat');
+                  setSelectedElementId(null);
+                }}
+                className="relative z-10 flex flex-col items-center group cursor-pointer focus:outline-none"
+              >
+                <div 
+                  className={`h-12 w-12 rounded-full flex items-center justify-center text-lg font-bold border-2 transition-all duration-200 ${
+                    currentStep === step.num
+                      ? 'bg-amber-500 border-amber-500 text-white shadow-md scale-110'
+                      : currentStep > step.num
+                      ? 'bg-stone-900 border-stone-900 text-white'
+                      : 'bg-white border-stone-300 text-stone-500 hover:border-stone-400'
+                  }`}
+                >
+                  {currentStep > step.num ? <Check size={18} /> : <span>{step.icon}</span>}
+                </div>
+                <span className={`text-[11px] font-bold mt-2 font-serif ${currentStep === step.num ? 'text-amber-800' : 'text-stone-600'}`}>
+                  {step.label}
+                </span>
+                <span className="text-[9px] text-stone-400">{step.desc}</span>
+              </button>
+            ))}
           </div>
 
-          {/* Segmented Switch Control */}
-          <div className="flex bg-stone-100 p-1 rounded-2xl border border-stone-200/50 self-start sm:self-auto">
-            <button
-              onClick={() => setCanvasOption('flat')}
-              className={`px-4.5 py-1.5 text-[11px] font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                canvasOption === 'flat'
-                  ? 'bg-stone-900 text-white shadow-xs'
-                  : 'text-stone-500 hover:text-stone-900'
-              }`}
-            >
-              <Layout size={11} />
-              <span>Flat Canvas</span>
-            </button>
+          {/* Simple Mobile Stepper */}
+          <div className="md:hidden flex items-center justify-between text-left">
+            <div>
+              <span className="text-[9px] font-bold text-amber-800 uppercase tracking-widest block font-mono">Step {currentStep} of 5</span>
+              <h3 className="text-lg font-bold font-serif text-stone-900 flex items-center gap-1.5 mt-0.5">
+                <span>
+                  {currentStep === 1 && '🎈 Choose Celebration'}
+                  {currentStep === 2 && '✍️ Write Your Messages'}
+                  {currentStep === 3 && '🖼️ Add Photos & Stamps'}
+                  {currentStep === 4 && '🎵 Choose Sweet Melody'}
+                  {currentStep === 5 && '🎁 Preview & Send Card'}
+                </span>
+              </h3>
+            </div>
+            <div className="text-[26px] font-serif bg-stone-50 h-12 w-12 rounded-2xl flex items-center justify-center border border-stone-200 shadow-inner">
+              {currentStep === 1 && '🎈'}
+              {currentStep === 2 && '✍️'}
+              {currentStep === 3 && '🖼️'}
+              {currentStep === 4 && '🎵'}
+              {currentStep === 5 && '🎁'}
+            </div>
+          </div>
+        </div>
 
+        {/* STEPPER NAVIGATION BUTTONS FOR ACCESSIBILITY */}
+        <div className="flex justify-between items-center gap-4 mb-8">
+          <button
+            onClick={() => {
+              if (currentStep > 1) {
+                const prev = currentStep - 1;
+                setCurrentStep(prev);
+                setCanvasOption(prev === 5 ? '3D' : 'flat');
+                setSelectedElementId(null);
+              }
+            }}
+            disabled={currentStep === 1}
+            className={`flex items-center gap-2 rounded-2xl px-5 py-4 text-xs font-bold transition-all shadow-xs border ${
+              currentStep === 1
+                ? 'bg-stone-50 text-stone-300 border-stone-100 cursor-not-allowed'
+                : 'bg-white hover:bg-stone-50 border-stone-300 text-stone-700 active:scale-[0.98] cursor-pointer'
+            }`}
+          >
+            <ArrowLeft size={14} />
+            <span className="font-josefin uppercase tracking-wider text-[11px]">Go Back</span>
+          </button>
+
+          {currentStep < 5 ? (
             <button
               onClick={() => {
-                setCanvasOption('3D');
+                const next = currentStep + 1;
+                setCurrentStep(next);
+                setCanvasOption(next === 5 ? '3D' : 'flat');
                 setSelectedElementId(null);
               }}
-              className={`px-4.5 py-1.5 text-[11px] font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                canvasOption === '3D'
-                  ? 'bg-stone-900 text-white shadow-xs'
-                  : 'text-stone-500 hover:text-stone-900'
-              }`}
+              className="flex items-center gap-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white px-8 py-4 text-xs font-bold transition-all shadow-md active:scale-[0.98] cursor-pointer border-2 border-amber-600 animate-pulse"
+              style={{ animationDuration: '4s' }}
             >
-              <Mail size={11} />
-              <span>3D Envelope</span>
+              <span className="font-josefin uppercase tracking-wider text-[11px]">Next Step</span>
+              <ArrowRight size={14} />
             </button>
+          ) : (
+            <button
+              onClick={() => generateShareableLink()}
+              className="flex items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-4 text-xs font-bold transition-all shadow-md active:scale-[0.98] cursor-pointer border-2 border-emerald-700"
+            >
+              <Send size={14} />
+              <span className="font-josefin uppercase tracking-wider text-[11px]">Get Shareable Link</span>
+            </button>
+          )}
+        </div>
+
+        {/* STEP CONTENT SWITCHER */}
+        {currentStep === 1 && (
+          <div className="space-y-6 animate-fadeIn">
+            <div className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200/60 rounded-3xl p-6 shadow-xs text-left">
+              <h3 className="text-base font-bold font-serif text-amber-950 flex items-center gap-1.5">
+                <span>🎈 Step 1: Choose What We Are Celebrating!</span>
+              </h3>
+              <p className="text-xs text-stone-600 leading-relaxed mt-1">
+                Select an occasion below. We will instantly load a beautiful, pre-made template with perfect colors, cute stickers, and background music so you don't have to start from scratch!
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              {OCCASIONS_LIST.map((occ) => {
+                const isSelected = selectedOccasion === occ.id;
+                return (
+                  <button
+                    key={occ.id}
+                    onClick={() => {
+                      handleSelectOccasion(occ.id as CardOccasion);
+                      // Automatically advance to Step 2 to keep it super simple!
+                      setCurrentStep(2);
+                      setCanvasOption('flat');
+                    }}
+                    className={`rounded-2xl p-5 border text-left transition-all duration-200 flex items-start gap-4 shadow-xs hover:shadow-md cursor-pointer ${
+                      isSelected
+                        ? 'border-amber-500 bg-amber-50/70 shadow-md ring-2 ring-amber-400'
+                        : 'border-stone-200 bg-white hover:border-amber-300 hover:bg-stone-50/50'
+                    }`}
+                  >
+                    <span className="text-4xl bg-white h-14 w-14 rounded-2xl border border-stone-150 flex items-center justify-center shrink-0 shadow-xs">
+                      {occ.icon}
+                    </span>
+                    <div className="space-y-1">
+                      <h4 className="text-sm font-extrabold text-stone-900 capitalize font-serif">{occ.label}</h4>
+                      <p className="text-[11px] text-stone-500 leading-normal">
+                        {occ.id === 'birthday' && 'Celebrate birthdays with candle chimes & cute cake stickers.'}
+                        {occ.id === 'christmas' && 'Send warm holiday blessings with beautiful Christmas music.'}
+                        {occ.id === 'wedding' && 'Wish the lovely newlyweds a beautiful lifetime of happiness.'}
+                        {occ.id === 'anniversary' && 'Honor sweet couples or your own marriage milestone.'}
+                        {occ.id === 'getwell' && 'Bring a warm, quiet comfort to someone feeling unwell.'}
+                        {occ.id === 'thankyou' && 'Show heartfelt appreciation to a sweet, helping hand.'}
+                        {occ.id === 'congratulations' && 'Celebrate graduations, promotions, or big wins.'}
+                        {occ.id === 'goodluck' && 'Say bon voyage and wish them best of luck for the future.'}
+                        {occ.id === 'apology' && 'Send a quiet, gentle message of peace and comfort.'}
+                        {!['birthday', 'christmas', 'wedding', 'anniversary', 'getwell', 'thankyou', 'congratulations', 'goodluck', 'apology'].includes(occ.id) && 'Design custom interactive congratulations and blessings.'}
+                      </p>
+                      <span className="text-[9px] text-amber-700 font-bold block pt-1 uppercase tracking-wider font-mono">
+                        {isSelected ? '✓ Currently Selected' : 'Click to Load →'}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-        {/* UNIFIED TACTILE 3D ACTIONS BAR */}
-        <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-4 bg-stone-50/60 p-4 rounded-3xl border border-stone-200/50 mb-6 font-sans">
-          <button
-            onClick={handleResetCard}
-            className="w-full sm:w-auto relative inline-flex items-center justify-center gap-2 rounded-xl border border-rose-950 bg-rose-50 text-rose-950 px-5 py-2.5 text-xs font-bold shadow-[3px_3px_0px_0px_rgba(159,18,57,1)] hover:shadow-[1px_1px_0px_0px_rgba(159,18,57,1)] hover:translate-x-[1px] hover:translate-y-[1px] active:shadow-[0px_0px_0px_0px_rgba(159,18,57,1)] active:translate-x-[2px] active:translate-y-[2px] transition-all cursor-pointer tracking-wide duration-100"
-            title="Reset layout canvas to defaults"
-          >
-            <Trash2 size={13} className="text-rose-700" />
-            <span>Reset Canvas</span>
-          </button>
+        )}
 
-          <button
-            onClick={() => executeCardSnapshot()}
-            className="w-full sm:w-auto relative inline-flex items-center justify-center gap-2 rounded-xl border border-stone-900 bg-stone-100 text-stone-900 px-5 py-2.5 text-xs font-bold shadow-[3px_3px_0px_0px_rgba(28,25,23,1)] hover:shadow-[1px_1px_0px_0px_rgba(28,25,23,1)] hover:translate-x-[1px] hover:translate-y-[1px] active:shadow-[0px_0px_0px_0px_rgba(28,25,23,1)] active:translate-x-[2px] active:translate-y-[2px] transition-all cursor-pointer tracking-wide duration-100"
-            title="Save PNG image file"
-          >
-            <Download size={13} />
-            <span>Download HD Image</span>
-          </button>
-
-          <button
-            onClick={() => generateShareableLink()}
-            className="w-full sm:w-auto relative inline-flex items-center justify-center gap-2 rounded-xl border border-stone-900 bg-stone-900 text-white px-6 py-2.5 text-xs font-bold shadow-[3px_3px_0px_0px_rgba(0,0,0,0.25)] hover:shadow-[1px_1px_0px_0px_rgba(0,0,0,0.25)] hover:translate-x-[1px] hover:translate-y-[1px] active:shadow-[0px_0px_0px_0px_rgba(0,0,0,0.25)] active:translate-x-[2px] active:translate-y-[2px] transition-all cursor-pointer tracking-wide duration-100"
-            title="Generate custom share link for current canvas view"
-          >
-            <Send size={13} className="text-amber-300" />
-            <span>Copy Share Link</span>
-          </button>
-        </div>
-
-        {canvasOption === 'flat' ? (
-          <div className="space-y-6">
-            {/* Canvas design workspace board */}
-            <CardWorkspace
-              design={design}
-              onUpdateDesign={setDesign}
-              selectedElementId={selectedElementId}
-              onSelectElement={setSelectedElementId}
-            />
-
-            {/* CARD PROPERTIES SIDE-BY-SIDE CONTAINER */}
-            <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs space-y-6">
-              
-              <div className="border-b border-stone-100 pb-3 flex flex-wrap gap-2 items-center justify-between">
-                <h3 className="text-xs uppercase tracking-wider font-bold text-stone-900 font-mono flex items-center gap-1.5">
-                  <Palette size={13} className="text-stone-700" />
-                  <span>Card Backgrounds & Decorative Elements</span>
-                </h3>
-                <span className="text-[10px] text-stone-400 font-sans font-light hidden sm:inline">
-                  Customize card backgrounds, frames, ratios, presets, text layers, photos, and emoji stickers simultaneously
-                </span>
+        {currentStep === 2 && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-fadeIn">
+            {/* Left Column: Visual Canvas Preview */}
+            <div className="lg:col-span-7 space-y-4">
+              <div className="border border-stone-200 bg-white rounded-3xl p-4 shadow-sm">
+                <div className="flex justify-between items-center pb-2 mb-2 border-b border-stone-100">
+                  <span className="text-xs font-bold font-serif text-stone-700 flex items-center gap-1.5">
+                    <span>✨ Live Card Preview</span>
+                  </span>
+                  <span className="text-[10px] text-stone-400 font-sans">Inside layout</span>
+                </div>
+                <CardWorkspace
+                  design={design}
+                  onUpdateDesign={setDesign}
+                  selectedElementId={selectedElementId}
+                  onSelectElement={setSelectedElementId}
+                />
               </div>
 
-              {/* TWO COHESIVE COLUMNS SIDE-BY-SIDE ON DESKTOP, STACKED ON MOBILE */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-xs font-sans text-stone-800">
-                
-                {/* COLUMN 1: BACKGROUND CUSTOMIZATION */}
-                <div className="space-y-6">
-                  <div className="border-b border-stone-100 pb-2 mb-2">
-                    <h4 className="text-[11px] font-bold text-stone-950 font-serif tracking-wide flex items-center gap-1">
-                      <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span>1. Custom Canvas Style & Shape</span>
-                    </h4>
+              {/* Quick Preset Layouts */}
+              <div className="border border-stone-200 bg-white rounded-3xl p-5 shadow-sm text-left space-y-3">
+                <h4 className="text-xs font-bold text-stone-900 font-serif flex items-center gap-1">
+                  <span>🎨 Change Card Theme & Style</span>
+                </h4>
+                <p className="text-[11px] text-stone-500">
+                  Want to instantly change the style? Select any designer theme below to update colors:
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {TEMPLATES_PRESETS[selectedOccasion]?.map((tem, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setPendingTemplate(tem)}
+                      className="text-left rounded-xl p-2 border border-stone-200 hover:border-amber-400 flex items-center justify-between bg-stone-50/50 hover:bg-amber-50/20 text-stone-800 text-[10px] font-bold transition cursor-pointer"
+                    >
+                      <div className="h-4 w-4 rounded-full border border-stone-300" style={{ background: tem.backgroundGradient || tem.backgroundColor }} />
+                      <span className="truncate ml-1.5 flex-1 text-left">Theme #{idx + 1}</span>
+                      <span className="text-[8px] text-amber-700 font-mono uppercase">Load</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Super Simple inputs for Cover & Greetings */}
+            <div className="lg:col-span-5 space-y-6">
+              
+              {/* Cover Face Customization */}
+              <div className="border border-stone-200 bg-white rounded-3xl p-6 shadow-sm text-left space-y-4">
+                <div className="border-b border-stone-100 pb-2">
+                  <h3 className="text-sm font-bold text-stone-900 font-serif flex items-center gap-1.5">
+                    <span>📬 Step A: Front Cover of the Card</span>
+                  </h3>
+                  <p className="text-[11px] text-stone-400 leading-normal">
+                    This is what your friend sees on the front of the envelope before folding open!
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-stone-700 block">Main Cover Heading (Large Text)</label>
+                    <input
+                      type="text"
+                      value={design.coverTitle || ''}
+                      onChange={(e) => setDesign({ ...design, coverTitle: e.target.value })}
+                      className="w-full rounded-xl border border-stone-300 bg-white p-3 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-300 shadow-sm"
+                      placeholder="e.g. To a Wonderful Grandma..."
+                    />
                   </div>
 
-                  <div className="grid gap-6 sm:grid-cols-2">
-                    {/* Colors */}
-                    <div className="space-y-3">
-                      <h5 className="font-bold text-stone-900">Background Base</h5>
-                      <div className="flex flex-wrap gap-1.5">
-                        {PRESET_GRADIENTS.map((pre, idx) => (
-                          <button
-                            key={idx}
-                            onClick={() => {
-                              if (pre.value.includes('gradient')) {
-                                setDesign({ ...design, backgroundColor: '#ffffff', backgroundGradient: pre.value });
-                              } else {
-                                setDesign({ ...design, backgroundColor: pre.value, backgroundGradient: undefined });
-                              }
-                            }}
-                            className="h-7 w-12 rounded-lg border border-stone-200 transition-transform hover:scale-105 active:scale-95 shadow-xs overflow-hidden cursor-pointer"
-                            style={{ background: pre.value }}
-                            title={pre.name}
-                          />
-                        ))}
-                      </div>
-                      <div className="flex items-center gap-2 pt-1 border-t border-stone-150">
-                        <span className="text-stone-500 text-[10px]">Solid Hex:</span>
-                        <input
-                          type="color"
-                          value={design.backgroundColor}
-                          onChange={(e) => setDesign({ ...design, backgroundColor: e.target.value, backgroundGradient: undefined })}
-                          className="h-5 w-5 cursor-pointer rounded border border-stone-255 p-0 overflow-hidden bg-transparent"
-                        />
-                        <span className="font-mono text-[10px] text-stone-900">{design.backgroundColor}</span>
-                      </div>
-                    </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-stone-700 block">Cover Subtitle (Smaller text)</label>
+                    <input
+                      type="text"
+                      value={design.coverSubtitle || ''}
+                      onChange={(e) => setDesign({ ...design, coverSubtitle: e.target.value })}
+                      className="w-full rounded-xl border border-stone-300 bg-white p-3 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-300 shadow-sm"
+                      placeholder="e.g. Wishing You a Happy 80th Birthday!"
+                    />
+                  </div>
+                </div>
 
-                    {/* Proportions Ratio */}
-                    <div className="space-y-3">
-                      <h5 className="font-bold text-stone-900">Card Ratio Shape</h5>
-                      <div className="space-y-1.5 max-h-[120px] overflow-y-auto scrollbar-none">
-                        {Object.values(RATIO_PROFILES).map((prof) => {
-                          const isActive = design.aspectRatio === prof.id || (!design.aspectRatio && prof.id === 'landscape');
-                          return (
+                {/* Cover Colors */}
+                <div className="space-y-2 pt-2">
+                  <label className="text-[11px] font-bold text-stone-700 block">Cover Background Color</label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PRESET_GRADIENTS.map((pre, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => {
+                          if (pre.value.includes('gradient')) {
+                            setDesign({ ...design, coverColor: '#ffffff', coverGradient: pre.value });
+                          } else {
+                            setDesign({ ...design, coverColor: pre.value, coverGradient: undefined });
+                          }
+                        }}
+                        className="h-8 w-14 rounded-lg border border-stone-200 transition hover:scale-105 active:scale-95 shadow-sm overflow-hidden cursor-pointer"
+                        style={{ background: pre.value }}
+                        title={pre.name}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Inside Greetings Messages */}
+              <div className="border border-stone-200 bg-white rounded-3xl p-6 shadow-sm text-left space-y-4">
+                <div className="border-b border-stone-100 pb-2">
+                  <h3 className="text-sm font-bold text-stone-900 font-serif flex items-center gap-1.5">
+                    <span>✍️ Step B: Personal Greeting Inside the Card</span>
+                  </h3>
+                  <p className="text-[11px] text-stone-400 leading-normal">
+                    Edit the text blocks on your card inside. Click on any box to customize the message, font sizes, and position!
+                  </p>
+                </div>
+
+                <div className="space-y-5 max-h-[400px] overflow-y-auto pr-1">
+                  {design.elements.filter(el => el.type === 'text').map((el, textIdx) => (
+                    <div key={el.id} className="bg-stone-50/80 p-4 rounded-2xl border border-stone-200 space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-[11px] font-bold text-amber-800 font-mono">Message Box #{textIdx + 1}</span>
+                        <button
+                          onClick={() => {
+                            setDesign({
+                              ...design,
+                              elements: design.elements.filter(item => item.id !== el.id)
+                            });
+                            if (selectedElementId === el.id) {
+                              setSelectedElementId(null);
+                            }
+                          }}
+                          className="text-red-500 hover:text-red-700 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Trash2 size={11} />
+                          <span>Delete</span>
+                        </button>
+                      </div>
+
+                      <textarea
+                        value={el.text || ''}
+                        onChange={(e) => {
+                          const updated = design.elements.map(item => {
+                            if (item.id === el.id) {
+                              return { ...item, text: e.target.value };
+                            }
+                            return item;
+                          });
+                          setDesign({ ...design, elements: updated });
+                        }}
+                        className="w-full rounded-xl border border-stone-300 bg-white p-2.5 text-xs text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-300 shadow-xs"
+                        rows={2}
+                        placeholder="Write your wishes here..."
+                      />
+
+                      {/* Giant Arrow buttons for easy position movement (Tremor-friendly) */}
+                      <div className="space-y-2 pt-1 border-t border-stone-200/50">
+                        <div className="flex justify-between items-center">
+                          <span className="text-[10px] font-bold text-stone-500">✏️ Move Message on Card</span>
+                          <span className="text-[9px] text-stone-400">Easy taps instead of dragging</span>
+                        </div>
+                        
+                        <div className="flex items-center gap-2 justify-center bg-white p-2 rounded-xl border border-stone-150">
+                          <button
+                            onClick={() => adjustElement(el.id, 'left')}
+                            className="bg-stone-100 hover:bg-stone-200 p-2 rounded-lg text-stone-700 text-xs font-bold cursor-pointer transition"
+                            title="Move Left"
+                          >
+                            ⬅️ Left
+                          </button>
+                          <div className="flex flex-col gap-1">
                             <button
-                              key={prof.id}
-                              onClick={() => setDesign({ ...design, aspectRatio: prof.id })}
-                              className={`w-full rounded-xl border p-2 flex items-center gap-2 text-left transition cursor-pointer text-[10px] ${
-                                isActive
-                                  ? 'border-stone-900 bg-[#fff9f0] font-bold text-[#92400e] shadow-xs'
-                                  : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
-                              }`}
+                              onClick={() => adjustElement(el.id, 'up')}
+                              className="bg-stone-100 hover:bg-stone-200 px-3 py-1.5 rounded-lg text-stone-700 text-xs font-bold cursor-pointer transition"
+                              title="Move Up"
                             >
-                              <span className="text-sm">{prof.icon}</span>
-                              <div className="flex-1 min-w-0">
-                                <p className="font-bold truncate leading-tight">{prof.label}</p>
-                                <p className="text-[8px] text-amber-700/80 font-mono mt-0.5">{prof.editorWidth} × {prof.editorHeight} px</p>
-                              </div>
+                              ⬆️ Up
                             </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid gap-6 sm:grid-cols-2 pt-2 border-t border-stone-100">
-                    {/* Patterns */}
-                    <div className="space-y-3">
-                      <h5 className="font-bold text-stone-900">Overlay Patterns</h5>
-                      <div className="grid grid-cols-1 gap-1.5 max-h-[140px] overflow-y-auto scrollbar-none">
-                        {[
-                          { id: 'none', label: 'Solid Color Only', sample: 'bg-white' },
-                          { id: 'dots', label: 'Charcoal Microdots ⬝', sample: 'pattern-dots bg-white' },
-                          { id: 'dots-white', label: 'White Magicdots ⬝', sample: 'pattern-dots-white bg-amber-50' },
-                          { id: 'stripes', label: 'Atmosphere Stripes //', sample: 'pattern-stripes bg-white' },
-                          { id: 'stripes-white', label: 'Elegance Stripes //', sample: 'pattern-stripes-white bg-amber-50' },
-                        ].map((pat) => (
-                          <button
-                            key={pat.id}
-                            onClick={() => setDesign({ ...design, backgroundPattern: pat.id })}
-                            className={`rounded-xl border px-2 py-1.5 flex items-center justify-between text-left transition cursor-pointer text-[10px] ${
-                              design.backgroundPattern === pat.id || (!design.backgroundPattern && pat.id === 'none')
-                                ? 'border-stone-900 bg-stone-100/30 font-bold text-stone-950 shadow-sm'
-                                : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-50'
-                            }`}
-                          >
-                            <span>{pat.label}</span>
-                            <div className={`h-3 w-3 rounded border border-stone-200/60 ${pat.sample}`} />
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Layout presets */}
-                    <div className="space-y-3">
-                      <h5 className="font-bold text-stone-900">Preset Layouts</h5>
-                      <div className="space-y-1.5 max-h-[140px] overflow-y-auto scrollbar-none">
-                        {TEMPLATES_PRESETS[selectedOccasion]?.map((tem, idx) => (
-                          <button
-                            key={idx}
-                            onClick={() => {
-                              setPendingTemplate(tem);
-                            }}
-                            style={{ background: tem.backgroundGradient || tem.backgroundColor }}
-                            className="w-full text-left rounded-xl p-2 border border-stone-200 hover:border-amber-400 hover:scale-[1.01] flex justify-between items-center transition-all font-bold text-[10px] bg-[#fffdfa] text-stone-900 shadow-sm cursor-pointer"
-                          >
-                            <span className="text-stone-900 bg-stone-50 shadow-xs px-2 py-0.5 rounded-md border border-stone-250">
-                              Preset #{idx + 1}
-                            </span>
-                            <span className="text-amber-700 font-mono text-[8px] uppercase">Load</span>
-                          </button>
-                        )) || (
-                          <p className="text-stone-400 italic">No templates configured for this custom event.</p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* COVER PAGE (FRONT) CUSTOMIZATION */}
-                  <div className="space-y-4 pt-4 border-t border-stone-200">
-                    <div className="border-b border-stone-100 pb-1.5">
-                      <h4 className="text-[11px] font-bold text-stone-950 font-serif tracking-wide flex items-center gap-1">
-                        <div className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" />
-                        <span>3. Cover Page Design (Front Face)</span>
-                      </h4>
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <label className="block text-stone-500 font-mono text-[9px] uppercase tracking-wide">Cover Title</label>
-                        <input
-                          type="text"
-                          value={design.coverTitle || ''}
-                          onChange={(e) => setDesign({ ...design, coverTitle: e.target.value })}
-                          className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs text-stone-900 focus:outline-none focus:ring-1 focus:ring-rose-300 shadow-sm"
-                          placeholder="A Special Greeting..."
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label className="block text-stone-500 font-mono text-[9px] uppercase tracking-wide">Cover Subtitle</label>
-                        <input
-                          type="text"
-                          value={design.coverSubtitle || ''}
-                          onChange={(e) => setDesign({ ...design, coverSubtitle: e.target.value })}
-                          className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs text-stone-900 focus:outline-none focus:ring-1 focus:ring-rose-300 shadow-sm"
-                          placeholder="For Someone Beautiful"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="space-y-2">
-                        <h5 className="font-bold text-stone-900 text-[10px] uppercase font-mono">Cover Base Color</h5>
-                        <div className="flex flex-wrap gap-1">
-                          {PRESET_GRADIENTS.slice(0, 8).map((pre, idx) => (
                             <button
-                              key={idx}
-                              onClick={() => {
-                                if (pre.value.includes('gradient')) {
-                                  setDesign({ ...design, coverColor: '#ffffff', coverGradient: pre.value });
-                                } else {
-                                  setDesign({ ...design, coverColor: pre.value, coverGradient: undefined });
-                                }
-                              }}
-                              className="h-6 w-10 rounded-md border border-stone-200 transition-transform hover:scale-105 active:scale-95 shadow-xs overflow-hidden cursor-pointer"
-                              style={{ background: pre.value }}
-                              title={pre.name}
-                            />
-                          ))}
+                              onClick={() => adjustElement(el.id, 'down')}
+                              className="bg-stone-100 hover:bg-stone-200 px-3 py-1.5 rounded-lg text-stone-700 text-xs font-bold cursor-pointer transition"
+                              title="Move Down"
+                            >
+                              ⬇️ Down
+                            </button>
+                          </div>
+                          <button
+                            onClick={() => adjustElement(el.id, 'right')}
+                            className="bg-stone-100 hover:bg-stone-200 p-2 rounded-lg text-stone-700 text-xs font-bold cursor-pointer transition"
+                            title="Move Right"
+                          >
+                            ➡️ Right
+                          </button>
                         </div>
                       </div>
 
-                      <div className="space-y-2">
-                        <h5 className="font-bold text-stone-900 text-[10px] uppercase font-mono">Cover Patterns</h5>
+                      {/* Font size adjustments */}
+                      <div className="flex items-center justify-between pt-1">
+                        <span className="text-[10px] font-bold text-stone-500">🔍 Text Size</span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => adjustElement(el.id, 'smaller')}
+                            className="bg-stone-100 hover:bg-stone-200 h-7 px-3 rounded-lg text-stone-800 font-bold text-xs cursor-pointer"
+                          >
+                            ➖ Smaller
+                          </button>
+                          <span className="font-mono text-xs font-bold px-2 text-stone-800">{el.fontSize || 18} px</span>
+                          <button
+                            onClick={() => adjustElement(el.id, 'larger')}
+                            className="bg-stone-100 hover:bg-stone-200 h-7 px-3 rounded-lg text-stone-800 font-bold text-xs cursor-pointer"
+                          >
+                            ➕ Larger
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Colors selection */}
+                      <div className="space-y-1.5 pt-1">
+                        <span className="text-[10px] font-bold text-stone-500 block">🎨 Letter Color</span>
                         <div className="flex gap-1.5">
                           {[
-                            { id: 'none', label: 'Solid' },
-                            { id: 'stars', label: '⭐ Stars' },
-                            { id: 'stripes', label: '斜 Stripes' },
-                          ].map((pat) => (
+                            { hex: '#000000', label: 'Black' },
+                            { hex: '#dc2626', label: 'Red' },
+                            { hex: '#1e3a8a', label: 'Royal Blue' },
+                            { hex: '#059669', label: 'Emerald' },
+                            { hex: '#d97706', label: 'Gold' },
+                            { hex: '#db2777', label: 'Pink' },
+                          ].map(color => (
                             <button
-                              key={pat.id}
-                              onClick={() => setDesign({ ...design, coverPattern: pat.id })}
-                              className={`flex-1 rounded-lg border px-2 py-1 text-[9px] text-center font-bold transition cursor-pointer ${
-                                design.coverPattern === pat.id || (!design.coverPattern && pat.id === 'none')
-                                  ? 'border-stone-900 bg-stone-100 font-bold text-stone-950 shadow-sm'
-                                  : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-50'
+                              key={color.hex}
+                              onClick={() => {
+                                const updated = design.elements.map(item => {
+                                  if (item.id === el.id) return { ...item, color: color.hex };
+                                  return item;
+                                });
+                                setDesign({ ...design, elements: updated });
+                              }}
+                              className={`h-6 w-6 rounded-full border shadow-xs transition-transform hover:scale-110 cursor-pointer ${
+                                el.color === color.hex ? 'ring-2 ring-stone-900 border-white' : 'border-stone-200'
                               }`}
-                            >
-                              {pat.label}
-                            </button>
+                              style={{ backgroundColor: color.hex }}
+                              title={color.label}
+                            />
                           ))}
                         </div>
                       </div>
                     </div>
-
-                    {/* COVER CUSTOM BACKDROP IMAGE UPLOAD */}
-                    <div className="space-y-2.5 pt-1">
-                      <div className="flex justify-between items-center">
-                        <span className="font-bold text-stone-900 text-[10px] uppercase font-mono">Cover Graphic / Image</span>
-                        {design.coverImage && (
-                          <button
-                            onClick={() => setDesign({ ...design, coverImage: undefined, coverImageFull: false })}
-                            className="text-red-500 hover:text-red-700 text-[9px] font-bold cursor-pointer"
-                          >
-                            Remove Cover Image
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="flex flex-col sm:flex-row gap-3 items-center">
-                        <label className="flex-1 w-full flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white p-2.5 hover:border-rose-400 hover:bg-rose-50/5 text-center transition cursor-pointer shadow-xs text-[10px]">
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) {
-                                const reader = new FileReader();
-                                reader.onload = async (event) => {
-                                  if (event.target?.result) {
-                                    const rawDataUrl = event.target.result as string;
-                                    const compressedDataUrl = await compressImageBase64(rawDataUrl, 380);
-                                    setDesign({ ...design, coverImage: compressedDataUrl });
-                                  }
-                                };
-                                reader.readAsDataURL(file);
-                              }
-                            }}
-                            className="hidden"
-                          />
-                          <ImageIcon size={12} className="text-rose-500" />
-                          <span className="font-bold text-stone-700">Upload Cover Image</span>
-                        </label>
-
-                        {design.coverImage && (
-                          <button
-                            onClick={() => setDesign({ ...design, coverImageFull: !design.coverImageFull })}
-                            className={`flex-1 w-full rounded-xl border p-2 text-center text-[10px] font-bold transition cursor-pointer ${
-                              design.coverImageFull
-                                ? 'border-rose-500 bg-rose-50 text-rose-700 shadow-xs'
-                                : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
-                            }`}
-                          >
-                            {design.coverImageFull ? "✓ Full Cover Layout" : "Thumbnail Graphic Layout"}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
+                  ))}
                 </div>
 
-                {/* COLUMN 2: ADD ELEMENTS (TEXT, PHOTOS, STAMPS) */}
-                <div className="space-y-6 md:border-l md:border-stone-200 md:pl-8">
-                  <div className="border-b border-stone-100 pb-2 mb-2">
-                    <h4 className="text-[11px] font-bold text-stone-950 font-serif tracking-wide flex items-center gap-1">
-                      <div className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
-                      <span>2. Decorate & Add Elements</span>
-                    </h4>
-                  </div>
-
-                  {/* Add elements buttons row */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <button
-                      onClick={handleAddNewText}
-                      className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white p-3 hover:border-amber-400 hover:bg-amber-50/10 text-center transition cursor-pointer shadow-xs"
-                    >
-                      <div className="h-8 w-8 rounded-full bg-amber-50 text-amber-700 border border-stone-200 flex items-center justify-center">
-                        <Type size={14} />
-                      </div>
-                      <div>
-                        <span className="font-bold text-stone-900 text-[11px] block">Insert Text Layer</span>
-                        <span className="text-[9px] text-stone-500 font-sans">Type wishes anywhere</span>
-                      </div>
-                    </button>
-
-                    <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white p-3 hover:border-amber-400 hover:bg-amber-50/10 text-center transition cursor-pointer shadow-xs">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handlePictureUpload}
-                        className="hidden"
-                      />
-                      <div className="h-8 w-8 rounded-full bg-amber-50 text-amber-700 border border-stone-200 flex items-center justify-center">
-                        <ImageIcon size={14} />
-                      </div>
-                      <div>
-                        <span className="font-bold text-stone-900 text-[11px] block">Upload Photo</span>
-                        <span className="text-[9px] text-stone-500 font-sans">Insert custom JPG/PNG</span>
-                      </div>
-                    </label>
-                  </div>
-
-                  {/* Stickers / Stamps container */}
-                  <div className="space-y-3 pt-2 border-t border-stone-100">
-                    <div className="flex justify-between items-center flex-wrap gap-2">
-                      <h5 className="font-bold text-stone-900">Charming Stamps & Decals</h5>
-                      <div className="flex gap-1 bg-[#fffbf6] border border-stone-200 p-0.5 rounded-lg text-[9px] max-w-full overflow-x-auto scrollbar-none">
-                        {['all', 'birthday', 'wedding', 'congratulations', 'goodluck', 'getwell'].map((cat) => (
-                          <button
-                            key={cat}
-                            onClick={() => setStickerFilter(cat as any)}
-                            className={`px-1 rounded transition cursor-pointer font-sans uppercase text-[8px] tracking-wide ${
-                              stickerFilter === cat 
-                                ? 'bg-stone-900 text-white shadow-sm font-bold' 
-                                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100/50'
-                            }`}
-                          >
-                            {cat[0].toUpperCase() + cat.substring(1, 3)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-6 gap-1.5 bg-stone-50/50 p-2.5 rounded-2xl border border-stone-200 max-h-[135px] overflow-y-auto">
-                      {STICKERS_GALLERY.filter((st) => stickerFilter === 'all' || st.category === stickerFilter)
-                        .map((st) => (
-                          <button
-                            key={st.id}
-                            onClick={() => handleAddSticker(st.emoji)}
-                            className="h-9 flex items-center justify-center rounded-xl bg-white border border-stone-200 shadow-xs hover:scale-[1.08] hover:bg-amber-50/20 hover:border-amber-300 transition active:scale-90 cursor-pointer p-1"
-                            title={st.label}
-                          >
-                            <EmojiImage
-                              emoji={st.emoji}
-                              className="h-6 w-6 pointer-events-none select-none"
-                            />
-                          </button>
-                        ))}
-                    </div>
-                  </div>
-
-                </div>
-
+                <button
+                  onClick={handleAddNewText}
+                  className="w-full flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50 p-4 hover:border-amber-400 hover:bg-amber-50/10 text-center transition cursor-pointer shadow-xs"
+                >
+                  <Plus size={16} className="text-amber-700" />
+                  <span className="font-bold text-stone-900 text-xs">➕ Add Another Message Box</span>
+                </button>
               </div>
 
             </div>
-
           </div>
-        ) : (
-          <div className="space-y-6 animate-fadeIn font-sans">
-            {/* 3D INTERACTIVE CARD PRESENTATION BLOCK */}
-            <div className="bg-stone-50/80 border border-stone-200/60 rounded-3xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all">
-              <div className="space-y-1 text-left">
-                <span className="text-stone-400 text-[10px] font-mono tracking-wider font-semibold uppercase block">3D Interactive Presentation</span>
-                <h3 className="text-sm font-extrabold font-serif text-stone-900">
-                  🎁 Immersive Envelope Experience
-                </h3>
-                <p className="text-[11px] text-stone-500 leading-relaxed max-w-xl">
-                  Recipients will experience interactive folding cover pages, sliding physics envelope transitions, and beautiful synthesized soundtrack melodies. You can test opening and sharing it using the controls above.
-                </p>
+        )}
+
+        {currentStep === 3 && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-fadeIn">
+            {/* Left Column: Visual Card Canvas */}
+            <div className="lg:col-span-7 space-y-4">
+              <div className="border border-stone-200 bg-white rounded-3xl p-4 shadow-sm">
+                <div className="flex justify-between items-center pb-2 mb-2 border-b border-stone-100">
+                  <span className="text-xs font-bold font-serif text-stone-700 flex items-center gap-1.5">
+                    <span>✨ Live Card Preview</span>
+                  </span>
+                  <span className="text-[10px] text-stone-400 font-sans">Photos and stamps placement</span>
+                </div>
+                <CardWorkspace
+                  design={design}
+                  onUpdateDesign={setDesign}
+                  selectedElementId={selectedElementId}
+                  onSelectElement={setSelectedElementId}
+                />
               </div>
             </div>
 
-            <CardOpeningSimulation design={design} onUpdateDesign={setDesign} readOnly={false} />
+            {/* Right Column: Photo uploading and stamp adding */}
+            <div className="lg:col-span-5 space-y-6">
+              
+              {/* Photo Uploading Section */}
+              <div className="border border-stone-200 bg-white rounded-3xl p-6 shadow-sm text-left space-y-4">
+                <div className="border-b border-stone-100 pb-2">
+                  <h3 className="text-sm font-bold text-stone-900 font-serif flex items-center gap-1.5">
+                    <span>📸 Step A: Add a Family Photo or Picture</span>
+                  </h3>
+                  <p className="text-[11px] text-stone-450 leading-relaxed mt-0.5">
+                    Choose any photo from your phone, tablet, or computer to place inside the card! We will format it beautifully.
+                  </p>
+                </div>
 
-            <div className="flex justify-center pt-8 pb-3 border-t border-stone-200/50 mt-8 font-sans">
-              <button
-                onClick={() => setCanvasOption('flat')}
-                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-white border border-stone-300 text-stone-700 hover:border-stone-400 hover:text-stone-900 px-6 py-3 text-xs font-bold transition duration-150 active:scale-95 shadow-xs cursor-pointer hover:bg-stone-50"
-                title="Go back to flat editor layout"
-              >
-                <Layout size={14} className="text-stone-500 transition-transform group-hover:-translate-x-0.5" />
-                <span>Back to Flat Canvas Editor</span>
-              </button>
+                <label className="w-full flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50 p-6 hover:border-amber-400 hover:bg-amber-50/10 text-center transition cursor-pointer shadow-xs">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePictureUpload}
+                    className="hidden"
+                  />
+                  <div className="h-12 w-12 rounded-full bg-white border border-stone-200 flex items-center justify-center shadow-xs">
+                    <ImageIcon size={22} className="text-amber-700" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-stone-900 text-xs block">📷 Click here to select a Photo</span>
+                    <span className="text-[10px] text-stone-500 font-sans mt-0.5 block">Select JPG or PNG picture</span>
+                  </div>
+                </label>
+
+                {/* List of uploaded pictures on card with easy controls */}
+                {design.elements.filter(el => el.type === 'image').length > 0 && (
+                  <div className="space-y-4 pt-2">
+                    <span className="text-[11px] font-bold text-stone-500 block">🖼️ Adjust Your Photo Size & Position</span>
+                    {design.elements.filter(el => el.type === 'image').map((el, imgIdx) => (
+                      <div key={el.id} className="bg-stone-50 p-3.5 rounded-2xl border border-stone-200 space-y-3">
+                        <div className="flex justify-between items-center">
+                          <span className="text-[10px] font-bold text-stone-800">Photo #{imgIdx + 1}</span>
+                          <button
+                            onClick={() => {
+                              setDesign({ ...design, elements: design.elements.filter(item => item.id !== el.id) });
+                              if (selectedElementId === el.id) setSelectedElementId(null);
+                            }}
+                            className="text-red-500 hover:text-red-700 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                          >
+                            <Trash2 size={10} />
+                            <span>Delete Photo</span>
+                          </button>
+                        </div>
+
+                        {/* Movement Pad */}
+                        <div className="flex items-center gap-2 justify-center bg-white p-2 rounded-xl border border-stone-150">
+                          <button
+                            onClick={() => adjustElement(el.id, 'left')}
+                            className="bg-stone-100 hover:bg-stone-200 p-2 rounded-lg text-stone-700 text-xs font-bold cursor-pointer transition"
+                          >
+                            ⬅️ Left
+                          </button>
+                          <div className="flex flex-col gap-1">
+                            <button
+                              onClick={() => adjustElement(el.id, 'up')}
+                              className="bg-stone-100 hover:bg-stone-200 px-3 py-1 rounded-lg text-stone-700 text-xs font-bold cursor-pointer transition"
+                            >
+                              ⬆️ Up
+                            </button>
+                            <button
+                              onClick={() => adjustElement(el.id, 'down')}
+                              className="bg-stone-100 hover:bg-stone-200 px-3 py-1 rounded-lg text-stone-700 text-xs font-bold cursor-pointer transition"
+                            >
+                              ⬇️ Down
+                            </button>
+                          </div>
+                          <button
+                            onClick={() => adjustElement(el.id, 'right')}
+                            className="bg-stone-100 hover:bg-stone-200 p-2 rounded-lg text-stone-700 text-xs font-bold cursor-pointer transition"
+                          >
+                            ➡️ Right
+                          </button>
+                        </div>
+
+                        {/* Size Pad */}
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-bold text-stone-500">🔍 Photo Size</span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => adjustElement(el.id, 'smaller')}
+                              className="bg-stone-100 hover:bg-stone-200 h-7 px-3 rounded-lg text-stone-800 font-bold text-xs cursor-pointer"
+                            >
+                              ➖ Smaller
+                            </button>
+                            <button
+                              onClick={() => adjustElement(el.id, 'larger')}
+                              className="bg-stone-100 hover:bg-stone-200 h-7 px-3 rounded-lg text-stone-800 font-bold text-xs cursor-pointer"
+                            >
+                              ➕ Bigger
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Stamps / Stickers Section */}
+              <div className="border border-stone-200 bg-white rounded-3xl p-6 shadow-sm text-left space-y-4">
+                <div className="border-b border-stone-100 pb-2">
+                  <h3 className="text-sm font-bold text-stone-900 font-serif flex items-center gap-1.5">
+                    <span>🧸 Step B: Add Cute Stickers & Stamps</span>
+                  </h3>
+                  <p className="text-[11px] text-stone-450 leading-relaxed mt-0.5">
+                    Click on any decorative stamp below to place it inside your card. You can add as many as you like!
+                  </p>
+                </div>
+
+                {/* Stamp Categories Filter */}
+                <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+                  {['all', 'birthday', 'wedding', 'congratulations', 'goodluck', 'getwell'].map((cat) => (
+                    <button
+                      key={cat}
+                      onClick={() => setStickerFilter(cat as any)}
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition whitespace-nowrap cursor-pointer ${
+                        stickerFilter === cat 
+                          ? 'bg-stone-900 text-white border-stone-900 shadow-sm' 
+                          : 'bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100'
+                      }`}
+                    >
+                      {cat === 'all' ? '🌟 All Stamps' : cat.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Stamps List Grid */}
+                <div className="grid grid-cols-6 gap-2 bg-stone-50/50 p-3 rounded-2xl border border-stone-200 max-h-[160px] overflow-y-auto">
+                  {STICKERS_GALLERY.filter((st) => stickerFilter === 'all' || st.category === stickerFilter)
+                    .map((st) => (
+                      <button
+                        key={st.id}
+                        onClick={() => handleAddSticker(st.emoji)}
+                        className="h-11 flex items-center justify-center rounded-xl bg-white border border-stone-200 shadow-sm hover:scale-105 hover:border-amber-400 transition active:scale-95 cursor-pointer p-1"
+                        title={st.label}
+                      >
+                        <EmojiImage
+                          emoji={st.emoji}
+                          className="h-8 w-8 pointer-events-none select-none"
+                        />
+                      </button>
+                    ))}
+                </div>
+
+                {/* Stamp manual adjustment list */}
+                {design.elements.filter(el => el.type === 'sticker').length > 0 && (
+                  <div className="space-y-4 pt-2 border-t border-stone-100">
+                    <span className="text-[11px] font-bold text-stone-500 block">🧸 Adjust Your Placed Stamps</span>
+                    <div className="space-y-3.5 max-h-[220px] overflow-y-auto pr-1">
+                      {design.elements.filter(el => el.type === 'sticker').map((el, stkIdx) => (
+                        <div key={el.id} className="bg-stone-50 p-3 rounded-xl border border-stone-200 flex items-center justify-between gap-3 text-xs">
+                          <div className="flex items-center gap-2">
+                            <span className="bg-white border border-stone-150 h-8 w-8 rounded-lg flex items-center justify-center text-lg shadow-sm">
+                              <EmojiImage emoji={el.src || '✨'} className="h-6 w-6" />
+                            </span>
+                            <span className="font-bold text-stone-700">Stamp #{stkIdx + 1}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => adjustElement(el.id, 'left')}
+                              className="bg-white hover:bg-stone-100 h-7 w-7 rounded border border-stone-200 font-bold"
+                              title="Move Left"
+                            >
+                              ⬅️
+                            </button>
+                            <button
+                              onClick={() => adjustElement(el.id, 'right')}
+                              className="bg-white hover:bg-stone-100 h-7 w-7 rounded border border-stone-200 font-bold"
+                              title="Move Right"
+                            >
+                              ➡️
+                            </button>
+                            <button
+                              onClick={() => adjustElement(el.id, 'up')}
+                              className="bg-white hover:bg-stone-100 h-7 w-7 rounded border border-stone-200 font-bold"
+                              title="Move Up"
+                            >
+                              ⬆️
+                            </button>
+                            <button
+                              onClick={() => adjustElement(el.id, 'down')}
+                              className="bg-white hover:bg-stone-100 h-7 w-7 rounded border border-stone-200 font-bold"
+                              title="Move Down"
+                            >
+                              ⬇️
+                            </button>
+                            <button
+                              onClick={() => adjustElement(el.id, 'larger')}
+                              className="bg-white hover:bg-stone-100 h-7 w-7 rounded border border-stone-200 font-bold"
+                              title="Make Larger"
+                            >
+                              ➕
+                            </button>
+                            <button
+                              onClick={() => adjustElement(el.id, 'smaller')}
+                              className="bg-white hover:bg-stone-100 h-7 w-7 rounded border border-stone-200 font-bold"
+                              title="Make Smaller"
+                            >
+                              ➖
+                            </button>
+                            <button
+                              onClick={() => {
+                                setDesign({ ...design, elements: design.elements.filter(item => item.id !== el.id) });
+                                if (selectedElementId === el.id) setSelectedElementId(null);
+                              }}
+                              className="text-red-500 hover:text-red-700 font-bold px-1"
+                              title="Delete Stamp"
+                            >
+                              🗑️
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+            </div>
+          </div>
+        )}
+
+        {currentStep === 4 && (
+          <div className="max-w-2xl mx-auto space-y-6 animate-fadeIn">
+            {/* Music block header */}
+            <div className="border border-stone-200 bg-white rounded-3xl p-6 shadow-sm text-left space-y-4">
+              <div className="flex flex-col sm:flex-row items-center gap-4 border-b border-stone-100 pb-4">
+                <div className="h-16 w-16 rounded-full bg-amber-500 flex items-center justify-center text-white shrink-0 shadow-md">
+                  <Volume2 size={32} className="animate-bounce" />
+                </div>
+                <div className="space-y-1 text-center sm:text-left">
+                  <h3 className="text-lg font-bold text-stone-900 font-serif">
+                    🎵 Step 4: Pick a Beautiful Background Melody
+                  </h3>
+                  <p className="text-xs text-stone-500 leading-relaxed">
+                    When your friend opens this card online, beautiful background chimes will play automatically! Choose one of our soft melodies or upload your own song.
+                  </p>
+                </div>
+              </div>
+
+              {/* Melody selection buttons */}
+              <div className="space-y-4 pt-2">
+                <label className="text-xs font-bold text-stone-800 block">Select a Chime Composition Melody:</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    onClick={() => {
+                      setDesign({ ...design, musicTrack: 'none' });
+                    }}
+                    className={`text-left rounded-2xl p-4 border transition-all duration-200 flex items-center justify-between cursor-pointer ${
+                      (design.musicTrack === 'none' || !design.musicTrack)
+                        ? 'border-red-400 bg-red-50/50 font-bold text-red-950 shadow-xs'
+                        : 'border-stone-200 bg-stone-50/50 text-stone-700 hover:bg-stone-50'
+                    }`}
+                  >
+                    <div>
+                      <span className="text-xs font-bold block">🔇 Silent (No music)</span>
+                      <span className="text-[10px] text-stone-500 font-normal">A peaceful, quiet card.</span>
+                    </div>
+                  </button>
+
+                  {Object.entries(MELODIES).map(([id, melody]) => {
+                    const isSelected = design.musicTrack === id;
+                    return (
+                      <button
+                        key={id}
+                        onClick={() => {
+                          setDesign({ ...design, musicTrack: id });
+                        }}
+                        className={`text-left rounded-2xl p-4 border transition-all duration-200 flex items-center justify-between cursor-pointer ${
+                          isSelected
+                            ? 'border-amber-500 bg-amber-50/60 font-bold text-amber-950 shadow-xs'
+                            : 'border-stone-200 bg-stone-50/50 text-stone-700 hover:bg-stone-50'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <span className="text-xs font-bold block truncate">🎵 {melody.title}</span>
+                          <span className="text-[10px] text-stone-500 font-normal block truncate">
+                            {id === 'birthday' && 'Happy Birthday classic music-box chimes.'}
+                            {id === 'christmas' && 'Jingle bells and sweet Christmas magic.'}
+                            {id === 'wedding' && 'Beautiful soft wedding chime chords.'}
+                            {id === 'anniversary' && 'Loving ambient harp cords.'}
+                            {id === 'getwell' && 'Soft comforting breeze chimes.'}
+                            {id === 'thankyou' && 'Happy gratitude music-box bells.'}
+                            {id === 'congratulations' && 'Upbeat victory chimes.'}
+                            {id === 'goodluck' && 'Warm sailing music melodies.'}
+                            {id === 'apology' && 'Gentle soft apologetic chimes.'}
+                          </span>
+                        </div>
+                        {isSelected && (
+                          <span className="h-2 w-2 rounded-full bg-amber-500 animate-ping shrink-0 ml-2" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Custom Song Uploading block */}
+              <div className="border-t border-stone-100 pt-6 space-y-4 text-left">
+                <div className="flex justify-between items-center">
+                  <span className="text-xs font-bold text-stone-800">OR: Upload Your Own Audio File 🎵</span>
+                  {(design.customAudioUrl || design.customAudioBase64) && (
+                    <button
+                      onClick={() => {
+                        if (design.customAudioUrl) {
+                          try { URL.revokeObjectURL(design.customAudioUrl); } catch (e) {}
+                        }
+                        setDesign({
+                          ...design,
+                          customAudioUrl: undefined,
+                          customAudioBase64: undefined,
+                          customAudioName: undefined,
+                          musicTrack: 'none'
+                        });
+                      }}
+                      className="text-red-500 hover:text-red-700 text-[11px] font-bold cursor-pointer"
+                    >
+                      Remove My Song
+                    </button>
+                  )}
+                </div>
+
+                {(design.customAudioUrl || design.customAudioBase64) ? (
+                  <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-800">
+                        <Music size={18} />
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-stone-900 leading-tight">
+                          {design.customAudioName || 'My Uploaded Song'}
+                        </p>
+                        <p className="text-[10px] text-stone-500 mt-0.5">Uploaded & ready to play! ✓</p>
+                      </div>
+                    </div>
+                    <span className="text-xs text-amber-800 font-bold font-mono">Custom Track</span>
+                  </div>
+                ) : (
+                  <label className="w-full flex flex-col items-center justify-center gap-2.5 border-2 border-dashed border-stone-200 rounded-2xl p-6 bg-stone-50/30 hover:border-amber-400 hover:bg-amber-50/5 transition cursor-pointer text-center">
+                    <input
+                      type="file"
+                      accept="audio/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          if (file.size > 1.5 * 1024 * 1024) {
+                            alert("Please select an audio file under 1.5MB to make sure your card loads quickly for friends!");
+                            return;
+                          }
+                          const reader = new FileReader();
+                          reader.onload = async (event) => {
+                            if (event.target?.result) {
+                              const base64Data = event.target.result as string;
+                              const blobUrl = URL.createObjectURL(file);
+                              setDesign({
+                                ...design,
+                                customAudioUrl: blobUrl,
+                                customAudioBase64: base64Data,
+                                customAudioName: file.name,
+                                musicTrack: 'custom'
+                              });
+                            }
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                      className="hidden"
+                    />
+                    <div className="h-10 w-10 rounded-full bg-white border border-stone-150 flex items-center justify-center shadow-xs text-amber-700">
+                      <Music size={18} />
+                    </div>
+                    <div>
+                      <span className="font-bold text-stone-800 text-xs block">🎵 Click here to upload a Custom Song or Voice Memo</span>
+                      <span className="text-[10px] text-stone-400 font-sans mt-0.5 block">Accepts MP3, WAV or M4A files up to 1.5MB</span>
+                    </div>
+                  </label>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {currentStep === 5 && (
+          <div className="space-y-8 animate-fadeIn text-center">
+            
+            {/* Visual description */}
+            <div className="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-3xl p-6 shadow-xs max-w-2xl mx-auto text-center space-y-2">
+              <h3 className="text-base font-bold font-serif text-emerald-950 flex items-center justify-center gap-1.5">
+                <span>🎁 Your Interactive 3D Card is Complete!</span>
+              </h3>
+              <p className="text-xs text-stone-600 leading-relaxed max-w-xl mx-auto">
+                Below, you can test opening, unfolding, and playing your greeting card. Click on the envelope below to try it out! When you are ready, use the sharing buttons below.
+              </p>
+            </div>
+
+            {/* Immersive Simulation Block */}
+            <div className="max-w-4xl mx-auto border border-stone-200 bg-white rounded-[32px] p-6 shadow-md relative overflow-hidden">
+              <CardOpeningSimulation design={design} onUpdateDesign={setDesign} readOnly={false} />
+            </div>
+
+            {/* Ultimate Action Buttons */}
+            <div className="max-w-xl mx-auto bg-[#fffbf6] border border-amber-200/60 p-6 rounded-[28px] shadow-sm text-center space-y-4">
+              <h4 className="text-sm font-extrabold text-stone-900 font-serif">🎁 Ready to Send to Your Friends?</h4>
+              
+              <div className="flex flex-col sm:flex-row gap-3">
+                <button
+                  onClick={() => generateShareableLink()}
+                  className="flex-1 rounded-2xl bg-stone-950 hover:bg-stone-900 text-white p-4 text-xs font-bold shadow-md transition-all active:scale-[0.98] cursor-pointer border-2 border-stone-900 flex items-center justify-center gap-2"
+                >
+                  <Send size={14} className="text-yellow-400" />
+                  <span className="font-josefin uppercase tracking-wider text-[11px]">Copy Link & Send It</span>
+                </button>
+
+                <button
+                  onClick={() => executeCardSnapshot()}
+                  className="flex-1 rounded-2xl bg-white hover:bg-stone-50 text-stone-800 p-4 text-xs font-bold shadow-sm transition-all active:scale-[0.98] cursor-pointer border border-stone-300 flex items-center justify-center gap-2"
+                >
+                  <Download size={14} className="text-stone-500" />
+                  <span className="font-josefin uppercase tracking-wider text-[11px]">Download to Print</span>
+                </button>
+              </div>
+              
+              <p className="text-[10px] text-stone-500 leading-relaxed italic">
+                💡 Note: Sending the link is the best experience! When they click the link, they will see the envelope slide open, revealing your folding cover page, custom images, cute stamps, and playing the background music.
+              </p>
             </div>
           </div>
         )}
@@ -1053,9 +1524,9 @@ export default function Create() {
           height: `${profile.editorHeight}px`, 
           overflow: 'hidden', 
           pointerEvents: 'none',
-          zIndex: -9999
         }}
       >
+        {/* FOLDING PRINTABLE CARD (Double-sided) */}
         <div 
           id="preciouswishes-fold-printable-card" 
           style={{ 
@@ -1066,81 +1537,171 @@ export default function Create() {
             overflow: 'hidden'
           }}
         >
-        <div 
-          style={{ 
-            width: `${profile.editorWidth}px`, 
-            height: `${profile.editorHeight}px`, 
-            position: 'relative',
-            background: design.coverColor || '#fb7185',
-            backgroundImage: design.coverGradient || 'linear-gradient(to bottom right, #f43f5e, #fda4af)',
-            color: '#ffffff',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: '50px 60px'
-          }}
-        >
-          {design.coverPattern === 'stars' && (
-            <div className="absolute inset-0 opacity-15 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, white 10%, transparent 11%)', backgroundSize: '24px 24px' }} />
-          )}
-          {design.coverPattern === 'stripes' && (
-            <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: 'linear-gradient(45deg, white 25%, transparent 25%, transparent 75%, white 75%, white)', backgroundSize: '30px 30px' }} />
-          )}
-
-          <div className="absolute top-6 left-6 w-8 h-8 border-t-4 border-l-4 border-white/30 rounded-tl-sm pointer-events-none" />
-          <div className="absolute bottom-6 right-6 w-8 h-8 border-b-4 border-r-4 border-white/30 rounded-br-sm pointer-events-none" />
-
-          <div className="flex justify-between items-center relative z-10 w-full font-sans">
-            <span className="text-xs font-mono tracking-widest text-[#fffdfa]/80 bg-white/10 px-3.5 py-1 rounded-full capitalize">
-              🎉 {design.occasion} Edition
-            </span>
-            <div className="h-9 w-9 rounded-full bg-white/15 flex items-center justify-center">
-              <Heart size={16} className="text-rose-100" />
-            </div>
-          </div>
-
-          <div className="flex-1 flex flex-col items-center justify-center gap-6 text-center py-6 relative z-10 font-sans">
-            {design.coverImage ? (
-              <div className="h-44 w-36 rounded-2xl border-4 border-white/85 shadow-lg overflow-hidden bg-rose-50/20 rotate-[-2deg]">
-              <img src={design.coverImage} alt="Cover layout graphic" className="h-full w-full object-cover" crossOrigin="anonymous" referrerPolicy="no-referrer" />
-              </div>
-            ) : (
-              <div className="h-24 w-24 rounded-3xl bg-white/20 backdrop-blur-md flex items-center justify-center shadow-inner">
-                <EmojiImage emoji={design.elements?.[0]?.src || '💝'} className="h-16 w-16" />
-              </div>
+          <div 
+            style={{ 
+              width: `${profile.editorWidth}px`, 
+              height: `${profile.editorHeight}px`, 
+              position: 'relative',
+              background: design.coverColor || '#fb7185',
+              backgroundImage: design.coverGradient || 'linear-gradient(to bottom right, #f43f5e, #fda4af)',
+              color: '#ffffff',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              padding: '50px 60px'
+            }}
+          >
+            {design.coverPattern === 'stars' && (
+              <div className="absolute inset-0 opacity-15 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, white 10%, transparent 11%)', backgroundSize: '24px 24px' }} />
+            )}
+            {design.coverPattern === 'stripes' && (
+              <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: 'linear-gradient(45deg, white 25%, transparent 25%, transparent 75%, white 75%, white)', backgroundSize: '30px 30px' }} />
             )}
 
-            <div className="space-y-2">
-              <h2 className="text-3xl font-bold tracking-tight font-serif font-playfair leading-tight text-white drop-shadow-md">
-                {design.coverTitle || 'A Special Greeting...'}
-              </h2>
-              <p className="text-sm text-white/80 font-sans tracking-wide">
-                {design.coverSubtitle || 'For Someone Beautiful'}
-              </p>
+            <div className="absolute top-6 left-6 w-8 h-8 border-t-4 border-l-4 rounded-tl-sm pointer-events-none" style={{ borderColor: 'rgba(255, 255, 255, 0.3)' }} />
+            <div className="absolute bottom-6 right-6 w-8 h-8 border-b-4 border-r-4 rounded-br-sm pointer-events-none" style={{ borderColor: 'rgba(255, 255, 255, 0.3)' }} />
+
+            <div className="flex justify-between items-center relative z-10 w-full font-sans">
+              <span className="text-xs font-mono tracking-widest px-3.5 py-1 rounded-full capitalize" style={{ color: 'rgba(255, 253, 250, 0.8)', backgroundColor: 'rgba(255, 255, 255, 0.1)' }}>
+                🎉 {design.occasion} Edition
+              </span>
+              <div className="h-9 w-9 rounded-full flex items-center justify-center" style={{ backgroundColor: 'rgba(255, 255, 255, 0.15)' }}>
+                <Heart size={16} style={{ color: '#ffe4e6' }} />
+              </div>
+            </div>
+
+            <div className="flex-1 flex flex-col items-center justify-center gap-6 text-center py-6 relative z-10 font-sans">
+              {design.coverImage ? (
+                <div className="h-44 w-36 rounded-2xl border-4 shadow-lg overflow-hidden rotate-[-2deg]" style={{ borderColor: 'rgba(255, 255, 255, 0.85)', backgroundColor: 'rgba(255, 241, 242, 0.2)' }}>
+                  <img src={design.coverImage} alt="Cover layout graphic" className="h-full w-full object-cover" crossOrigin={design.coverImage?.startsWith('data:') ? undefined : 'anonymous'} referrerPolicy="no-referrer" />
+                </div>
+              ) : (
+                <div className="h-24 w-24 rounded-3xl backdrop-blur-md flex items-center justify-center shadow-inner" style={{ backgroundColor: 'rgba(255, 255, 255, 0.2)' }}>
+                  <EmojiImage emoji={design.elements?.[0]?.src || '💝'} className="h-16 w-16" />
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <h2 className="text-3xl font-bold tracking-tight font-serif font-playfair leading-tight text-white drop-shadow-md">
+                  {design.coverTitle || 'A Special Greeting...'}
+                </h2>
+                <p className="text-sm text-white/80 font-sans tracking-wide">
+                  {design.coverSubtitle || 'For Someone Beautiful'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center relative z-10 w-full font-sans">
+              <div className="h-0.5 flex-1" style={{ backgroundColor: 'rgba(255, 253, 250, 0.4)' }} />
+              <span className="px-4 text-[10px] uppercase font-bold tracking-widest font-sans" style={{ color: 'rgba(255, 255, 255, 0.85)' }}>Delivered With Love</span>
+              <div className="h-0.5 flex-1" style={{ backgroundColor: 'rgba(255, 253, 250, 0.4)' }} />
             </div>
           </div>
 
-          <div className="flex items-center justify-center relative z-10 w-full font-sans">
-            <div className="h-0.5 bg-[#fffdfa]/40 flex-1" />
-            <span className="px-4 text-[10px] uppercase font-bold tracking-widest text-white/85 font-sans">Delivered With Love</span>
-            <div className="h-0.5 bg-[#fffdfa]/40 flex-1" />
+          <div style={{ width: '0px', position: 'relative', height: '100%', zIndex: 30, borderLeft: '2px dashed #94a3b8' }}>
+            <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%) rotate(-90deg)', background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#475569', padding: '4px 10px', borderRadius: '8px', fontSize: '10px', fontFamily: 'monospace', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+              ✂️ FOLD HERE
+            </div>
+          </div>
+
+          <div 
+            style={{ 
+              width: `${profile.editorWidth}px`, 
+              height: `${profile.editorHeight}px`, 
+              position: 'relative',
+              background: design.backgroundColor || '#ffffff',
+              backgroundImage: design.backgroundGradient,
+              padding: '40px'
+            }}
+          >
+            {design.backgroundPattern === 'dots' && (
+              <div className="absolute inset-0 pattern-dots pointer-events-none" />
+            )}
+            {design.backgroundPattern === 'dots-white' && (
+              <div className="absolute inset-0 pattern-dots-white pointer-events-none" />
+            )}
+            {design.backgroundPattern === 'stripes' && (
+              <div className="absolute inset-0 pattern-stripes pointer-events-none" />
+            )}
+            {design.backgroundPattern === 'stripes-white' && (
+              <div className="absolute inset-0 pattern-stripes-white pointer-events-none" />
+            )}
+
+            <div className="w-full h-full relative" style={{ width: `${profile.editorWidth}px`, height: `${profile.editorHeight}px` }}>
+              {design.elements.map((el) => {
+                if (el.type === 'text') {
+                  return (
+                    <div
+                      key={el.id}
+                      style={{
+                        position: 'absolute',
+                        left: `${el.x}%`,
+                        top: `${el.y}%`,
+                        transform: `translate(-50%, -50%) rotate(${el.rotation}deg)`,
+                        fontFamily: el.fontFamily === 'font-sans' ? 'sans-serif' : el.fontFamily,
+                        fontSize: `${el.fontSize}px`,
+                        color: el.color || '#000000',
+                        textAlign: el.align || 'center',
+                        fontWeight: el.bold ? 'bold' : 'normal',
+                        fontStyle: el.italic ? 'italic' : 'normal',
+                        width: '80%'
+                      }}
+                    >
+                      {el.text}
+                    </div>
+                  );
+                } else if (el.type === 'sticker') {
+                  return (
+                    <div
+                      key={el.id}
+                      style={{
+                        position: 'absolute',
+                        left: `${el.x}%`,
+                        top: `${el.y}%`,
+                        transform: `translate(-50%, -50%) rotate(${el.rotation}deg)`,
+                        fontSize: `${el.fontSize || 40}px`
+                      }}
+                    >
+                      <EmojiImage emoji={el.src || '✨'} className="h-12 w-12" />
+                    </div>
+                  );
+                } else if (el.type === 'image') {
+                  return (
+                    <div
+                      key={el.id}
+                      style={{
+                        position: 'absolute',
+                        left: `${el.x}%`,
+                        top: `${el.y}%`,
+                        transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
+                        width: `${el.width || 120}px`,
+                        height: `${el.height || 100}px`,
+                        borderRadius: `${el.borderRadius || 8}px`,
+                        overflow: 'hidden',
+                        border: '3px solid white',
+                        boxShadow: '0 4px 10px rgba(0,0,0,0.1)'
+                      }}
+                    >
+                      <img src={el.src} className="w-full h-full object-cover" alt="Custom Card Element" crossOrigin={el.src?.startsWith('data:') ? undefined : 'anonymous'} referrerPolicy="no-referrer" />
+                    </div>
+                  );
+                }
+                return null;
+              })}
+            </div>
           </div>
         </div>
 
-        <div style={{ width: '0px', position: 'relative', height: '100%', zIndex: 30, borderLeft: '2px dashed #94a3b8' }}>
-          <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%) rotate(-90deg)', background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#475569', padding: '4px 10px', borderRadius: '8px', fontSize: '10px', fontFamily: 'monospace', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
-            ✂️ FOLD HERE
-          </div>
-        </div>
-
+        {/* FLAT LAYOUT PRINTABLE CARD (Inside only, no folds, no margins) */}
         <div 
+          id="preciouswishes-flat-printable-card" 
           style={{ 
             width: `${profile.editorWidth}px`, 
             height: `${profile.editorHeight}px`, 
             position: 'relative',
             background: design.backgroundColor || '#ffffff',
             backgroundImage: design.backgroundGradient,
-            padding: '40px'
+            overflow: 'hidden'
           }}
         >
           {design.backgroundPattern === 'dots' && (
@@ -1156,7 +1717,7 @@ export default function Create() {
             <div className="absolute inset-0 pattern-stripes-white pointer-events-none" />
           )}
 
-          <div className="w-full h-full relative" style={{ transform: `scale(${profile.blockScale})`, transformOrigin: 'top left', width: `${profile.editorWidth}px`, height: `${profile.editorHeight}px` }}>
+          <div className="w-full h-full relative" style={{ width: `${profile.editorWidth}px`, height: `${profile.editorHeight}px` }}>
             {design.elements.map((el) => {
               if (el.type === 'text') {
                 return (
@@ -1211,7 +1772,7 @@ export default function Create() {
                       boxShadow: '0 4px 10px rgba(0,0,0,0.1)'
                     }}
                   >
-                    <img src={el.src} className="w-full h-full object-cover" alt="Custom Card Element" crossOrigin="anonymous" referrerPolicy="no-referrer" />
+                    <img src={el.src} className="w-full h-full object-cover" alt="Custom Card Element" crossOrigin={el.src?.startsWith('data:') ? undefined : 'anonymous'} referrerPolicy="no-referrer" />
                   </div>
                 );
               }
@@ -1219,7 +1780,6 @@ export default function Create() {
             })}
           </div>
         </div>
-      </div>
       </div>
 
     </div>

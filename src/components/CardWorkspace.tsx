@@ -517,7 +517,7 @@ export default function CardWorkspace({
                       <img
                         src={el.src}
                         alt="Workspace preview photo uploaded"
-                        crossOrigin="anonymous"
+                        crossOrigin={el.src?.startsWith('data:') ? undefined : 'anonymous'}
                         referrerPolicy="no-referrer"
                         className="h-full w-full object-cover pointer-events-none"
                       />

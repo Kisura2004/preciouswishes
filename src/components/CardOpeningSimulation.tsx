@@ -13,14 +13,14 @@ import {
   Disc,
   Info,
   Heart,
-  Mail
+  Mail,
+  Download
 } from 'lucide-react';
 import { CardDesign } from '../types';
 import { RATIO_PROFILES, FONTS_LIST } from '../constants';
 import { globalSynth, MELODIES, SynthInstrument } from '../utils/audioSynth';
 import EmojiImage from './EmojiImage';
-import html2canvas from 'html2canvas';
-import { compressImageBase64 } from '../utils';
+import { compressImageBase64, safeHtml2Canvas } from '../utils';
 
 interface CardOpeningSimulationProps {
   design: CardDesign;
@@ -33,8 +33,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState<number>(0.5);
   const [isMuted, setIsMuted] = useState(false);
-  const [isRecordingVideo, setIsRecordingVideo] = useState(false);
-  const [recordingProgress, setRecordingProgress] = useState(0);
+  const [isDownloadingImage, setIsDownloadingImage] = useState(false);
   const [containerWidth, setContainerWidth] = useState<number>(640);
   const [simWidth, setSimWidth] = useState<number>(640);
   
@@ -232,161 +231,41 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
     }
   };
 
-  const handleExport3DVideo = async () => {
-    if (typeof MediaRecorder === 'undefined') {
-      alert("Media recording is not supported in this browser. Please try another modern web browser.");
-      return;
-    }
-
+  const handleDownloadCardImage = async () => {
     try {
-      setIsRecordingVideo(true);
-      setRecordingProgress(1);
+      setIsDownloadingImage(true);
 
-      // Save initial state to restore after export
-      const originalIsOpen = isOpen;
-      const originalIsPlaying = isPlaying;
-
-      // Prepare target elements
-      const targetElement = document.getElementById('preciouswishes-fold-card-container');
-      if (!targetElement) {
-        setIsRecordingVideo(false);
-        alert("3D animation target not detected in DOM.");
+      const referenceElement = document.getElementById('preciouswishes-simulation-flat-reference');
+      if (!referenceElement) {
+        setIsDownloadingImage(false);
+        alert("Render target reference not detected in DOM.");
         return;
       }
 
-      // 1. Create offscreen canvas for rendering frames
-      const offscreenCanvas = document.createElement('canvas');
-      offscreenCanvas.width = 720;
-      offscreenCanvas.height = 540;
-      const ctx = offscreenCanvas.getContext('2d');
-      if (!ctx) {
-        setIsRecordingVideo(false);
-        return;
-      }
+      await new Promise((resolve) => setTimeout(resolve, 150));
 
-      // 2. Set up MediaRecorder stream
-      const chunks: Blob[] = [];
-      const canvasStream = (offscreenCanvas as any).captureStream ? (offscreenCanvas as any).captureStream(12) : null;
-      if (!canvasStream) {
-        setIsRecordingVideo(false);
-        alert("Your browser does not support canvas capture streams.");
-        return;
-      }
+      const canvas = await safeHtml2Canvas(referenceElement, {
+        useCORS: true,
+        allowTaint: false,
+        scale: 2.0, // crisp HD
+        backgroundColor: '#ffffff',
+        logging: false,
+        scrollX: 0,
+        scrollY: 0
+      });
 
-      // Expose and capture synthesizer audio destination stream!
-      let combinedStream = canvasStream;
-      const audioCtx = globalSynth.getAudioContext();
-      if (audioCtx) {
-        const destNode = audioCtx.createMediaStreamDestination();
-        const rootGain = globalSynth.getRootGain();
-        if (rootGain) {
-          rootGain.connect(destNode);
-        }
-        
-        // Start playing the track if selected
-        if (activeTrack !== 'none') {
-          globalSynth.playMelody(activeTrack, instrument);
-          setIsPlaying(true);
-        }
-
-        const audioTracks = destNode.stream.getAudioTracks();
-        if (audioTracks.length > 0) {
-          combinedStream = new MediaStream([
-            ...canvasStream.getVideoTracks(),
-            ...audioTracks
-          ]);
-        }
-      }
-
-      let recorderOptions: any = {};
-      try {
-        if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9')) {
-          recorderOptions = { mimeType: 'video/webm;codecs=vp9' };
-        } else if (MediaRecorder.isTypeSupported('video/webm')) {
-          recorderOptions = { mimeType: 'video/webm' };
-        } else if (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1')) {
-          recorderOptions = { mimeType: 'video/mp4;codecs=avc1' };
-        } else if (MediaRecorder.isTypeSupported('video/mp4')) {
-          recorderOptions = { mimeType: 'video/mp4' };
-        }
-      } catch (err) {
-        console.warn("MimeType check failed, using default options", err);
-      }
-
-      const recorder = new MediaRecorder(combinedStream, recorderOptions);
-
-      recorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) {
-          chunks.push(event.data);
-        }
-      };
-
-      recorder.start();
-
-      // 3. Sequential frame-by-frame snapshot animation loop
-      const totalSteps = 10;
-      setIsOpen(false); // Start with closed card
-      await new Promise(r => setTimeout(r, 400));
-
-      for (let step = 0; step < totalSteps; step++) {
-        // Linearly interpolate card-opening stages
-        if (step === 3) {
-          setIsOpen(true); // Open the card!
-        }
-        
-        setRecordingProgress(Math.round(((step + 1) / totalSteps) * 100));
-
-        // Use html2canvas to render the current DOM node state
-        const frameCanvas = await html2canvas(targetElement, {
-          useCORS: true,
-          scale: 1.2,
-          backgroundColor: '#faf8f4',
-          logging: false
-        });
-
-        // Clear and draw onto offscreen canvas with nice fit-contain positioning
-        ctx.fillStyle = '#faf8f4';
-        ctx.fillRect(0, 0, 720, 540);
-        
-        const scaleFactor = Math.min(720 / frameCanvas.width, 540 / frameCanvas.height) * 0.95;
-        const drawWidth = frameCanvas.width * scaleFactor;
-        const drawHeight = frameCanvas.height * scaleFactor;
-        const dx = (720 - drawWidth) / 2;
-        const dy = (540 - drawHeight) / 2;
-        
-        ctx.drawImage(frameCanvas, dx, dy, drawWidth, drawHeight);
-
-        // Feed canvas stream frame tick
-        await new Promise(r => setTimeout(r, 450));
-      }
-
-      // Stop recorder and cleanup audio connection
-      recorder.stop();
-      await new Promise(r => setTimeout(r, 300));
-
-      // Restore states
-      setIsOpen(originalIsOpen);
-      if (!originalIsPlaying) {
-        globalSynth.stop();
-        setIsPlaying(false);
-      }
-
-      // Download the compiled WebM/MP4 video file!
-      const finalBlob = new Blob(chunks, { type: recorder.mimeType });
-      const videoUrl = URL.createObjectURL(finalBlob);
-      const videoLink = document.createElement('a');
-      videoLink.href = videoUrl;
-      videoLink.download = `preciouswishes_3d_card_${design.occasion}.mp4`;
-      videoLink.click();
-
-      setIsRecordingVideo(false);
-      setRecordingProgress(0);
-
-    } catch (e) {
-      console.warn("Media Recording compilation error", e);
-      setIsRecordingVideo(false);
-      setRecordingProgress(0);
-      alert("Direct video exports have finished. Open inside a fresh browser tab to easily compile local videos!");
+      const cardImgData = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.download = `preciouswishes_${design.occasion || 'card'}_flat_card.png`;
+      link.href = cardImgData;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (err) {
+      console.error('Failed to download card snapshot', err);
+      alert('Snapshot failed. Please try again or copy the link to share!');
+    } finally {
+      setIsDownloadingImage(false);
     }
   };
 
@@ -769,7 +648,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                             <img
                               src={el.src}
                               alt="Custom design snapshot"
-                              crossOrigin="anonymous"
+                              crossOrigin={el.src?.startsWith('data:') ? undefined : 'anonymous'}
                               referrerPolicy="no-referrer"
                               className="h-full w-full object-cover"
                             />
@@ -863,7 +742,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                     {design.coverImage ? (
                       !design.coverImageFull ? (
                         <div className="h-24 w-20 rounded-lg border-2 border-white/90 shadow overflow-hidden bg-rose-50/20 rotate-[-1deg]">
-                          <img src={design.coverImage} alt="Cover graphic upload" className="h-full w-full object-cover" crossOrigin="anonymous" referrerPolicy="no-referrer" />
+                          <img src={design.coverImage} alt="Cover graphic upload" className="h-full w-full object-cover" crossOrigin={design.coverImage?.startsWith('data:') ? undefined : 'anonymous'} referrerPolicy="no-referrer" />
                         </div>
                       ) : null
                     ) : (
@@ -1001,23 +880,18 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                 </div>
               </div>
 
-              {/* Export MP4 Video option */}
+              {/* Export Card Image option */}
               <div className="pt-2 pb-2.5 border-y border-stone-100 flex flex-col gap-2">
                 <button
-                  onClick={handleExport3DVideo}
-                  disabled={isRecordingVideo}
-                  className={`w-full relative inline-flex items-center justify-center gap-2 rounded-xl border border-stone-900 bg-[#fde047] text-stone-950 px-5 py-2.5 text-xs font-bold shadow-[3px_3px_0px_0px_rgba(28,25,23,1)] hover:shadow-[1px_1px_0px_0px_rgba(28,25,23,1)] hover:translate-x-[1px] hover:translate-y-[1px] active:shadow-[0px_0px_0px_0px_rgba(28,25,23,1)] active:translate-x-[2px] active:translate-y-[2px] transition-all cursor-pointer tracking-wide duration-100 disabled:opacity-50 disabled:pointer-events-none`}
+                  onClick={handleDownloadCardImage}
+                  disabled={isDownloadingImage}
+                  className="w-full relative inline-flex items-center justify-center gap-2 rounded-xl border border-stone-900 bg-[#fde047] text-stone-950 px-5 py-2.5 text-xs font-bold shadow-[3px_3px_0px_0px_rgba(28,25,23,1)] hover:shadow-[1px_1px_0px_0px_rgba(28,25,23,1)] hover:translate-x-[1px] hover:translate-y-[1px] active:shadow-[0px_0px_0px_0px_rgba(28,25,23,1)] active:translate-x-[2px] active:translate-y-[2px] transition-all cursor-pointer tracking-wide duration-100 disabled:opacity-50 disabled:pointer-events-none"
                 >
-                  <Eye size={13} className="text-stone-950" />
-                  <span>{isRecordingVideo ? `Recording 3D Card Video (${recordingProgress}%)` : 'Download 3D Card MP4 Video'}</span>
+                  <Download size={13} className="text-stone-950" />
+                  <span>{isDownloadingImage ? 'Generating Image...' : 'Download Card Image'}</span>
                 </button>
-                {isRecordingVideo && (
-                  <div className="w-full bg-stone-100 rounded-full h-1.5 overflow-hidden">
-                    <div className="bg-amber-500 h-1.5 transition-all duration-300" style={{ width: `${recordingProgress}%` }} />
-                  </div>
-                )}
                 <p className="text-[9px] text-stone-500 text-center font-sans">
-                  Synthesizes card slide physics & background notes natively into an MP4 file!
+                  Compiles a high-definition image of your custom card design!
                 </p>
               </div>
 
@@ -1311,7 +1185,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                         const r = new FileReader();
                         r.onload = async (ev) => {
                           const rawDataUrl = ev.target?.result as string;
-                          const compressedDataUrl = await compressImageBase64(rawDataUrl, 380);
+                          const compressedDataUrl = await compressImageBase64(rawDataUrl, 200);
                           updateDesignField('coverImage', compressedDataUrl);
                         };
                         r.readAsDataURL(file);
@@ -1361,6 +1235,175 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
           ))}
         </div>
       )}
+
+      {/* HIDDEN COOPERATIVE FLAT RENDERING UNIT FOR SOLID VIDEO AND SNAPSHOT COMPILATION */}
+      <div 
+        style={{ 
+          position: 'fixed', 
+          top: '-9999px', 
+          left: '-9999px', 
+          width: '800px', 
+          height: '400px', 
+          overflow: 'hidden', 
+          pointerEvents: 'none',
+        }}
+      >
+        <div 
+          id="preciouswishes-simulation-flat-reference" 
+          style={{ 
+            width: '800px', 
+            height: '400px', 
+            background: '#ffffff',
+            display: 'flex',
+            overflow: 'hidden'
+          }}
+        >
+          {/* COVER PAGE (Left Side) */}
+          <div 
+            style={{ 
+              width: '400px', 
+              height: '400px', 
+              position: 'relative',
+              background: design.coverColor || '#fb7185',
+              backgroundImage: design.coverGradient || 'linear-gradient(to bottom right, #f43f5e, #fda4af)',
+              color: '#ffffff',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              padding: '40px'
+            }}
+          >
+            {/* Pattern layers */}
+            {(!design.coverImageFull || !design.coverImage) && design.coverPattern === 'stars' && (
+              <div className="absolute inset-0 opacity-15 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, white 10%, transparent 11%)', backgroundSize: '24px 24px' }} />
+            )}
+            {(!design.coverImageFull || !design.coverImage) && design.coverPattern === 'stripes' && (
+              <div className="absolute inset-0 opacity-15 pointer-events-none" style={{ backgroundImage: 'linear-gradient(45deg, white 25%, transparent 25%, transparent 75%, white 75%, white)', backgroundSize: '30px 30px' }} />
+            )}
+
+            <div className="absolute top-4 left-4 w-6 h-6 border-t-2 border-l-2 rounded-tl-sm pointer-events-none" style={{ borderColor: 'rgba(255, 255, 255, 0.3)' }} />
+            <div className="absolute bottom-4 right-4 w-6 h-6 border-b-2 border-r-2 rounded-br-sm pointer-events-none" style={{ borderColor: 'rgba(255, 255, 255, 0.3)' }} />
+
+            <div className="flex justify-between items-center relative z-10 w-full">
+              <span className="text-[10px] font-mono tracking-widest px-3 py-0.5 rounded-full capitalize" style={{ color: 'rgba(255, 253, 250, 0.8)', backgroundColor: 'rgba(255, 255, 255, 0.1)' }}>
+                🎉 {design.occasion} Edition
+              </span>
+              <Gift size={12} style={{ color: 'rgba(255, 255, 255, 0.8)' }} />
+            </div>
+
+            <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center py-4 relative z-10">
+              {design.coverImage ? (
+                <div className="h-28 w-24 rounded-xl border-2 shadow-md overflow-hidden" style={{ borderColor: 'rgba(255, 255, 255, 0.85)', backgroundColor: 'rgba(255, 241, 242, 0.2)' }}>
+                  <img src={design.coverImage} alt="Cover graphic" className="h-full w-full object-cover" crossOrigin={design.coverImage?.startsWith('data:') ? undefined : 'anonymous'} referrerPolicy="no-referrer" />
+                </div>
+              ) : (
+                <div className="h-14 w-14 rounded-2xl flex items-center justify-center shadow-inner" style={{ backgroundColor: 'rgba(255, 255, 255, 0.2)' }}>
+                  <EmojiImage emoji={design.elements?.[0]?.src || '💝'} className="h-10 w-10" />
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <h2 className="text-xl font-bold font-serif leading-tight text-white drop-shadow-md">
+                  {design.coverTitle || 'A Special Greeting...'}
+                </h2>
+                <p className="text-[10px] text-white/80 tracking-wide">
+                  {design.coverSubtitle || 'For Someone Beautiful'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center relative z-10 w-full">
+              <div className="h-[1px] flex-1" style={{ backgroundColor: 'rgba(255, 253, 250, 0.3)' }} />
+              <span className="px-3 text-[8px] uppercase font-bold tracking-widest" style={{ color: 'rgba(255, 255, 255, 0.8)' }}>Delivered With Love</span>
+              <div className="h-[1px] flex-1" style={{ backgroundColor: 'rgba(255, 253, 250, 0.3)' }} />
+            </div>
+          </div>
+
+          {/* INSIDE PAGE (Right Side) */}
+          <div 
+            style={{ 
+              width: '400px', 
+              height: '400px', 
+              position: 'relative',
+              background: design.backgroundColor || '#ffffff',
+              backgroundImage: design.backgroundGradient || undefined,
+              padding: '24px',
+              overflow: 'hidden'
+            }}
+          >
+            {design.backgroundPattern === 'dots' && <div className="pointer-events-none absolute inset-0 pattern-dots opacity-40" />}
+            {design.backgroundPattern === 'dots-white' && <div className="pointer-events-none absolute inset-0 pattern-dots-white opacity-40" />}
+            {design.backgroundPattern === 'stripes' && <div className="pointer-events-none absolute inset-0 pattern-stripes opacity-40" />}
+            {design.backgroundPattern === 'stripes-white' && <div className="pointer-events-none absolute inset-0 pattern-stripes-white opacity-40" />}
+
+            {/* Render Canvas element nodes flatly */}
+            <div className="absolute inset-0 p-4 overflow-hidden">
+              {design.elements.map((el) => {
+                const fontClass = el.type === 'text' ? getFontFamilyClass(el.fontFamily || 'font-sans') : '';
+                return (
+                  <div
+                    key={el.id}
+                    style={{
+                      left: `${el.x}%`,
+                      top: `${el.y}%`,
+                      zIndex: el.zIndex,
+                      transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
+                      position: 'absolute',
+                      color: el.type === 'text' ? (el.color || '#372d30') : undefined
+                    }}
+                  >
+                    {el.type === 'text' ? (
+                      <p
+                        style={{
+                          fontSize: `${el.fontSize || 16}px`,
+                          color: el.color || '#372d30',
+                          textAlign: el.align || 'center',
+                          whiteSpace: 'pre-wrap',
+                          maxWidth: '280px'
+                        }}
+                        className={`${fontClass} leading-relaxed ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
+                      >
+                        {el.text}
+                      </p>
+                    ) : el.type === 'sticker' ? (
+                      <div
+                        style={{
+                          width: `${el.fontSize || 40}px`,
+                          height: `${el.fontSize || 40}px`,
+                        }}
+                        className="flex items-center justify-center select-none"
+                      >
+                        <EmojiImage
+                          emoji={el.src || '💝'}
+                          className="max-w-full max-h-full object-contain"
+                        />
+                      </div>
+                    ) : el.type === 'image' ? (
+                      <div
+                        style={{
+                          width: `${el.width || 120}px`,
+                          height: `${el.height || 100}px`,
+                          borderRadius: `${el.borderRadius || 0}px`,
+                          borderColor: '#fef3c7'
+                        }}
+                        className="overflow-hidden border shadow-sm"
+                      >
+                        <img
+                          src={el.src}
+                          alt="Custom layout element"
+                          crossOrigin={el.src?.startsWith('data:') ? undefined : 'anonymous'}
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
 
     </div>
   );
