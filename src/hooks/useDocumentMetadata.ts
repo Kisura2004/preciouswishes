@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 interface MetadataProps {
   title: string;
   description: string;
+  keywords?: string;
   canonicalUrl?: string;
   structuredData?: Record<string, any>;
   ogImage?: string;
@@ -11,6 +12,7 @@ interface MetadataProps {
 export function useDocumentMetadata({
   title,
   description,
+  keywords,
   canonicalUrl,
   structuredData,
   ogImage = 'https://preciouswishes.com/preview-banner.png'
@@ -27,6 +29,16 @@ export function useDocumentMetadata({
       document.head.appendChild(metaDescription);
     }
     metaDescription.setAttribute('content', description);
+
+    // 2b. Set meta keywords for search engines
+    let metaKeywords = document.querySelector('meta[name="keywords"]');
+    if (!metaKeywords) {
+      metaKeywords = document.createElement('meta');
+      metaKeywords.setAttribute('name', 'keywords');
+      document.head.appendChild(metaKeywords);
+    }
+    const defaultKeywords = "E cars, E cards, free ecards, wishes, online wishes, free online wishes, e card maker, e wish maker, birthday wishes, wedding wishes, digital greeting cards, 3D greeting cards, custom greeting cards, precious wishes, preciouswishes, e-cards, electronic cards, virtual cards, 3D envelopes, virtual envelope";
+    metaKeywords.setAttribute('content', keywords || defaultKeywords);
 
     // 3. Set canonical link
     let canonical = document.querySelector('link[rel="canonical"]');

@@ -31,7 +31,7 @@ import {
   Music
 } from 'lucide-react';
 import { CardDesign, CardElement, CardOccasion } from '../types';
-import { OCCASIONS_LIST, PRESET_GRADIENTS, STICKERS_GALLERY, TEMPLATES_PRESETS, RATIO_PROFILES } from '../constants';
+import { OCCASIONS_LIST, PRESET_GRADIENTS, STICKERS_GALLERY, TEMPLATES_PRESETS, RATIO_PROFILES, FONTS_LIST } from '../constants';
 import { MELODIES } from '../utils/audioSynth';
 import CardWorkspace from '../components/CardWorkspace';
 import EmojiImage from '../components/EmojiImage';
@@ -78,7 +78,7 @@ export default function Create() {
         if (el.id !== id) return el;
         let newX = el.x;
         let newY = el.y;
-        let newFontSize = el.fontSize || 18;
+        let newFontSize = el.fontSize || (el.type === 'sticker' ? 40 : 18);
         let newWidth = el.width || 120;
         let newHeight = el.height || 100;
         let newRotation = el.rotation || 0;
@@ -89,16 +89,16 @@ export default function Create() {
           case 'up': newY = Math.max(0, el.y - 4); break;
           case 'down': newY = Math.min(100, el.y + 4); break;
           case 'larger':
-            if (el.type === 'text') {
-              newFontSize = Math.min(100, newFontSize + 3);
+            if (el.type === 'text' || el.type === 'sticker') {
+              newFontSize = Math.min(150, newFontSize + 5);
             } else {
               newWidth = Math.min(500, newWidth + 15);
               newHeight = Math.min(500, newHeight + 12);
             }
             break;
           case 'smaller':
-            if (el.type === 'text') {
-              newFontSize = Math.max(8, newFontSize - 3);
+            if (el.type === 'text' || el.type === 'sticker') {
+              newFontSize = Math.max(8, newFontSize - 5);
             } else {
               newWidth = Math.max(25, newWidth - 15);
               newHeight = Math.max(25, newHeight - 12);
@@ -112,9 +112,9 @@ export default function Create() {
           ...el,
           x: newX,
           y: newY,
-          fontSize: el.type === 'text' ? newFontSize : undefined,
-          width: el.type !== 'text' ? newWidth : undefined,
-          height: el.type !== 'text' ? newHeight : undefined,
+          fontSize: (el.type === 'text' || el.type === 'sticker') ? newFontSize : undefined,
+          width: el.type === 'image' ? newWidth : undefined,
+          height: el.type === 'image' ? newHeight : undefined,
           rotation: newRotation
         };
       });
@@ -134,10 +134,330 @@ export default function Create() {
   // Sticker filter
   const [stickerFilter, setStickerFilter] = useState<'all' | 'birthday' | 'wedding' | 'congratulations' | 'goodluck' | 'getwell'>('all');
 
+  const bringToFront = (id: string) => {
+    setDesign(prev => {
+      const target = prev.elements.find(el => el.id === id);
+      if (!target) return prev;
+      const rest = prev.elements.filter(el => el.id !== id);
+      return {
+        ...prev,
+        elements: [...rest, target]
+      };
+    });
+  };
+
+  const sendToBack = (id: string) => {
+    setDesign(prev => {
+      const target = prev.elements.find(el => el.id === id);
+      if (!target) return prev;
+      const rest = prev.elements.filter(el => el.id !== id);
+      return {
+        ...prev,
+        elements: [target, ...rest]
+      };
+    });
+  };
+
+  const renderActiveElementAdjuster = () => {
+    if (!selectedElementId) return null;
+    const el = design.elements.find(item => item.id === selectedElementId);
+    if (!el) return null;
+
+    const elTypeName = el.type === 'text' ? '✍️ Text Box' : el.type === 'sticker' ? '🧸 Stamp / Sticker' : '📷 Photo';
+
+    return (
+      <div className="border border-amber-200 bg-amber-50/20 rounded-3xl p-6 shadow-sm text-left space-y-4 animate-fadeIn">
+        <div className="flex justify-between items-center border-b border-amber-100/60 pb-2">
+          <div>
+            <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider block">Currently Selected</span>
+            <h4 className="text-xs font-bold text-stone-900 font-serif flex items-center gap-1.5">
+              <span>{elTypeName}</span>
+            </h4>
+          </div>
+          <button
+            onClick={() => setSelectedElementId(null)}
+            className="text-stone-700 hover:text-stone-900 text-xs font-bold flex items-center gap-1 bg-white border border-stone-200 hover:border-stone-300 px-2.5 py-1 rounded-xl cursor-pointer transition shadow-2xs"
+          >
+            <Check size={12} className="text-green-600" />
+            <span>Done</span>
+          </button>
+        </div>
+
+        {/* 1. Text Editor Block (Only for texts) */}
+        {el.type === 'text' && (
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-stone-500 block uppercase">Edit Message Text</label>
+              <textarea
+                value={el.text || ''}
+                onChange={(e) => {
+                  const updated = design.elements.map(item => {
+                    if (item.id === el.id) return { ...item, text: e.target.value };
+                    return item;
+                  });
+                  setDesign({ ...design, elements: updated });
+                }}
+                className="w-full rounded-xl border border-stone-300 bg-white p-3 text-xs text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-300 shadow-xs"
+                rows={3}
+                placeholder="Write your wishes here..."
+              />
+            </div>
+
+            {/* Font Family selector */}
+            <div className="space-y-1">
+              <label className="text-[10px] font-bold text-stone-500 block uppercase">Font Style</label>
+              <select
+                value={el.fontFamily || 'font-sans'}
+                onChange={(e) => {
+                  const updated = design.elements.map(item => {
+                    if (item.id === el.id) return { ...item, fontFamily: e.target.value };
+                    return item;
+                  });
+                  setDesign({ ...design, elements: updated });
+                }}
+                className="w-full rounded-xl border border-stone-300 bg-white p-2 text-xs text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-300 shadow-xs cursor-pointer"
+              >
+                {FONTS_LIST.map((font) => (
+                  <option key={font.id} value={font.styleName}>
+                    {font.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Bold / Italic / Align */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex gap-1 bg-stone-100/50 p-1 rounded-lg border border-stone-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const updated = design.elements.map(item => {
+                      if (item.id === el.id) return { ...item, bold: !item.bold };
+                      return item;
+                    });
+                    setDesign({ ...design, elements: updated });
+                  }}
+                  className={`flex-1 text-center py-1 text-xs font-bold rounded cursor-pointer ${el.bold ? 'bg-stone-900 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-200'}`}
+                >
+                  B
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const updated = design.elements.map(item => {
+                      if (item.id === el.id) return { ...item, italic: !item.italic };
+                      return item;
+                    });
+                    setDesign({ ...design, elements: updated });
+                  }}
+                  className={`flex-1 text-center py-1 text-xs italic rounded cursor-pointer ${el.italic ? 'bg-stone-900 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-200'}`}
+                >
+                  I
+                </button>
+              </div>
+
+              <div className="flex gap-1 bg-stone-100/50 p-1 rounded-lg border border-stone-200">
+                {(['left', 'center', 'right'] as const).map((alignOpt) => (
+                  <button
+                    key={alignOpt}
+                    type="button"
+                    onClick={() => {
+                      const updated = design.elements.map(item => {
+                        if (item.id === el.id) return { ...item, align: alignOpt };
+                        return item;
+                      });
+                      setDesign({ ...design, elements: updated });
+                    }}
+                    className={`flex-1 text-center py-1 text-[10px] uppercase font-bold rounded cursor-pointer ${el.align === alignOpt || (!el.align && alignOpt === 'center') ? 'bg-stone-900 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-200'}`}
+                  >
+                    {alignOpt[0]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Color selection */}
+            <div className="space-y-1.5 pt-1">
+              <label className="text-[10px] font-bold text-stone-500 block uppercase">Letter Color</label>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { hex: '#000000', label: 'Black' },
+                  { hex: '#dc2626', label: 'Red' },
+                  { hex: '#1e3a8a', label: 'Royal Blue' },
+                  { hex: '#059669', label: 'Emerald' },
+                  { hex: '#d97706', label: 'Gold' },
+                  { hex: '#db2777', label: 'Pink' },
+                  { hex: '#ffffff', label: 'White' },
+                  { hex: '#7c3aed', label: 'Purple' },
+                ].map(color => (
+                  <button
+                    key={color.hex}
+                    type="button"
+                    onClick={() => {
+                      const updated = design.elements.map(item => {
+                        if (item.id === el.id) return { ...item, color: color.hex };
+                        return item;
+                      });
+                      setDesign({ ...design, elements: updated });
+                    }}
+                    className={`h-6 w-6 rounded-full border shadow-xs transition-transform hover:scale-110 cursor-pointer ${
+                      el.color === color.hex ? 'ring-2 ring-stone-900 border-white' : 'border-stone-200'
+                    }`}
+                    style={{ backgroundColor: color.hex }}
+                    title={color.label}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 2. Unified Position Adjuster Pad */}
+        <div className="space-y-2 pt-1">
+          <label className="text-[10px] font-bold text-stone-500 block uppercase">🎮 Position Control</label>
+          <div className="flex items-center gap-2 justify-center bg-white p-3 rounded-2xl border border-stone-200 shadow-2xs">
+            <button
+              type="button"
+              onClick={() => adjustElement(el.id, 'left')}
+              className="bg-stone-100 hover:bg-stone-200 p-2.5 rounded-xl text-stone-700 text-xs font-bold cursor-pointer transition shadow-3xs"
+              title="Move Left"
+            >
+              ⬅️ Left
+            </button>
+            <div className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={() => adjustElement(el.id, 'up')}
+                className="bg-stone-100 hover:bg-stone-200 px-4 py-2 rounded-xl text-stone-700 text-xs font-bold cursor-pointer transition shadow-3xs"
+                title="Move Up"
+              >
+                ⬆️ Up
+              </button>
+              <button
+                type="button"
+                onClick={() => adjustElement(el.id, 'down')}
+                className="bg-stone-100 hover:bg-stone-200 px-4 py-2 rounded-xl text-stone-700 text-xs font-bold cursor-pointer transition shadow-3xs"
+                title="Move Down"
+              >
+                ⬇️ Down
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => adjustElement(el.id, 'right')}
+              className="bg-stone-100 hover:bg-stone-200 p-2.5 rounded-xl text-stone-700 text-xs font-bold cursor-pointer transition shadow-3xs"
+              title="Move Right"
+            >
+              ➡️ Right
+            </button>
+          </div>
+        </div>
+
+        {/* 3. Scale, Rotate, Layer Row */}
+        <div className="grid grid-cols-2 gap-3.5 pt-1">
+          {/* Size Adjuster */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold text-stone-500 block uppercase">🔍 Resize</label>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => adjustElement(el.id, 'smaller')}
+                className="flex-1 bg-white hover:bg-stone-100 border border-stone-200 h-8 rounded-xl text-stone-800 font-bold text-xs cursor-pointer shadow-3xs flex items-center justify-center gap-1"
+                title="Make Smaller"
+              >
+                <span>➖</span>
+                <span>Smaller</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => adjustElement(el.id, 'larger')}
+                className="flex-1 bg-white hover:bg-stone-100 border border-stone-200 h-8 rounded-xl text-stone-800 font-bold text-xs cursor-pointer shadow-3xs flex items-center justify-center gap-1"
+                title="Make Larger"
+              >
+                <span>➕</span>
+                <span>Larger</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Rotation Adjuster */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold text-stone-500 block uppercase">🔄 Rotation</label>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => adjustElement(el.id, 'rotateLeft')}
+                className="flex-1 bg-white hover:bg-stone-100 border border-stone-200 h-8 rounded-xl text-stone-800 font-bold text-xs cursor-pointer shadow-3xs flex items-center justify-center gap-1"
+                title="Rotate Left"
+              >
+                <span>↺</span>
+                <span>Left</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => adjustElement(el.id, 'rotateRight')}
+                className="flex-1 bg-white hover:bg-stone-100 border border-stone-200 h-8 rounded-xl text-stone-800 font-bold text-xs cursor-pointer shadow-3xs flex items-center justify-center gap-1"
+                title="Rotate Right"
+              >
+                <span>↻</span>
+                <span>Right</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 4. Layer Ordering & Discard */}
+        <div className="grid grid-cols-2 gap-3.5 pt-1 border-t border-amber-100/60 mt-2">
+          {/* Layer order */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold text-stone-500 block uppercase font-mono">🥞 Layering</label>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => bringToFront(el.id)}
+                className="flex-1 bg-stone-100 hover:bg-stone-200 h-8 rounded-xl text-stone-800 font-bold text-[10px] uppercase cursor-pointer flex items-center justify-center gap-1"
+                title="Bring to Front"
+              >
+                <span>🔝</span>
+                <span>Front</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => sendToBack(el.id)}
+                className="flex-1 bg-stone-100 hover:bg-stone-200 h-8 rounded-xl text-stone-800 font-bold text-[10px] uppercase cursor-pointer flex items-center justify-center gap-1"
+                title="Send to Back"
+              >
+                <span>🔙</span>
+                <span>Back</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Discard button */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold text-stone-500 block uppercase font-mono">🗑️ Actions</label>
+            <button
+              type="button"
+              onClick={() => {
+                setDesign({ ...design, elements: design.elements.filter(item => item.id !== el.id) });
+                setSelectedElementId(null);
+              }}
+              className="w-full bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 hover:text-red-700 h-8 rounded-xl font-bold text-[10px] uppercase cursor-pointer flex items-center justify-center gap-1 shadow-3xs"
+            >
+              <Trash2 size={11} />
+              <span>Delete Element</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   // Document Metadata SEO setup
   useDocumentMetadata({
     title: "Design Custom 3D Greeting Cards Online",
     description: "Design personalized virtual greeting cards. Place custom text, pictures, stickers, choose ambient soundtracks, and share in an immersive 3D folding envelope.",
+    keywords: "E cards, free ecards, wishes, online wishes, free online wishes, e card maker, e wish maker, birthday wishes, wedding wishes, 3D greeting cards, digital greeting cards, precious wishes",
     structuredData: {
       "@context": "https://schema.org",
       "@type": "WebPage",
@@ -655,6 +975,8 @@ export default function Create() {
             {/* Right Column: Super Simple inputs for Cover & Greetings */}
             <div className="lg:col-span-5 space-y-6">
               
+              {selectedElementId && renderActiveElementAdjuster()}
+              
               {/* Cover Face Customization */}
               <div className="border border-stone-200 bg-white rounded-3xl p-6 shadow-sm text-left space-y-4">
                 <div className="border-b border-stone-100 pb-2">
@@ -893,6 +1215,8 @@ export default function Create() {
             {/* Right Column: Photo uploading and stamp adding */}
             <div className="lg:col-span-5 space-y-6">
               
+              {selectedElementId && renderActiveElementAdjuster()}
+              
               {/* Photo Uploading Section */}
               <div className="border border-stone-200 bg-white rounded-3xl p-6 shadow-sm text-left space-y-4">
                 <div className="border-b border-stone-100 pb-2">
@@ -919,79 +1243,6 @@ export default function Create() {
                     <span className="text-[10px] text-stone-500 font-sans mt-0.5 block">Select JPG or PNG picture</span>
                   </div>
                 </label>
-
-                {/* List of uploaded pictures on card with easy controls */}
-                {design.elements.filter(el => el.type === 'image').length > 0 && (
-                  <div className="space-y-4 pt-2">
-                    <span className="text-[11px] font-bold text-stone-500 block">🖼️ Adjust Your Photo Size & Position</span>
-                    {design.elements.filter(el => el.type === 'image').map((el, imgIdx) => (
-                      <div key={el.id} className="bg-stone-50 p-3.5 rounded-2xl border border-stone-200 space-y-3">
-                        <div className="flex justify-between items-center">
-                          <span className="text-[10px] font-bold text-stone-800">Photo #{imgIdx + 1}</span>
-                          <button
-                            onClick={() => {
-                              setDesign({ ...design, elements: design.elements.filter(item => item.id !== el.id) });
-                              if (selectedElementId === el.id) setSelectedElementId(null);
-                            }}
-                            className="text-red-500 hover:text-red-700 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
-                          >
-                            <Trash2 size={10} />
-                            <span>Delete Photo</span>
-                          </button>
-                        </div>
-
-                        {/* Movement Pad */}
-                        <div className="flex items-center gap-2 justify-center bg-white p-2 rounded-xl border border-stone-150">
-                          <button
-                            onClick={() => adjustElement(el.id, 'left')}
-                            className="bg-stone-100 hover:bg-stone-200 p-2 rounded-lg text-stone-700 text-xs font-bold cursor-pointer transition"
-                          >
-                            ⬅️ Left
-                          </button>
-                          <div className="flex flex-col gap-1">
-                            <button
-                              onClick={() => adjustElement(el.id, 'up')}
-                              className="bg-stone-100 hover:bg-stone-200 px-3 py-1 rounded-lg text-stone-700 text-xs font-bold cursor-pointer transition"
-                            >
-                              ⬆️ Up
-                            </button>
-                            <button
-                              onClick={() => adjustElement(el.id, 'down')}
-                              className="bg-stone-100 hover:bg-stone-200 px-3 py-1 rounded-lg text-stone-700 text-xs font-bold cursor-pointer transition"
-                            >
-                              ⬇️ Down
-                            </button>
-                          </div>
-                          <button
-                            onClick={() => adjustElement(el.id, 'right')}
-                            className="bg-stone-100 hover:bg-stone-200 p-2 rounded-lg text-stone-700 text-xs font-bold cursor-pointer transition"
-                          >
-                            ➡️ Right
-                          </button>
-                        </div>
-
-                        {/* Size Pad */}
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-bold text-stone-500">🔍 Photo Size</span>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              onClick={() => adjustElement(el.id, 'smaller')}
-                              className="bg-stone-100 hover:bg-stone-200 h-7 px-3 rounded-lg text-stone-800 font-bold text-xs cursor-pointer"
-                            >
-                              ➖ Smaller
-                            </button>
-                            <button
-                              onClick={() => adjustElement(el.id, 'larger')}
-                              className="bg-stone-100 hover:bg-stone-200 h-7 px-3 rounded-lg text-stone-800 font-bold text-xs cursor-pointer"
-                            >
-                              ➕ Bigger
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
 
               {/* Stamps / Stickers Section */}
@@ -1039,80 +1290,81 @@ export default function Create() {
                       </button>
                     ))}
                 </div>
-
-                {/* Stamp manual adjustment list */}
-                {design.elements.filter(el => el.type === 'sticker').length > 0 && (
-                  <div className="space-y-4 pt-2 border-t border-stone-100">
-                    <span className="text-[11px] font-bold text-stone-500 block">🧸 Adjust Your Placed Stamps</span>
-                    <div className="space-y-3.5 max-h-[220px] overflow-y-auto pr-1">
-                      {design.elements.filter(el => el.type === 'sticker').map((el, stkIdx) => (
-                        <div key={el.id} className="bg-stone-50 p-3 rounded-xl border border-stone-200 flex items-center justify-between gap-3 text-xs">
-                          <div className="flex items-center gap-2">
-                            <span className="bg-white border border-stone-150 h-8 w-8 rounded-lg flex items-center justify-center text-lg shadow-sm">
-                              <EmojiImage emoji={el.src || '✨'} className="h-6 w-6" />
-                            </span>
-                            <span className="font-bold text-stone-700">Stamp #{stkIdx + 1}</span>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <button
-                              onClick={() => adjustElement(el.id, 'left')}
-                              className="bg-white hover:bg-stone-100 h-7 w-7 rounded border border-stone-200 font-bold"
-                              title="Move Left"
-                            >
-                              ⬅️
-                            </button>
-                            <button
-                              onClick={() => adjustElement(el.id, 'right')}
-                              className="bg-white hover:bg-stone-100 h-7 w-7 rounded border border-stone-200 font-bold"
-                              title="Move Right"
-                            >
-                              ➡️
-                            </button>
-                            <button
-                              onClick={() => adjustElement(el.id, 'up')}
-                              className="bg-white hover:bg-stone-100 h-7 w-7 rounded border border-stone-200 font-bold"
-                              title="Move Up"
-                            >
-                              ⬆️
-                            </button>
-                            <button
-                              onClick={() => adjustElement(el.id, 'down')}
-                              className="bg-white hover:bg-stone-100 h-7 w-7 rounded border border-stone-200 font-bold"
-                              title="Move Down"
-                            >
-                              ⬇️
-                            </button>
-                            <button
-                              onClick={() => adjustElement(el.id, 'larger')}
-                              className="bg-white hover:bg-stone-100 h-7 w-7 rounded border border-stone-200 font-bold"
-                              title="Make Larger"
-                            >
-                              ➕
-                            </button>
-                            <button
-                              onClick={() => adjustElement(el.id, 'smaller')}
-                              className="bg-white hover:bg-stone-100 h-7 w-7 rounded border border-stone-200 font-bold"
-                              title="Make Smaller"
-                            >
-                              ➖
-                            </button>
-                            <button
-                              onClick={() => {
-                                setDesign({ ...design, elements: design.elements.filter(item => item.id !== el.id) });
-                                if (selectedElementId === el.id) setSelectedElementId(null);
-                              }}
-                              className="text-red-500 hover:text-red-700 font-bold px-1"
-                              title="Delete Stamp"
-                            >
-                              🗑️
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
+
+              {/* Unified Added Elements Tracker List */}
+              {design.elements.length > 0 && (
+                <div className="border border-stone-200 bg-white rounded-3xl p-6 shadow-sm text-left space-y-4 animate-fadeIn">
+                  <div className="border-b border-stone-100 pb-2">
+                    <h3 className="text-sm font-bold text-stone-900 font-serif flex items-center gap-1.5">
+                      <span>📋 Your Placed Elements ({design.elements.length})</span>
+                    </h3>
+                    <p className="text-[11px] text-stone-400 mt-0.5">
+                      Most recently added is at the top. Click any item to open its adjustment controls.
+                    </p>
+                  </div>
+                  
+                  <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
+                    {[...design.elements].reverse().map((el) => {
+                      const isSelected = selectedElementId === el.id;
+                      
+                      // Icon & Title resolution
+                      let iconEl = null;
+                      let titleText = "";
+                      
+                      if (el.type === 'sticker') {
+                        iconEl = <EmojiImage emoji={el.src || '✨'} className="h-5 w-5" />;
+                        titleText = STICKERS_GALLERY.find(s => s.emoji === el.src)?.label || "Decorative Stamp";
+                      } else if (el.type === 'image') {
+                        iconEl = <img src={el.src} className="h-5 w-5 object-cover rounded" referrerPolicy="no-referrer" />;
+                        titleText = "Uploaded Photo";
+                      } else {
+                        iconEl = <span className="text-stone-500 font-bold text-xs">✍️</span>;
+                        titleText = el.text ? (el.text.length > 22 ? el.text.slice(0, 22) + "..." : el.text) : "Custom Message";
+                      }
+
+                      return (
+                        <div 
+                          key={el.id}
+                          onClick={() => setSelectedElementId(el.id)}
+                          className={`flex items-center justify-between gap-3 p-3 rounded-2xl border transition cursor-pointer ${
+                            isSelected 
+                              ? 'bg-amber-50/45 border-amber-300 ring-1 ring-amber-300/30 shadow-2xs' 
+                              : 'bg-stone-50 hover:bg-stone-100 border-stone-200'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="bg-white border border-stone-200 h-8 w-8 rounded-xl flex items-center justify-center shadow-3xs flex-shrink-0">
+                              {iconEl}
+                            </span>
+                            <div className="text-left min-w-0">
+                              <span className={`text-xs block font-bold truncate ${isSelected ? 'text-amber-950' : 'text-stone-800'}`}>
+                                {titleText}
+                              </span>
+                              <span className="text-[9px] text-stone-450 font-sans block mt-0.5">
+                                Position: {Math.round(el.x)}%, {Math.round(el.y)}%
+                              </span>
+                            </div>
+                          </div>
+                          
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDesign({ ...design, elements: design.elements.filter(item => item.id !== el.id) });
+                              if (selectedElementId === el.id) setSelectedElementId(null);
+                            }}
+                            className="text-stone-400 hover:text-red-600 p-1.5 hover:bg-stone-100 rounded-lg transition flex-shrink-0 cursor-pointer"
+                            title="Delete Element"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
             </div>
           </div>
