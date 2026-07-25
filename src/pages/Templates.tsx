@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { Sparkles, Calendar, Heart, GraduationCap, Gift, Smile, Award, Flame, Sun, AlertTriangle } from 'lucide-react';
 import { OCCASIONS_LIST } from '../constants';
 import EmojiImage from '../components/EmojiImage';
@@ -32,12 +33,16 @@ export default function Templates() {
 
       {/* GRID LAYOUT */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-4">
-        {OCCASIONS_LIST.map((occ) => {
+        {OCCASIONS_LIST.map((occ, index) => {
           // Skip general 'custom' template card if needed or render it as "Blank canvas"
           const isCustom = occ.id === 'custom';
           return (
-            <div
+            <motion.div
               key={occ.id}
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-30px" }}
+              transition={{ duration: 0.4, delay: (index % 3) * 0.1 }}
               className="group border border-stone-150 rounded-3xl bg-white p-6 flex flex-col justify-between items-start transition-all duration-200 hover:border-stone-300 hover:shadow-[0_12px_30px_rgba(0,0,0,0.02)] h-64 relative overflow-hidden"
             >
               <div className="space-y-4">
@@ -76,7 +81,7 @@ export default function Templates() {
                   <span>Design Now</span>
                 </Link>
               </div>
-            </div>
+            </motion.div>
           );
         })}
       </div>

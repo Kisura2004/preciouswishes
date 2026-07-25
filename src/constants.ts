@@ -1,33 +1,29 @@
 import { CardDesign, CardOccasion } from './types';
 
 export const OCCASIONS_LIST = [
-  { id: 'birthday', label: 'Birthday', icon: '🎂', color: 'from-pink-100 to-rose-200', theme: 'pink' },
-  { id: 'christmas', label: 'Christmas Wish', icon: '🎄', color: 'from-red-100 to-emerald-100', theme: 'rose' },
-  { id: 'wedding', label: 'Wedding & Marriage', icon: '💍', color: 'from-orange-100 to-pink-200', theme: 'pink' },
-  { id: 'goodluck', label: 'Good Luck & Success', icon: '🍀', color: 'from-pink-100 to-amber-100', theme: 'rose' },
-  { id: 'congratulations', label: 'Congratulations!', icon: '✨', color: 'from-rose-100 to-pink-200', theme: 'pink' },
-  { id: 'getwell', label: 'Get Well Soon', icon: '🩹', color: 'from-pink-50 to-orange-100', theme: 'rose' },
-  { id: 'anniversary', label: 'Anniversary', icon: '❤️', color: 'from-red-100 to-pink-200', theme: 'pink' },
-  { id: 'thankyou', label: 'Thank You', icon: '🙏', color: 'from-amber-100 to-pink-100', theme: 'rose' },
-  { id: 'graduation', label: 'Graduation', icon: '🎓', color: 'from-pink-100 to-rose-200', theme: 'pink' },
-  { id: 'apology', label: 'Apology / Forgive Me', icon: '🥺', color: 'from-stone-100 to-amber-100', theme: 'rose' },
-  { id: 'custom', label: 'Custom Design', icon: '🎨', color: 'from-amber-100 to-rose-100', theme: 'pink' },
+  { id: 'birthday', label: 'Birthday', icon: '🎂', description: 'Warm birthday wishes for loved ones' },
+  { id: 'anniversary', label: 'Anniversary', icon: '❤️', description: 'Celebrate love and lasting milestones' },
+  { id: 'thankyou', label: 'Thank You', icon: '🙏', description: 'Express heartfelt gratitude & appreciation' },
+  { id: 'christmas', label: 'Holidays & Christmas', icon: '🎄', description: 'Festive blessings & seasonal joy' },
+  { id: 'wedding', label: 'Wedding & Marriage', icon: '💍', description: 'Blessings for the happy couple' },
+  { id: 'getwell', label: 'Get Well Soon', icon: '🩹', description: 'Comforting wishes for a speedy recovery' },
+  { id: 'congratulations', label: 'Congratulations', icon: '✨', description: 'Cheer for big wins & milestones' },
+  { id: 'goodluck', label: 'Good Luck', icon: '🍀', description: 'Best wishes for new journeys' },
+  { id: 'graduation', label: 'Graduation', icon: '🎓', description: 'Honor academic success' },
+  { id: 'apology', label: 'Apology', icon: '🕊️', description: 'Sincere words of reconciliation' },
+  { id: 'custom', label: 'Blank Canvas', icon: '🎨', description: 'Design completely from scratch' },
 ] as const;
 
 export const FONTS_LIST = [
-  { id: 'font-sans', label: 'Modern Sans (Inter)', styleName: 'font-sans' },
-  { id: 'font-playfair', label: 'Elegant Serif (Playfair)', styleName: 'font-playfair' },
-  { id: 'font-cinzel', label: 'Classical Roman (Cinzel)', styleName: 'font-cinzel' },
-  { id: 'font-vibes', label: 'Graceful Script (Great Vibes)', styleName: 'font-vibes' },
-  { id: 'font-dancing', label: 'Dancing Script', styleName: 'font-dancing' },
+  { id: 'font-serif', label: 'Classic Serif (Cormorant)', styleName: 'font-serif' },
+  { id: 'font-sans', label: 'Clean Sans (Jakarta)', styleName: 'font-sans' },
+  { id: 'font-cinzel', label: 'Roman Display (Cinzel)', styleName: 'font-cinzel' },
+  { id: 'font-vibes', label: 'Elegant Script (Great Vibes)', styleName: 'font-vibes' },
+  { id: 'font-dancing', label: 'Handwritten Script (Dancing)', styleName: 'font-dancing' },
   { id: 'font-pacifico', label: 'Playful Retro (Pacifico)', styleName: 'font-pacifico' },
-  { id: 'font-josefin', label: 'Clean Geometric (Josefin)', styleName: 'font-josefin' },
-  { id: 'font-montserrat', label: 'Bold Montserrat', styleName: 'font-montserrat' },
-  { id: 'font-comfortaa', label: 'Cute Round (Comfortaa)', styleName: 'font-comfortaa' },
-  { id: 'font-caveat', label: 'Personal Handwriting (Caveat)', styleName: 'font-caveat' },
+  { id: 'font-josefin', label: 'Modern Geometric (Josefin)', styleName: 'font-josefin' },
+  { id: 'font-caveat', label: 'Casual Handwriting (Caveat)', styleName: 'font-caveat' },
   { id: 'font-courier', label: 'Typewriter (Courier)', styleName: 'font-courier' },
-  { id: 'font-orbitron', label: 'Sci-Fi Tech (Orbitron)', styleName: 'font-orbitron' },
-  { id: 'font-space', label: 'Modern Grotesque (Space)', styleName: 'font-space' },
 ];
 
 export interface RatioProfile {
@@ -39,14 +35,14 @@ export interface RatioProfile {
   editorHeight: number;
   simPageWidth: number;
   simPageHeight: number;
-  aspectClass: string; // e.g. "aspect-[4/3]" etc.
+  aspectClass: string;
   blockScale: number;
 }
 
 export const RATIO_PROFILES: Record<'landscape' | 'portrait' | 'square', RatioProfile> = {
   landscape: {
     id: 'landscape',
-    name: '4:3 Classic Landscape',
+    name: '4:3 Landscape',
     label: 'Landscape (4:3)',
     icon: '🌅',
     editorWidth: 800,
@@ -58,7 +54,7 @@ export const RATIO_PROFILES: Record<'landscape' | 'portrait' | 'square', RatioPr
   },
   portrait: {
     id: 'portrait',
-    name: '5:7 Elegant Portrait',
+    name: '5:7 Portrait',
     label: 'Portrait (5:7)',
     icon: '🌌',
     editorWidth: 500,
@@ -70,7 +66,7 @@ export const RATIO_PROFILES: Record<'landscape' | 'portrait' | 'square', RatioPr
   },
   square: {
     id: 'square',
-    name: '1:1 Balanced Square',
+    name: '1:1 Square',
     label: 'Square (1:1)',
     icon: '⬜',
     editorWidth: 600,
@@ -83,1265 +79,1033 @@ export const RATIO_PROFILES: Record<'landscape' | 'portrait' | 'square', RatioPr
 };
 
 export const PRESET_GRADIENTS = [
-  { name: 'Blush Dream', value: 'linear-gradient(135deg, #fff5f5, #fed7d7)' },
-  { name: 'Sweet Pink', value: 'linear-gradient(135deg, #fff0f6, #fcc2d7)' },
-  { name: 'Cream Vanilla', value: 'linear-gradient(135deg, #fffdfa, #fdf6e2)' },
-  { name: 'Cotton Candy', value: 'linear-gradient(135deg, #e0f2fe, #fbcfe8)' },
-  { name: 'Peach Sorbet', value: 'linear-gradient(135deg, #fffaf0, #ffd8a8)' },
-  { name: 'Lavender Blush', value: 'linear-gradient(135deg, #faf5ff, #f3e8ff)' },
-  { name: 'Mint Dream', value: 'linear-gradient(135deg, #f0fdf4, #ccfbf1)' },
-  { name: 'Sunset Glow', value: 'linear-gradient(135deg, #fecdd3, #ffedd5, #fbcfe8)' },
-  { name: 'Ocean Breeze', value: 'linear-gradient(135deg, #ccfbf1, #e0f2fe, #f5f3ff)' },
-  { name: 'Golden Hour', value: 'linear-gradient(135deg, #ffedd5, #fdba74, #fecdd3)' },
-  { name: 'Cosmic Pastel', value: 'linear-gradient(135deg, #f3e8ff, #fae8ff, #e0f2fe)' },
-  { name: 'Warm Terracotta', value: 'linear-gradient(135deg, #ffedd5, #fed7aa, #fecaca)' },
-  { name: 'Emerald Dream', value: 'linear-gradient(135deg, #ecfdf5, #a7f3d0, #ccfbf1)' },
-  { name: 'Amethyst Mist', value: 'linear-gradient(135deg, #f5f3ff, #ddd6fe, #fbcfe8)' },
-  { name: 'Cherry Blossom', value: 'linear-gradient(135deg, #fff1f2, #ffe4e6, #fecdd3)' },
-  { name: 'Pure White', value: '#ffffff' },
-  { name: 'Soft Cream', value: '#fafaf9' },
-  { name: 'Rose Petal', value: '#fff1f2' },
+  { name: 'Warm Parchment', value: 'linear-gradient(135deg, #fffdfa, #f5efe6)' },
+  { name: 'Blush Rose', value: 'linear-gradient(135deg, #fff5f5, #fed7d7)' },
+  { name: 'Soft Cream', value: 'linear-gradient(135deg, #fafaf9, #f5f5f4)' },
+  { name: 'Golden Hour', value: 'linear-gradient(135deg, #fffaf0, #feebc8)' },
+  { name: 'Sage Garden', value: 'linear-gradient(135deg, #f0fdf4, #dcfce7)' },
+  { name: 'Sky Mist', value: 'linear-gradient(135deg, #f0f9ff, #e0f2fe)' },
+  { name: 'Lavender Dusk', value: 'linear-gradient(135deg, #faf5ff, #f3e8ff)' },
+  { name: 'Midnight Elegance', value: 'linear-gradient(135deg, #1c1917, #292524)' },
+  { name: 'Pure White', value: '#ffffff' }
+];
+
+export const PRESET_BACKGROUND_IMAGES = [
+  {
+    name: 'Floral Romance',
+    category: 'Floral',
+    url: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=1200&q=80',
+    thumb: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    name: 'Botanical Gold',
+    category: 'Wedding',
+    url: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=80',
+    thumb: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    name: 'Sunset Coast',
+    category: 'Sunset',
+    url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80',
+    thumb: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    name: 'Festive Lights',
+    category: 'Holidays',
+    url: 'https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=1200&q=80',
+    thumb: 'https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    name: 'Eucalyptus Leaf',
+    category: 'Nature',
+    url: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=1200&q=80',
+    thumb: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    name: 'Golden Sparkles',
+    category: 'Party',
+    url: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1200&q=80',
+    thumb: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    name: 'Sunlit Meadow',
+    category: 'Healing',
+    url: 'https://images.unsplash.com/photo-1465146344425-f00d5f5c8f07?auto=format&fit=crop&w=1200&q=80',
+    thumb: 'https://images.unsplash.com/photo-1465146344425-f00d5f5c8f07?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    name: 'Starry Sky',
+    category: 'Cosmic',
+    url: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1200&q=80',
+    thumb: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    name: 'Birthday Party Confetti',
+    category: 'Birthday',
+    url: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=1200&q=80',
+    thumb: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    name: 'Cozy Warm Candle Light',
+    category: 'Warmth',
+    url: 'https://images.unsplash.com/photo-1508672019048-805479767794?auto=format&fit=crop&w=1200&q=80',
+    thumb: 'https://images.unsplash.com/photo-1508672019048-805479767794?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    name: 'Soft Lavender Blossom',
+    category: 'Floral',
+    url: 'https://images.unsplash.com/photo-1500651230702-0e2d8a49d4ad?auto=format&fit=crop&w=1200&q=80',
+    thumb: 'https://images.unsplash.com/photo-1500651230702-0e2d8a49d4ad?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    name: 'Calm Turquoise Ocean',
+    category: 'Nature',
+    url: 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?auto=format&fit=crop&w=1200&q=80',
+    thumb: 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?auto=format&fit=crop&w=300&q=80'
+  }
+];
+
+export interface StockPhoto {
+  id: string;
+  title: string;
+  category: string;
+  keywords: string[];
+  url: string;
+  thumb: string;
+}
+
+export const STOCK_PHOTOS_GALLERY: StockPhoto[] = [
+  {
+    id: 'sp_dog1',
+    title: 'Happy Puppy Portrait',
+    category: 'Pets',
+    keywords: ['dog', 'puppy', 'pet', 'cute', 'paws', 'golden retriever', 'birthday'],
+    url: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_cat1',
+    title: 'Cute Tabby Kitten',
+    category: 'Pets',
+    keywords: ['cat', 'kitten', 'kitty', 'pet', 'cute', 'meow', 'purr', 'birthday'],
+    url: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_bday_cake',
+    title: 'Birthday Cake & Candles',
+    category: 'Birthday',
+    keywords: ['cake', 'candles', 'birthday', 'celebration', 'party', 'sweet'],
+    url: 'https://images.unsplash.com/photo-1535141192574-5d4897c13136?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1535141192574-5d4897c13136?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_bday_balloons',
+    title: 'Colorful Birthday Balloons',
+    category: 'Birthday',
+    keywords: ['balloons', 'party', 'confetti', 'birthday', 'joy', 'color'],
+    url: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_wedding_rings',
+    title: 'Wedding Bouquet & Rings',
+    category: 'Wedding',
+    keywords: ['wedding', 'rings', 'marriage', 'bride', 'bouquet', 'white roses', 'love'],
+    url: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_rose_petals',
+    title: 'Pink Rose Bouquet',
+    category: 'Floral',
+    keywords: ['rose', 'pink', 'flowers', 'floral', 'romantic', 'love', 'anniversary'],
+    url: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_sunset_beach',
+    title: 'Golden Sunset Ocean',
+    category: 'Nature',
+    keywords: ['sunset', 'beach', 'ocean', 'romantic', 'golden hour', 'sea', 'waves'],
+    url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_eucalyptus',
+    title: 'Sage Eucalyptus Leaves',
+    category: 'Nature',
+    keywords: ['eucalyptus', 'leaves', 'botanical', 'greenery', 'thank you', 'nature'],
+    url: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_xmas_lights',
+    title: 'Festive Twinkle Lights',
+    category: 'Holidays',
+    keywords: ['christmas', 'holidays', 'twinkle lights', 'sparkle', 'warmth', 'winter'],
+    url: 'https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_sparkler_party',
+    title: 'Golden Sparklers Night',
+    category: 'Party',
+    keywords: ['sparkler', 'party', 'fireworks', 'celebration', 'congratulations', 'gold'],
+    url: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_baby_teddy',
+    title: 'Cozy Baby Soft Pastel',
+    category: 'Baby',
+    keywords: ['baby', 'newborn', 'teddy bear', 'cute', 'pastel', 'shower', 'infant'],
+    url: 'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_sunflower',
+    title: 'Bright Sunlit Sunflower',
+    category: 'Floral',
+    keywords: ['sunflower', 'yellow', 'summer', 'bright', 'get well', 'happiness', 'flower'],
+    url: 'https://images.unsplash.com/photo-1470240731273-7821a6eeb6bd?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1470240731273-7821a6eeb6bd?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_dog2',
+    title: 'Playful Corgi Puppy',
+    category: 'Pets',
+    keywords: ['dog', 'corgi', 'puppy', 'cute', 'pet', 'paws', 'smile'],
+    url: 'https://images.unsplash.com/photo-1612536057832-2ff7ead7819c?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1612536057832-2ff7ead7819c?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_cat2',
+    title: 'Sleeping White Cat',
+    category: 'Pets',
+    keywords: ['cat', 'kitty', 'sleeping', 'fluffy', 'cozy', 'meow', 'cute'],
+    url: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_grad_cap',
+    title: 'Graduation Caps in Sky',
+    category: 'Graduation',
+    keywords: ['graduation', 'grad', 'graduate', 'diploma', 'degree', 'college', 'school', 'caps'],
+    url: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_bride_bouquet',
+    title: 'Bride Bridal Bouquet',
+    category: 'Wedding',
+    keywords: ['bride', 'wedding', 'bridal', 'bouquet', 'marriage', 'gown', 'white'],
+    url: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_groom_suit',
+    title: 'Gentleman Groom Tuxedo',
+    category: 'Wedding',
+    keywords: ['groom', 'wedding', 'gentleman', 'suit', 'tuxedo', 'champagne', 'husband'],
+    url: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_mountain_peak',
+    title: 'Mountain Peak Adventure',
+    category: 'Nature',
+    keywords: ['mountain', 'adventure', 'son', 'boy', 'hike', 'sky', 'summit'],
+    url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_office_boss',
+    title: 'Architectural Marble Office',
+    category: 'Work',
+    keywords: ['office', 'boss', 'coworker', 'colleague', 'manager', 'architecture', 'gold'],
+    url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=300&q=80'
+  }
 ];
 
 export const STICKERS_GALLERY = [
-  // Birthday stickers
   { id: 'st_balloon', emoji: '🎈', category: 'birthday', label: 'Balloon' },
   { id: 'st_cake', emoji: '🎂', category: 'birthday', label: 'Cake' },
   { id: 'st_gift', emoji: '🎁', category: 'birthday', label: 'Present' },
   { id: 'st_popper', emoji: '🎉', category: 'birthday', label: 'Popper' },
-  { id: 'st_hat', emoji: '🥳', category: 'birthday', label: 'Party Hat' },
-  
-  // Love/Wedding stickers
-  { id: 'st_heart', emoji: '❤️', category: 'wedding', label: 'Red Heart' },
+  { id: 'st_dog', emoji: '🐶', category: 'pets', label: 'Dog' },
+  { id: 'st_cat', emoji: '🐱', category: 'pets', label: 'Cat' },
+  { id: 'st_paws', emoji: '🐾', category: 'pets', label: 'Paws' },
+  { id: 'st_heart', emoji: '❤️', category: 'wedding', label: 'Heart' },
   { id: 'st_sparkles', emoji: '✨', category: 'wedding', label: 'Sparkles' },
   { id: 'st_ring', emoji: '💍', category: 'wedding', label: 'Ring' },
   { id: 'st_champagne', emoji: '🥂', category: 'wedding', label: 'Toast' },
-  { id: 'st_dove', emoji: '🕊️', category: 'wedding', label: 'Dove' },
-  
-  // Congratulations/Graduation
-  { id: 'st_diploma', emoji: '📜', category: 'graduation', label: 'Diploma' },
-  { id: 'st_cap', emoji: '🎓', category: 'graduation', label: 'Grad Cap' },
-  { id: 'st_star', emoji: '⭐', category: 'congratulations', label: 'Star' },
-  { id: 'st_fireworks', emoji: '🎆', category: 'congratulations', label: 'Fireworks' },
-  { id: 'st_trophy', emoji: '🏆', category: 'congratulations', label: 'Trophy' },
-  
-  // Luck / Well wishes
   { id: 'st_clover', emoji: '🍀', category: 'goodluck', label: 'Clover' },
-  { id: 'st_medkit', emoji: '🩹', category: 'getwell', label: 'Bandage' },
   { id: 'st_flower', emoji: '🌸', category: 'getwell', label: 'Flower' },
-  { id: 'st_sun', emoji: '☀️', category: 'goodluck', label: 'Sun' },
-  { id: 'st_rainbow', emoji: '🌈', category: 'goodluck', label: 'Rainbow' },
-  
-  // General Emojis
-  { id: 'st_cat', emoji: '🐱', category: 'general', label: 'Cute Cat' },
-  { id: 'st_bear', emoji: '🧸', category: 'general', label: 'Teddy Bear' },
-  { id: 'st_crown', emoji: '👑', category: 'general', label: 'Crown' },
-  { id: 'st_heart_glasses', emoji: '😍', category: 'general', label: 'Love Eyes' },
-  { id: 'st_wink', emoji: '😉', category: 'general', label: 'Wink' },
+  { id: 'st_bear', emoji: '🧸', category: 'general', label: 'Teddy' },
+  { id: 'st_crown', emoji: '👑', category: 'general', label: 'Crown' }
+];
+
+export interface QuickTemplate {
+  id: string;
+  title: string;
+  occasion: string;
+  description: string;
+  tag: string;
+  keywords: string[];
+  design: CardDesign;
+}
+
+export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
+  // 1. FLORAL WATERCOLOR BIRTHDAY (BACKGROUND ART)
+  {
+    id: 'bday_floral_art',
+    title: 'Floral Watercolor Bloom',
+    occasion: 'birthday',
+    tag: 'Floral Background Art',
+    keywords: ['floral', 'flower', 'rose', 'watercolor', 'pink', 'art', 'background art', 'mom', 'women', 'chic'],
+    description: 'Elegantly framed watercolor florals with gold accents for heartfelt birthday wishes',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#fffdfa',
+      backgroundImage: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'fa1', type: 'text', x: 50, y: 28, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY', fontFamily: 'font-serif', fontSize: 34, color: '#3b0764', align: 'center', bold: true },
+        { id: 'fa2', type: 'text', x: 50, y: 68, rotation: 0, zIndex: 2, text: 'May your special day bloom with happiness, sweet memories, and endless love.', fontFamily: 'font-sans', fontSize: 16, color: '#581c87', align: 'center' }
+      ]
+    }
+  },
+
+  // 2. BOTANICAL GOLD WEDDING (BACKGROUND ART)
+  {
+    id: 'wed_gold_art',
+    title: 'Botanical Gold Luxury',
+    occasion: 'wedding',
+    tag: 'Wedding & Gold Art',
+    keywords: ['wedding', 'marriage', 'botanical', 'eucalyptus', 'gold', 'background art', 'luxury', 'bride'],
+    description: 'White botanical blooms and delicate gold leaf framing for wedding blessings',
+    design: {
+      occasion: 'wedding',
+      backgroundColor: '#ffffff',
+      backgroundImage: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'wedding',
+      elements: [
+        { id: 'wg1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'TWO HEARTS, ONE JOURNEY', fontFamily: 'font-cinzel', fontSize: 28, color: '#1e293b', align: 'center', bold: true },
+        { id: 'wg2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Wishing you a lifetime of joy, unconditional love, and unforgettable laughter as you begin forever together.', fontFamily: 'font-sans', fontSize: 15, color: '#334155', align: 'center' }
+      ]
+    }
+  },
+
+  // 3. SUNSET COAST ANNIVERSARY (BACKGROUND ART)
+  {
+    id: 'anniv_sunset_art',
+    title: 'Golden Sunset Serenade',
+    occasion: 'anniversary',
+    tag: 'Sunset & Romance',
+    keywords: ['sunset', 'ocean', 'romantic', 'anniversary', 'beach', 'couple', 'love', 'golden hour', 'background art'],
+    description: 'Romantic golden hour beach ocean backdrop with flowing script',
+    design: {
+      occasion: 'anniversary',
+      backgroundColor: '#0f172a',
+      backgroundImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'anniversary',
+      elements: [
+        { id: 'sa1', type: 'text', x: 50, y: 28, rotation: 0, zIndex: 1, text: 'Happy Anniversary', fontFamily: 'font-vibes', fontSize: 42, color: '#ffffff', align: 'center' },
+        { id: 'sa2', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'Every sunset with you is a promise of a beautiful tomorrow. Celebrating our love today and always.', fontFamily: 'font-sans', fontSize: 15, color: '#f8fafc', align: 'center' }
+      ]
+    }
+  },
+
+  // 4. COZY FESTIVE LIGHTS HOLIDAY (BACKGROUND ART)
+  {
+    id: 'xmas_winter_art',
+    title: 'Cozy Holiday Lights',
+    occasion: 'christmas',
+    tag: 'Festive Lights Art',
+    keywords: ['winter', 'christmas', 'holidays', 'twinkle lights', 'pine', 'festive', 'cozy', 'xmas', 'background art'],
+    description: 'Warm glowing holiday lights and evergreen boughs for seasonal cheer',
+    design: {
+      occasion: 'christmas',
+      backgroundColor: '#1c1917',
+      backgroundImage: 'https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'christmas',
+      elements: [
+        { id: 'xw1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'WARM HOLIDAY WISHES', fontFamily: 'font-cinzel', fontSize: 32, color: '#fef08a', align: 'center', bold: true },
+        { id: 'xw2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'May the peace, warmth, and magic of the holiday season fill your home with laughter and love.', fontFamily: 'font-sans', fontSize: 15, color: '#fef2f2', align: 'center' }
+      ]
+    }
+  },
+
+  // 5. EUCALYPTUS GRATITUDE (BACKGROUND ART)
+  {
+    id: 'ty_botanical_art',
+    title: 'Eucalyptus Leaf Gratitude',
+    occasion: 'thankyou',
+    tag: 'Aesthetic Greenery',
+    keywords: ['thank you', 'eucalyptus', 'botanical', 'sage green', 'nature', 'gratitude', 'mentor', 'background art'],
+    description: 'Serene eucalyptus foliage framing classic green typography',
+    design: {
+      occasion: 'thankyou',
+      backgroundColor: '#f0fdf4',
+      backgroundImage: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'thankyou',
+      elements: [
+        { id: 'tb1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'THANK YOU SO MUCH', fontFamily: 'font-serif', fontSize: 32, color: '#14532d', align: 'center', bold: true },
+        { id: 'tb2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'With sincere appreciation for your kindness, encouragement, and thoughtful guidance.', fontFamily: 'font-sans', fontSize: 15, color: '#166534', align: 'center' }
+      ]
+    }
+  },
+
+  // 6. GOLDEN SPARKLE CELEBRATION (BACKGROUND ART)
+  {
+    id: 'congrat_sparkle_art',
+    title: 'Golden Sparkle Milestone',
+    occasion: 'congratulations',
+    tag: 'Party & Celebration',
+    keywords: ['party', 'celebration', 'confetti', 'sparkles', 'gold', 'success', 'win', 'graduation', 'background art'],
+    description: 'Festive party bokeh and sparkling gold confetti background',
+    design: {
+      occasion: 'congratulations',
+      backgroundColor: '#172554',
+      backgroundImage: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'congratulations',
+      elements: [
+        { id: 'cs1', type: 'text', x: 50, y: 28, rotation: 0, zIndex: 1, text: 'CONGRATULATIONS!', fontFamily: 'font-pacifico', fontSize: 34, color: '#ffffff', align: 'center' },
+        { id: 'cs2', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'Here’s to your big achievement! So proud of your hard work and well-deserved success.', fontFamily: 'font-sans', fontSize: 15, color: '#fef9c3', align: 'center' }
+      ]
+    }
+  },
+
+  // DOG / PET LOVER TEMPLATE
+  {
+    id: 'bday_dog_photo',
+    title: 'Pawsome Birthday Dog',
+    occasion: 'birthday',
+    tag: 'Dog & Pet Lover Birthday',
+    keywords: ['dog', 'puppy', 'pet', 'dog birthday', 'photo card', 'paws', 'cute', 'animal photo', 'pawsome', 'pet lover', 'canine'],
+    description: 'Adorable Golden Retriever puppy portrait framed with sweet birthday wishes',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#fffbe1',
+      backgroundGradient: 'linear-gradient(135deg, #fef9c3, #fef08a)',
+      backgroundImage: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'dp1', type: 'text', x: 50, y: 18, rotation: 0, zIndex: 1, text: 'HAVE A PAWSOME BIRTHDAY!', fontFamily: 'font-pacifico', fontSize: 26, color: '#ffffff', align: 'center' },
+        { id: 'dp_img', type: 'image', src: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=800&q=80', x: 50, y: 50, width: 200, height: 130, borderRadius: 14, rotation: 0, zIndex: 2 },
+        { id: 'dp3', type: 'text', x: 50, y: 82, rotation: 0, zIndex: 3, text: 'Wishing you tail-wagging fun, tasty treats, and endless belly rubs!', fontFamily: 'font-sans', fontSize: 14, color: '#fef08a', align: 'center' }
+      ]
+    }
+  },
+
+  // 8. CAT PHOTO CARD TEMPLATE
+  {
+    id: 'bday_cat_photo',
+    title: 'Purrfect Kitten Portrait',
+    occasion: 'birthday',
+    tag: 'Pet Portrait Photo Card',
+    keywords: ['cat', 'kitty', 'cat birthday', 'photo card', 'purrfect', 'cute', 'meow', 'pet photo'],
+    description: 'Adorably framed kitten photo card with cozy birthday blessings',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#f5f3ff',
+      backgroundGradient: 'linear-gradient(135deg, #f5f3ff, #ddd6fe)',
+      backgroundImage: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'cp1', type: 'text', x: 50, y: 16, rotation: 0, zIndex: 1, text: 'HAVE A PURRFECT BIRTHDAY', fontFamily: 'font-serif', fontSize: 28, color: '#ffffff', align: 'center', bold: true },
+        { id: 'cp3', type: 'text', x: 50, y: 82, rotation: 0, zIndex: 3, text: 'May your special day be cozy, sweet, and filled with magic purrs!', fontFamily: 'font-sans', fontSize: 14, color: '#f3e8ff', align: 'center' }
+      ]
+    }
+  },
+  // DOG THEMED BIRTHDAY
+  {
+    id: 'bday_dog',
+    title: 'Pawsome Birthday Wishes',
+    occasion: 'birthday',
+    tag: 'Dog & Pet Lovers',
+    keywords: ['dog', 'dog theme', 'dog birthday', 'puppy', 'pet', 'paws', 'animal', 'cute', 'funny'],
+    description: 'Playful dog portrait photo card for dog lovers and pet parents',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#fffbe1',
+      backgroundGradient: 'linear-gradient(135deg, #fef9c3, #fde047)',
+      backgroundImage: 'https://images.unsplash.com/photo-1612536057832-2ff7ead7819c?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'dg1', type: 'text', x: 50, y: 16, rotation: 0, zIndex: 1, text: 'HAVE A PAWSOME BIRTHDAY!', fontFamily: 'font-pacifico', fontSize: 26, color: '#ffffff', align: 'center' },
+        { id: 'dg3', type: 'text', x: 50, y: 82, rotation: 0, zIndex: 3, text: 'Wishing you a tail-wagging, treat-filled day packed with endless joy!', fontFamily: 'font-sans', fontSize: 14, color: '#fef9c3', align: 'center' }
+      ]
+    }
+  },
+
+  // CAT THEMED BIRTHDAY
+  {
+    id: 'bday_cat',
+    title: 'Purrfect Birthday Wishes',
+    occasion: 'birthday',
+    tag: 'Cat Lovers',
+    keywords: ['cat', 'cat theme', 'kitty', 'pet', 'purrfect', 'meow', 'cute', 'funny'],
+    description: 'Adorable cat portrait photo card with sweet birthday blessings',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#f5f3ff',
+      backgroundGradient: 'linear-gradient(135deg, #f5f3ff, #ddd6fe)',
+      backgroundImage: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'ct1', type: 'text', x: 50, y: 16, rotation: 0, zIndex: 1, text: 'HAVE A PURRFECT BIRTHDAY', fontFamily: 'font-serif', fontSize: 26, color: '#ffffff', align: 'center', bold: true },
+        { id: 'ct3', type: 'text', x: 50, y: 82, rotation: 0, zIndex: 3, text: 'Hope your day is filled with cozy naps, sweet treats, and feline magic. Happy Birthday!', fontFamily: 'font-sans', fontSize: 14, color: '#f3e8ff', align: 'center' }
+      ]
+    }
+  },
+
+  // BIRTHDAY MOM
+  {
+    id: 'bday_mom',
+    title: 'Warmest Hugs for Mom',
+    occasion: 'birthday',
+    tag: 'Mom',
+    keywords: ['mom', 'mother', 'mama', 'floral', 'heartfelt', 'appreciation', 'women'],
+    description: 'Gentle floral photography framing heartfelt appreciation for Mom',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#fff5f5',
+      backgroundImage: 'https://images.unsplash.com/photo-1500651230702-0e2d8a49d4ad?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'bm1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY, MOM', fontFamily: 'font-serif', fontSize: 32, color: '#4c0519', align: 'center', bold: true },
+        { id: 'bm2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Thank you for your infinite warmth, endless grace, and unwavering support. Wishing you a day as beautiful as your heart.', fontFamily: 'font-sans', fontSize: 15, color: '#881337', align: 'center' }
+      ]
+    }
+  },
+
+  // BIRTHDAY DAD
+  {
+    id: 'bday_dad',
+    title: 'Cheers to Dad',
+    occasion: 'birthday',
+    tag: 'Dad',
+    keywords: ['dad', 'father', 'papa', 'gentleman', 'man', 'classic', 'cheers'],
+    description: 'Refined warm amber photography & golden cheers look for Dad',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#f8fafc',
+      backgroundImage: 'https://images.unsplash.com/photo-1508672019048-805479767794?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'bd1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY, DAD', fontFamily: 'font-cinzel', fontSize: 30, color: '#ffffff', align: 'center', bold: true },
+        { id: 'bd2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'To the man who taught me strength, patience, and how to enjoy the journey. Cheers to another great year ahead!', fontFamily: 'font-sans', fontSize: 15, color: '#fef08a', align: 'center' }
+      ]
+    }
+  },
+
+  // BIRTHDAY GRANDMA
+  {
+    id: 'bday_grandma',
+    title: 'Love & Comfort for Grandma',
+    occasion: 'birthday',
+    tag: 'Grandma',
+    keywords: ['grandma', 'grandmother', 'granny', 'nanna', 'family', 'sweet', 'vintage'],
+    description: 'Soft tea-rose bouquet background with gentle calligraphy',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#fdf2f8',
+      backgroundImage: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'portrait',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'bgm1', type: 'text', x: 50, y: 24, rotation: 0, zIndex: 1, text: 'Happy Birthday Grandma', fontFamily: 'font-vibes', fontSize: 38, color: '#831843', align: 'center' },
+        { id: 'bgm2', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'Your wisdom and loving smiles make our world complete. Sending you tight hugs and sweet birthday blessings.', fontFamily: 'font-sans', fontSize: 15, color: '#500724', align: 'center' }
+      ]
+    }
+  },
+
+  // BIRTHDAY GRANDPA
+  {
+    id: 'bday_grandpa',
+    title: 'Salute to Grandpa',
+    occasion: 'birthday',
+    tag: 'Grandpa',
+    keywords: ['grandpa', 'grandfather', 'gramps', 'family', 'wisdom', 'golden'],
+    description: 'Warm sunlit nature backdrop for Grandpa',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#fffaf0',
+      backgroundImage: 'https://images.unsplash.com/photo-1465146344425-f00d5f5c8f07?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'bgp1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY, GRANDPA', fontFamily: 'font-cinzel', fontSize: 28, color: '#27272a', align: 'center', bold: true },
+        { id: 'bgp2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Thank you for every story, every wise advice, and every golden moment. Wishing you health, joy, and peace!', fontFamily: 'font-sans', fontSize: 15, color: '#18181b', align: 'center' }
+      ]
+    }
+  },
+
+  // BIRTHDAY GIRLFRIEND
+  {
+    id: 'bday_girlfriend',
+    title: 'To My Everything',
+    occasion: 'birthday',
+    tag: 'Girlfriend',
+    keywords: ['girlfriend', 'love', 'romantic', 'partner', 'babe', 'sweetheart', 'blush'],
+    description: 'Romantic pink rose petal photography for your girlfriend or partner',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#fff1f2',
+      backgroundImage: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'square',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'bgf1', type: 'text', x: 50, y: 24, rotation: 0, zIndex: 1, text: 'Happy Birthday, My Love', fontFamily: 'font-vibes', fontSize: 38, color: '#be123c', align: 'center' },
+        { id: 'bgf2', type: 'text', x: 50, y: 74, rotation: 0, zIndex: 2, text: 'You bring endless light and happiness into my life every single day. Here’s to celebrating you today and always!', fontFamily: 'font-sans', fontSize: 14, color: '#881337', align: 'center' }
+      ]
+    }
+  },
+
+  // BIRTHDAY BOYFRIEND
+  {
+    id: 'bday_boyfriend',
+    title: 'To My Favorite Human',
+    occasion: 'birthday',
+    tag: 'Boyfriend',
+    keywords: ['boyfriend', 'partner', 'love', 'handsome', 'babe', 'guy', 'modern'],
+    description: 'Starry cosmic night sky backdrop for your boyfriend or partner',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#0f172a',
+      backgroundImage: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'bbf1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY, HANDSOME!', fontFamily: 'font-josefin', fontSize: 28, color: '#ffffff', align: 'center', bold: true },
+        { id: 'bbf2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'To my partner in crime and my favorite human. Hope your day is filled with everything you love!', fontFamily: 'font-sans', fontSize: 15, color: '#f1f5f9', align: 'center' }
+      ]
+    }
+  },
+
+  // BIRTHDAY BEST FRIEND
+  {
+    id: 'bday_friend',
+    title: 'To My Best Friend',
+    occasion: 'birthday',
+    tag: 'Best Friend',
+    keywords: ['friend', 'best friend', 'bestie', 'buddy', 'bff', 'party', 'funny', 'retro'],
+    description: 'Vibrant party balloons & confetti photo backdrop for best friends',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#fef08a',
+      backgroundImage: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'bff1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY BESTIE!', fontFamily: 'font-pacifico', fontSize: 32, color: '#312e81', align: 'center' },
+        { id: 'bff2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Another year older, none the wiser! So grateful for all our late-night talks, endless laughs, and crazy memories.', fontFamily: 'font-sans', fontSize: 15, color: '#1e1b4b', align: 'center' }
+      ]
+    }
+  },
+
+  // ANNIVERSARY COUPLE
+  {
+    id: 'anniv_couple',
+    title: 'Golden Love Anniversary',
+    occasion: 'anniversary',
+    tag: 'Parents & Couples',
+    keywords: ['anniversary', 'marriage', 'couple', 'parents', 'love', 'golden', 'romantic'],
+    description: 'Warm gold bouquet & romance photography for anniversaries',
+    design: {
+      occasion: 'anniversary',
+      backgroundColor: '#fffaf0',
+      backgroundImage: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'anniversary',
+      elements: [
+        { id: 'an1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'Happy Anniversary', fontFamily: 'font-serif', fontSize: 34, color: '#1e293b', align: 'center', bold: true },
+        { id: 'an2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'May the love you share continue to grow stronger with every passing year. Celebrating your beautiful journey together!', fontFamily: 'font-sans', fontSize: 15, color: '#334155', align: 'center' }
+      ]
+    }
+  },
+
+  // THANK YOU TEACHER
+  {
+    id: 'ty_teacher',
+    title: 'Heartfelt Gratitude',
+    occasion: 'thankyou',
+    tag: 'Teacher & Mentor',
+    keywords: ['thank you', 'teacher', 'mentor', 'gratitude', 'boss', 'colleague', 'appreciation'],
+    description: 'Serene sunlit sunflower photo backdrop for educators and mentors',
+    design: {
+      occasion: 'thankyou',
+      backgroundColor: '#f0fdf4',
+      backgroundImage: 'https://images.unsplash.com/photo-1470240731273-7821a6eeb6bd?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'thankyou',
+      elements: [
+        { id: 'ty1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'THANK YOU SO MUCH', fontFamily: 'font-serif', fontSize: 32, color: '#14532d', align: 'center', bold: true },
+        { id: 'ty2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Your kindness, guidance, and patience mean the world. Thank you for making such a positive difference!', fontFamily: 'font-sans', fontSize: 15, color: '#166534', align: 'center' }
+      ]
+    }
+  },
+
+  // CHRISTMAS
+  {
+    id: 'xmas_family',
+    title: 'Warm Holiday Wishes',
+    occasion: 'christmas',
+    tag: 'Holidays & Christmas',
+    keywords: ['christmas', 'xmas', 'holidays', 'family', 'winter', 'festive', 'tree'],
+    description: 'Cozy holiday twinkle lights backdrop',
+    design: {
+      occasion: 'christmas',
+      backgroundColor: '#fef2f2',
+      backgroundImage: 'https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'christmas',
+      elements: [
+        { id: 'xm1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'MERRY CHRISTMAS', fontFamily: 'font-cinzel', fontSize: 32, color: '#fef08a', align: 'center', bold: true },
+        { id: 'xm2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Wishing you and your family a season filled with warm memories, cozy laughter, and peaceful joy!', fontFamily: 'font-sans', fontSize: 15, color: '#fef2f2', align: 'center' }
+      ]
+    }
+  },
+
+  // WEDDING
+  {
+    id: 'wed_newlyweds',
+    title: 'To The Happy Couple',
+    occasion: 'wedding',
+    tag: 'Wedding & Marriage',
+    keywords: ['wedding', 'marriage', 'bride', 'groom', 'newlyweds', 'love', 'rings'],
+    description: 'Romantic wedding rings & bouquet photo backdrop',
+    design: {
+      occasion: 'wedding',
+      backgroundColor: '#fdf2f8',
+      backgroundImage: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'wedding',
+      elements: [
+        { id: 'wd1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'CONGRATULATIONS', fontFamily: 'font-serif', fontSize: 30, color: '#1e293b', align: 'center', bold: true },
+        { id: 'wd2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Wishing you both a lifetime filled with unconditional love, boundless laughter, and unforgettable adventures together!', fontFamily: 'font-sans', fontSize: 15, color: '#334155', align: 'center' }
+      ]
+    }
+  },
+
+  // GET WELL
+  {
+    id: 'gw_cheer',
+    title: 'Warm Hugs & Speedy Recovery',
+    occasion: 'getwell',
+    tag: 'Get Well Soon',
+    keywords: ['get well', 'recovery', 'health', 'flowers', 'comfort', 'hug', 'care'],
+    description: 'Bright sunlit sunflower photography for comforting get well wishes',
+    design: {
+      occasion: 'getwell',
+      backgroundColor: '#f0fdf4',
+      backgroundImage: 'https://images.unsplash.com/photo-1470240731273-7821a6eeb6bd?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'getwell',
+      elements: [
+        { id: 'gw1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'GET WELL SOON', fontFamily: 'font-serif', fontSize: 32, color: '#14532d', align: 'center', bold: true },
+        { id: 'gw2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Sending you sunshine, warm thoughts, and restful wishes. Take good care of yourself and feel better soon!', fontFamily: 'font-sans', fontSize: 15, color: '#166534', align: 'center' }
+      ]
+    }
+  },
+
+  // BIRTHDAY BOY / KID
+  {
+    id: 'bday_boy',
+    title: 'Awesome Birthday Boy',
+    occasion: 'birthday',
+    tag: 'Boy & Son Birthday',
+    keywords: ['boy', 'son', 'kid', 'young man', 'little guy', 'superhero', 'birthday boy', 'birthday', 'child', 'nephew', 'grandson'],
+    description: 'Vibrant party balloons and festive celebration backdrop for a special boy',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#eff6ff',
+      backgroundImage: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'bb1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY BOY!', fontFamily: 'font-pacifico', fontSize: 32, color: '#1e3a8a', align: 'center' },
+        { id: 'bb2', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'Hope your special day is packed with superhero fun, delicious cake, and awesome games!', fontFamily: 'font-sans', fontSize: 15, color: '#172554', align: 'center' }
+      ]
+    }
+  },
+
+  // BIRTHDAY GIRL / PRINCESS
+  {
+    id: 'bday_girl',
+    title: 'Shining Birthday Girl',
+    occasion: 'birthday',
+    tag: 'Girl & Daughter Birthday',
+    keywords: ['girl', 'daughter', 'kid', 'young lady', 'princess', 'birthday girl', 'birthday', 'child', 'niece', 'granddaughter'],
+    description: 'Sweet pastel sparkles and floral frame for a darling girl',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#fdf2f8',
+      backgroundImage: 'https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'bg1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY PRINCESS!', fontFamily: 'font-vibes', fontSize: 38, color: '#831843', align: 'center' },
+        { id: 'bg2', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'Wishing you a magical day filled with sweet surprises, laughter, and magical dreams coming true!', fontFamily: 'font-sans', fontSize: 15, color: '#500724', align: 'center' }
+      ]
+    }
+  },
+
+  // SON
+  {
+    id: 'bday_son',
+    title: 'To Our Beloved Son',
+    occasion: 'birthday',
+    tag: 'Son & Young Man',
+    keywords: ['son', 'boy', 'our boy', 'dear son', 'my son', 'family', 'birthday', 'young man'],
+    description: 'Inspiring mountain peak adventure photography for a wonderful son',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#f0f9ff',
+      backgroundImage: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'bs1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY, SON', fontFamily: 'font-cinzel', fontSize: 30, color: '#ffffff', align: 'center', bold: true },
+        { id: 'bs2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'We are so immensely proud of the thoughtful, strong, and kind person you are. Keep reaching for the stars!', fontFamily: 'font-sans', fontSize: 15, color: '#f0f9ff', align: 'center' }
+      ]
+    }
+  },
+
+  // DAUGHTER
+  {
+    id: 'bday_daughter',
+    title: 'To Our Sweet Daughter',
+    occasion: 'birthday',
+    tag: 'Daughter & Young Lady',
+    keywords: ['daughter', 'girl', 'our girl', 'sweet daughter', 'my daughter', 'family', 'birthday', 'blessing'],
+    description: 'Golden meadow sunflower backdrop for a precious daughter',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#fefce8',
+      backgroundImage: 'https://images.unsplash.com/photo-1470240731273-7821a6eeb6bd?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'bdg1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY, DAUGHTER', fontFamily: 'font-serif', fontSize: 30, color: '#14532d', align: 'center', bold: true },
+        { id: 'bdg2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'You bring endless warmth, grace, and light into our lives. May your year ahead be as bright and beautiful as you!', fontFamily: 'font-sans', fontSize: 15, color: '#166534', align: 'center' }
+      ]
+    }
+  },
+
+  // BRIDE
+  {
+    id: 'wed_bride',
+    title: 'To the Radiant Bride',
+    occasion: 'wedding',
+    tag: 'Bride & Bridal Shower',
+    keywords: ['bride', 'bride to be', 'bridal', 'wedding', 'marriage', 'she said yes', 'white gown', 'bridal shower', 'bride-to-be'],
+    description: 'Elegant white bouquet and soft light photography for the bride',
+    design: {
+      occasion: 'wedding',
+      backgroundColor: '#ffffff',
+      backgroundImage: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'wedding',
+      elements: [
+        { id: 'wbr1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'TO THE BEAUTIFUL BRIDE', fontFamily: 'font-cinzel', fontSize: 28, color: '#1e293b', align: 'center', bold: true },
+        { id: 'wbr2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Wishing you a magical wedding day filled with joyful tears, endless laughter, and a love that lasts forever!', fontFamily: 'font-sans', fontSize: 15, color: '#334155', align: 'center' }
+      ]
+    }
+  },
+
+  // GROOM
+  {
+    id: 'wed_groom',
+    title: 'Cheers to the Handsome Groom',
+    occasion: 'wedding',
+    tag: 'Groom & Marriage',
+    keywords: ['groom', 'groom to be', 'wedding', 'marriage', 'gentleman', 'suit', 'handsome', 'bachelor', 'husband'],
+    description: 'Sophisticated tuxedo and champagne celebration aesthetic for the groom',
+    design: {
+      occasion: 'wedding',
+      backgroundColor: '#0f172a',
+      backgroundImage: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'wedding',
+      elements: [
+        { id: 'wgr1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'CHEERS TO THE GROOM', fontFamily: 'font-cinzel', fontSize: 30, color: '#ffffff', align: 'center', bold: true },
+        { id: 'wgr2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Congratulations on finding your forever partner! Wishing you strength, happiness, and infinite blessings as a husband.', fontFamily: 'font-sans', fontSize: 15, color: '#fef08a', align: 'center' }
+      ]
+    }
+  },
+
+  // DAD / FATHER TEMPLATE
+  {
+    id: 'bday_dad',
+    title: 'To the Best Dad Ever',
+    occasion: 'birthday',
+    tag: 'Dad & Father Birthday',
+    keywords: ['dad', 'father', 'papa', 'daddy', 'best dad', 'birthday dad', 'family', 'hero', 'parent', 'fatherhood'],
+    description: 'Scenic mountain lake landscape and campfire photo backdrop celebrating a great father',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#0f172a',
+      backgroundImage: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'dad1', type: 'text', x: 50, y: 18, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY, DAD!', fontFamily: 'font-cinzel', fontSize: 30, color: '#ffffff', align: 'center', bold: true },
+        { id: 'dad_img', type: 'image', src: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=800&q=80', x: 50, y: 50, width: 200, height: 130, borderRadius: 12, rotation: 0, zIndex: 2 },
+        { id: 'dad2', type: 'text', x: 50, y: 82, rotation: 0, zIndex: 3, text: 'Thank you for your wisdom, endless laughs, and unconditional strength. You are my greatest hero!', fontFamily: 'font-sans', fontSize: 14, color: '#fef08a', align: 'center' }
+      ]
+    }
+  },
+
+  // GRADUATE / GRADUATION
+  {
+    id: 'grad_success',
+    title: 'Shine On, Graduate!',
+    occasion: 'congratulations',
+    tag: 'Graduation & Diploma',
+    keywords: ['graduate', 'graduation', 'grad', 'degree', 'diploma', 'school', 'college', 'university', 'class of', 'congratulations', 'success', 'future'],
+    description: 'Celebratory graduation caps thrown into a golden sunset sky with diploma badge',
+    design: {
+      occasion: 'congratulations',
+      backgroundColor: '#1e1b4b',
+      backgroundImage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'congratulations',
+      elements: [
+        { id: 'gr1', type: 'text', x: 50, y: 18, rotation: 0, zIndex: 1, text: 'CONGRATULATIONS GRADUATE!', fontFamily: 'font-serif', fontSize: 28, color: '#ffffff', align: 'center', bold: true },
+        { id: 'gr_img', type: 'image', src: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80', x: 50, y: 50, width: 210, height: 130, borderRadius: 12, rotation: 0, zIndex: 2 },
+        { id: 'gr2', type: 'text', x: 50, y: 82, rotation: 0, zIndex: 3, text: 'Your dedication and perseverance have paid off! So proud of your incredible milestone. The future is yours!', fontFamily: 'font-sans', fontSize: 14, color: '#fef08a', align: 'center' }
+      ]
+    }
+  },
+
+  // SISTER
+  {
+    id: 'bday_sister',
+    title: 'To My Amazing Sister',
+    occasion: 'birthday',
+    tag: 'Sister & Family',
+    keywords: ['sister', 'sis', 'best sister', 'sibling', 'family', 'birthday', 'sisterhood'],
+    description: 'Pastel spring blossom backdrop celebrating sisterly bonds',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#fdf2f8',
+      backgroundImage: 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'sis1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY, SIS!', fontFamily: 'font-vibes', fontSize: 38, color: '#be123c', align: 'center' },
+        { id: 'sis2', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'To my built-in best friend, secret keeper, and sister. Thank you for making life sweeter and brighter every single day!', fontFamily: 'font-sans', fontSize: 15, color: '#881337', align: 'center' }
+      ]
+    }
+  },
+
+  // BROTHER
+  {
+    id: 'bday_brother',
+    title: 'Cheers to My Brother',
+    occasion: 'birthday',
+    tag: 'Brother & Sibling',
+    keywords: ['brother', 'bro', 'best brother', 'sibling', 'family', 'birthday', 'buddy'],
+    description: 'Vibrant urban festival lights backdrop for an awesome brother',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#18181b',
+      backgroundImage: 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'bro1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY, BRO!', fontFamily: 'font-josefin', fontSize: 30, color: '#ffffff', align: 'center', bold: true },
+        { id: 'bro2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Wishing the best brother ever a year packed with epic adventures, great laughs, and unforgettable wins!', fontFamily: 'font-sans', fontSize: 15, color: '#fef08a', align: 'center' }
+      ]
+    }
+  },
+
+  // BABY / NEWBORN
+  {
+    id: 'baby_welcome',
+    title: 'Welcome, Little One',
+    occasion: 'congratulations',
+    tag: 'Newborn & Baby Shower',
+    keywords: ['baby', 'newborn', 'infant', 'welcome baby', 'little one', 'baby shower', 'blessing', 'parents'],
+    description: 'Dreamy soft cloud pastel backdrop welcoming a new baby into the world',
+    design: {
+      occasion: 'congratulations',
+      backgroundColor: '#f0f9ff',
+      backgroundImage: 'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'congratulations',
+      elements: [
+        { id: 'bbg1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'WELCOME LITTLE ONE!', fontFamily: 'font-serif', fontSize: 30, color: '#0369a1', align: 'center', bold: true },
+        { id: 'bbg2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Congratulations on your precious new arrival! May your home be filled with sweet cuddles, soft laughter, and boundless joy.', fontFamily: 'font-sans', fontSize: 15, color: '#0c4a6e', align: 'center' }
+      ]
+    }
+  },
+
+  // BOSS / CO-WORKER
+  {
+    id: 'ty_coworker',
+    title: 'To an Inspiring Colleague & Boss',
+    occasion: 'thankyou',
+    tag: 'Co-worker & Boss',
+    keywords: ['boss', 'coworker', 'co-worker', 'colleague', 'manager', 'team', 'work', 'office', 'thank you', 'appreciation'],
+    description: 'Sleek architectural marble and golden light aesthetic for work colleagues and bosses',
+    design: {
+      occasion: 'thankyou',
+      backgroundColor: '#fafafa',
+      backgroundImage: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'thankyou',
+      elements: [
+        { id: 'cw1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'WITH SINCERE APPRECIATION', fontFamily: 'font-cinzel', fontSize: 26, color: '#18181b', align: 'center', bold: true },
+        { id: 'cw2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Thank you for your outstanding leadership, teamwork, and support. It is a true privilege working alongside you!', fontFamily: 'font-sans', fontSize: 15, color: '#27272a', align: 'center' }
+      ]
+    }
+  },
+
+  // RETIREMENT / MILESTONE
+  {
+    id: 'retire_milestone',
+    title: 'Happy Retirement Milestone',
+    occasion: 'congratulations',
+    tag: 'Retirement & Golden Years',
+    keywords: ['retirement', 'retiree', 'milestone', 'golden years', 'career', 'congratulations', 'peace', 'freedom'],
+    description: 'Serene sunset ocean view commemorating a lifetime of dedication and golden years',
+    design: {
+      occasion: 'congratulations',
+      backgroundColor: '#0f172a',
+      backgroundImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'congratulations',
+      elements: [
+        { id: 'rt1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAPPY RETIREMENT!', fontFamily: 'font-serif', fontSize: 32, color: '#ffffff', align: 'center', bold: true },
+        { id: 'rt2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Congratulations on a stellar career! Wishing you endless relaxing days, joyous hobbies, and well-deserved adventures.', fontFamily: 'font-sans', fontSize: 15, color: '#fef08a', align: 'center' }
+      ]
+    }
+  }
 ];
 
 export const TEMPLATES_PRESETS: Record<string, CardDesign[]> = {
-  birthday: [
-    {
-      occasion: 'birthday',
-      backgroundColor: '#fdf2f8',
-      backgroundGradient: 'linear-gradient(135deg, #fdf2f8, #fce7f3)',
-      backgroundPattern: 'dots',
-      elements: [
-        {
-          id: 'b1',
-          type: 'text',
-          x: 50,
-          y: 20,
-          rotation: 0,
-          zIndex: 1,
-          text: 'HAPPY BIRTHDAY',
-          fontFamily: 'font-space',
-          fontSize: 34,
-          color: '#db2777',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'b2',
-          type: 'text',
-          x: 50,
-          y: 65,
-          rotation: 0,
-          zIndex: 2,
-          text: 'Wishing you another beautiful trip around the sun! May your day be loaded with sweet treats, great laughter, and warm smiles.',
-          fontFamily: 'font-sans',
-          fontSize: 16,
-          color: '#475569',
-          align: 'center'
-        },
-        {
-          id: 'b3',
-          type: 'sticker',
-          x: 50,
-          y: 42,
-          rotation: -5,
-          zIndex: 3,
-          src: '🎂',
-          fontSize: 54
-        },
-        {
-          id: 'b4',
-          type: 'sticker',
-          x: 22,
-          y: 40,
-          rotation: -15,
-          zIndex: 4,
-          src: '🎈',
-          fontSize: 40
-        },
-        {
-          id: 'b5',
-          type: 'sticker',
-          x: 78,
-          y: 40,
-          rotation: 15,
-          zIndex: 5,
-          src: '🎁',
-          fontSize: 40
-        }
-      ]
-    },
-    {
-      occasion: 'birthday',
-      backgroundColor: '#ffedd5',
-      backgroundGradient: 'linear-gradient(135deg, #ffedd5, #fed7aa)',
-      backgroundPattern: 'stripes',
-      elements: [
-        {
-          id: 'b2_1',
-          type: 'text',
-          x: 50,
-          y: 20,
-          rotation: 2,
-          zIndex: 1,
-          text: 'LET’S CELEBRATE!',
-          fontFamily: 'font-pacifico',
-          fontSize: 36,
-          color: '#ea580c',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'b2_2',
-          type: 'text',
-          x: 50,
-          y: 66,
-          rotation: 0,
-          zIndex: 2,
-          text: 'Wishing you the happiest, wildest, and most memorable birthday ever! Put on your party hat and blow out those candles in style!',
-          fontFamily: 'font-sans',
-          fontSize: 15,
-          color: '#431407',
-          align: 'center'
-        },
-        {
-          id: 'b2_3',
-          type: 'sticker',
-          x: 50,
-          y: 44,
-          rotation: -10,
-          zIndex: 3,
-          src: '🥳',
-          fontSize: 54
-        },
-        {
-          id: 'b2_4',
-          type: 'sticker',
-          x: 25,
-          y: 42,
-          rotation: -25,
-          zIndex: 4,
-          src: '🎉',
-          fontSize: 45
-        },
-        {
-          id: 'b2_5',
-          type: 'sticker',
-          x: 76,
-          y: 42,
-          rotation: 25,
-          zIndex: 5,
-          src: '🎈',
-          fontSize: 45
-        }
-      ]
-    }
-  ],
-  christmas: [
-    {
-      occasion: 'christmas',
-      backgroundColor: '#f0fdf4',
-      backgroundGradient: 'linear-gradient(135deg, #fef2f2, #f0fdf4)',
-      backgroundPattern: 'stars',
-      elements: [
-        {
-          id: 'c1',
-          type: 'text',
-          x: 50,
-          y: 20,
-          rotation: 0,
-          zIndex: 1,
-          text: 'MERRY CHRISTMAS',
-          fontFamily: 'font-space',
-          fontSize: 34,
-          color: '#dc2626',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'c2',
-          type: 'text',
-          x: 50,
-          y: 65,
-          rotation: 0,
-          zIndex: 2,
-          text: 'Wishing you a season filled with sweet moments, cozy fireside laughs, and beautiful memories. May the magic of Christmas stay with you all year!',
-          fontFamily: 'font-sans',
-          fontSize: 15,
-          color: '#14532d',
-          align: 'center'
-        },
-        {
-          id: 'c3',
-          type: 'sticker',
-          x: 50,
-          y: 43,
-          rotation: 0,
-          zIndex: 3,
-          src: '🎄',
-          fontSize: 54
-        },
-        {
-          id: 'c4',
-          type: 'sticker',
-          x: 25,
-          y: 40,
-          rotation: -10,
-          zIndex: 4,
-          src: '❄️',
-          fontSize: 40
-        },
-        {
-          id: 'c5',
-          type: 'sticker',
-          x: 75,
-          y: 40,
-          rotation: 12,
-          zIndex: 5,
-          src: '🎁',
-          fontSize: 40
-        }
-      ]
-    },
-    {
-      occasion: 'christmas',
-      backgroundColor: '#fef2f2',
-      backgroundGradient: 'linear-gradient(135deg, #b91c1c, #064e3b)',
-      backgroundPattern: 'stars',
-      elements: [
-        {
-          id: 'c2_1',
-          type: 'text',
-          x: 50,
-          y: 20,
-          rotation: 3,
-          zIndex: 1,
-          text: 'JOY TO THE WORLD!',
-          fontFamily: 'font-playfair',
-          fontSize: 36,
-          color: '#fef08a',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'c2_2',
-          type: 'text',
-          x: 50,
-          y: 68,
-          rotation: 0,
-          zIndex: 2,
-          text: 'Warmest greetings for a wonderful holiday season and a happy, healthy New Year! Peace, love, and joy to you and yours.',
-          fontFamily: 'font-sans',
-          fontSize: 14,
-          color: '#ffffff',
-          align: 'center'
-        },
-        {
-          id: 'c2_3',
-          type: 'sticker',
-          x: 50,
-          y: 45,
-          rotation: -5,
-          zIndex: 3,
-          src: '🧑‍🎄',
-          fontSize: 52
-        },
-        {
-          id: 'c2_4',
-          type: 'sticker',
-          x: 20,
-          y: 45,
-          rotation: -15,
-          zIndex: 4,
-          src: '🔔',
-          fontSize: 42
-        },
-        {
-          id: 'c2_5',
-          type: 'sticker',
-          x: 80,
-          y: 45,
-          rotation: 15,
-          zIndex: 5,
-          src: '⛄',
-          fontSize: 42
-        }
-      ]
-    }
-  ],
-  wedding: [
-    {
-      occasion: 'wedding',
-      backgroundColor: '#fafaf9',
-      elements: [
-        {
-          id: 'w1',
-          type: 'text',
-          x: 50,
-          y: 25,
-          rotation: 0,
-          zIndex: 1,
-          text: 'Happily Ever After',
-          fontFamily: 'font-vibes',
-          fontSize: 44,
-          color: '#be123c',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'w2',
-          type: 'text',
-          x: 50,
-          y: 65,
-          rotation: 0,
-          zIndex: 2,
-          text: 'Two hearts, one beautiful path. Congratulations on your marriage! Wishing you both an incredible adventure of partnership, friendship, and true love.',
-          fontFamily: 'font-playfair',
-          fontSize: 15,
-          color: '#1e293b',
-          align: 'center',
-          italic: true
-        },
-        {
-          id: 'w3',
-          type: 'sticker',
-          x: 50,
-          y: 42,
-          rotation: 0,
-          zIndex: 3,
-          src: '💍',
-          fontSize: 44
-        },
-        {
-          id: 'w4',
-          type: 'sticker',
-          x: 35,
-          y: 42,
-          rotation: -10,
-          zIndex: 4,
-          src: '✨',
-          fontSize: 24
-        },
-        {
-          id: 'w5',
-          type: 'sticker',
-          x: 65,
-          y: 42,
-          rotation: 10,
-          zIndex: 5,
-          src: '✨',
-          fontSize: 24
-        }
-      ]
-    },
-    {
-      occasion: 'wedding',
-      backgroundColor: '#fff0f6',
-      backgroundGradient: 'linear-gradient(135deg, #fff0f6, #ffedd5)',
-      backgroundPattern: 'dots',
-      elements: [
-        {
-          id: 'w2_1',
-          type: 'text',
-          x: 50,
-          y: 22,
-          rotation: 0,
-          zIndex: 1,
-          text: 'Love In Bloom',
-          fontFamily: 'font-playfair',
-          fontSize: 32,
-          color: '#9d174d',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'w2_2',
-          type: 'text',
-          x: 50,
-          y: 66,
-          rotation: 0,
-          zIndex: 2,
-          text: 'May your love shine brighter and your companionship grow deeper every single day. Here’s to a beautiful lifetime of shared dreams and true love.',
-          fontFamily: 'font-sans',
-          fontSize: 14,
-          color: '#4c0519',
-          align: 'center',
-          italic: true
-        },
-        {
-          id: 'w2_3',
-          type: 'sticker',
-          x: 50,
-          y: 44,
-          rotation: 5,
-          zIndex: 3,
-          src: '🕊️',
-          fontSize: 44
-        },
-        {
-          id: 'w2_4',
-          type: 'sticker',
-          x: 30,
-          y: 42,
-          rotation: -15,
-          zIndex: 4,
-          src: '🌸',
-          fontSize: 32
-        },
-        {
-          id: 'w2_5',
-          type: 'sticker',
-          x: 70,
-          y: 42,
-          rotation: 15,
-          zIndex: 5,
-          src: '🌸',
-          fontSize: 32
-        }
-      ]
-    }
-  ],
-  goodluck: [
-    {
-      occasion: 'goodluck',
-      backgroundColor: '#ecfdf5',
-      backgroundGradient: 'linear-gradient(135deg, #ecfdf5, #d1fae5)',
-      backgroundPattern: 'dots-white',
-      elements: [
-        {
-          id: 'g1',
-          type: 'text',
-          x: 50,
-          y: 20,
-          rotation: 0,
-          zIndex: 1,
-          text: 'BEST OF LUCK!',
-          fontFamily: 'font-space',
-          fontSize: 32,
-          color: '#047857',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'g2',
-          type: 'sticker',
-          x: 50,
-          y: 42,
-          rotation: 10,
-          zIndex: 2,
-          src: '🍀',
-          fontSize: 60
-        },
-        {
-          id: 'g3',
-          type: 'text',
-          x: 50,
-          y: 68,
-          rotation: 0,
-          zIndex: 3,
-          text: 'May fortune smile on you today and in all your future endeavors. Believe in yourself – you are completely prepared and absolutely unstoppable!',
-          fontFamily: 'font-sans',
-          fontSize: 15,
-          color: '#334155',
-          align: 'center'
-        },
-        {
-          id: 'g4',
-          type: 'sticker',
-          x: 20,
-          y: 48,
-          rotation: -15,
-          zIndex: 4,
-          src: '☀️',
-          fontSize: 32
-        }
-      ]
-    },
-    {
-      occasion: 'goodluck',
-      backgroundColor: '#faf5ff',
-      backgroundGradient: 'linear-gradient(135deg, #faf5ff, #f3e8ff)',
-      backgroundPattern: 'dots-white',
-      elements: [
-        {
-          id: 'g2_1',
-          type: 'text',
-          x: 50,
-          y: 20,
-          rotation: 0,
-          zIndex: 1,
-          text: 'YOU GOT THIS!',
-          fontFamily: 'font-orbitron',
-          fontSize: 28,
-          color: '#6b21a8',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'g2_2',
-          type: 'text',
-          x: 50,
-          y: 66,
-          rotation: 0,
-          zIndex: 2,
-          text: 'Step into your new adventure with complete confidence. Your talent, grit, and bright spirit will carry you straight to success. Go shine like a star!',
-          fontFamily: 'font-sans',
-          fontSize: 15,
-          color: '#3b0764',
-          align: 'center'
-        },
-        {
-          id: 'g2_3',
-          type: 'sticker',
-          x: 50,
-          y: 43,
-          rotation: 0,
-          zIndex: 3,
-          src: '⭐️',
-          fontSize: 48
-        },
-        {
-          id: 'g2_4',
-          type: 'sticker',
-          x: 28,
-          y: 42,
-          rotation: -15,
-          zIndex: 4,
-          src: '👑',
-          fontSize: 36
-        },
-        {
-          id: 'g2_5',
-          type: 'sticker',
-          x: 72,
-          y: 42,
-          rotation: 15,
-          zIndex: 5,
-          src: '✨',
-          fontSize: 36
-        }
-      ]
-    }
-  ],
-  congratulations: [
-    {
-      occasion: 'congratulations',
-      backgroundColor: '#f5f3ff',
-      backgroundGradient: 'linear-gradient(135deg, #f5f3ff, #ede9fe)',
-      elements: [
-        {
-          id: 'c1',
-          type: 'text',
-          x: 50,
-          y: 20,
-          rotation: 0,
-          zIndex: 1,
-          text: 'CELEBRATE YOUR SUCCESS',
-          fontFamily: 'font-space',
-          fontSize: 26,
-          color: '#5b21b6',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'c2',
-          type: 'sticker',
-          x: 50,
-          y: 44,
-          rotation: -5,
-          zIndex: 2,
-          src: '🏆',
-          fontSize: 55
-        },
-        {
-          id: 'c3',
-          type: 'text',
-          x: 50,
-          y: 68,
-          rotation: 0,
-          zIndex: 3,
-          text: 'Amazing job! All your hard work, dedication, and long nights have finally paid off in a huge way. So incredibly proud of you!',
-          fontFamily: 'font-sans',
-          fontSize: 15,
-          color: '#1e1b4b',
-          align: 'center'
-        },
-        {
-          id: 'c4',
-          type: 'sticker',
-          x: 25,
-          y: 42,
-          rotation: -20,
-          zIndex: 4,
-          src: '🎉',
-          fontSize: 36
-        },
-        {
-          id: 'c5',
-          type: 'sticker',
-          x: 75,
-          y: 42,
-          rotation: 20,
-          zIndex: 5,
-          src: '🎉',
-          fontSize: 36
-        }
-      ]
-    },
-    {
-      occasion: 'congratulations',
-      backgroundColor: '#ecfdf5',
-      backgroundGradient: 'linear-gradient(135deg, #ecfdf5, #ccfbf1)',
-      backgroundPattern: 'stripes-white',
-      elements: [
-        {
-          id: 'c2_1',
-          type: 'text',
-          x: 50,
-          y: 20,
-          rotation: 0,
-          zIndex: 1,
-          text: 'OUTSTANDING JOB!',
-          fontFamily: 'font-space',
-          fontSize: 28,
-          color: '#065f46',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'c2_2',
-          type: 'text',
-          x: 50,
-          y: 68,
-          rotation: 0,
-          zIndex: 2,
-          text: 'You set an ambitious goal, climbed the high mountain, and made it happen. Cheers to this sensational victory! Pop the champagne!',
-          fontFamily: 'font-sans',
-          fontSize: 15,
-          color: '#064e3b',
-          align: 'center'
-        },
-        {
-          id: 'c2_3',
-          type: 'sticker',
-          x: 50,
-          y: 44,
-          rotation: 12,
-          zIndex: 3,
-          src: '🥂',
-          fontSize: 48
-        },
-        {
-          id: 'c2_4',
-          type: 'sticker',
-          x: 24,
-          y: 45,
-          rotation: -15,
-          zIndex: 4,
-          src: '🎆',
-          fontSize: 40
-        },
-        {
-          id: 'c2_5',
-          type: 'sticker',
-          x: 76,
-          y: 45,
-          rotation: 15,
-          zIndex: 5,
-          src: '✨',
-          fontSize: 36
-        }
-      ]
-    }
-  ],
-  getwell: [
-    {
-      occasion: 'getwell',
-      backgroundColor: '#f0f9ff',
-      backgroundPattern: 'dots',
-      elements: [
-        {
-          id: 'gw1',
-          type: 'text',
-          x: 50,
-          y: 20,
-          rotation: 0,
-          zIndex: 1,
-          text: 'Sigh, Heal, Recover',
-          fontFamily: 'font-playfair',
-          fontSize: 34,
-          color: '#0369a1',
-          align: 'center',
-          bold: true,
-          italic: true
-        },
-        {
-          id: 'gw2',
-          type: 'sticker',
-          x: 50,
-          y: 42,
-          rotation: 0,
-          zIndex: 2,
-          src: '🌸',
-          fontSize: 50
-        },
-        {
-          id: 'gw3',
-          type: 'text',
-          x: 50,
-          y: 68,
-          rotation: 0,
-          zIndex: 3,
-          text: 'Take all the time you need to heal and rest. Sending you warm thoughts, a cup of comfort, and massive positive rays of sunny health.',
-          fontFamily: 'font-sans',
-          fontSize: 15,
-          color: '#334155',
-          align: 'center'
-        },
-        {
-          id: 'gw4',
-          type: 'sticker',
-          x: 30,
-          y: 42,
-          rotation: -10,
-          zIndex: 4,
-          src: '🩹',
-          fontSize: 30
-        }
-      ]
-    },
-    {
-      occasion: 'getwell',
-      backgroundColor: '#fffdfa',
-      backgroundGradient: 'linear-gradient(135deg, #fffdfa, #fdf6e2)',
-      backgroundPattern: 'dots',
-      elements: [
-        {
-          id: 'gw2_1',
-          type: 'text',
-          x: 50,
-          y: 20,
-          rotation: 0,
-          zIndex: 1,
-          text: 'Sending Healing Hugs',
-          fontFamily: 'font-vibes',
-          fontSize: 42,
-          color: '#b45309',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'gw2_2',
-          type: 'text',
-          x: 50,
-          y: 68,
-          rotation: 0,
-          zIndex: 2,
-          text: 'A little note to wrap you in tender warmth. Just focus on resting up, taking deep breaths, and healing day by day. Better, brighter days are ahead!',
-          fontFamily: 'font-sans',
-          fontSize: 14,
-          color: '#78350f',
-          align: 'center'
-        },
-        {
-          id: 'gw2_3',
-          type: 'sticker',
-          x: 50,
-          y: 44,
-          rotation: 5,
-          zIndex: 3,
-          src: '🧸',
-          fontSize: 48
-        },
-        {
-          id: 'gw2_4',
-          type: 'sticker',
-          x: 26,
-          y: 42,
-          rotation: -10,
-          zIndex: 4,
-          src: '☀️',
-          fontSize: 36
-        },
-        {
-          id: 'gw2_5',
-          type: 'sticker',
-          x: 74,
-          y: 42,
-          rotation: 10,
-          zIndex: 5,
-          src: '🌸',
-          fontSize: 36
-        }
-      ]
-    }
-  ],
-  anniversary: [
-    {
-      occasion: 'anniversary',
-      backgroundColor: '#fff1f2',
-      backgroundGradient: 'linear-gradient(135deg, #fff1f2, #ffe4e6)',
-      elements: [
-        {
-          id: 'a1',
-          type: 'text',
-          x: 50,
-          y: 20,
-          rotation: 0,
-          zIndex: 1,
-          text: 'Happy Anniversary',
-          fontFamily: 'font-vibes',
-          fontSize: 44,
-          color: '#e11d48',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'a2',
-          type: 'sticker',
-          x: 50,
-          y: 42,
-          rotation: 0,
-          zIndex: 2,
-          src: '❤️',
-          fontSize: 55
-        },
-        {
-          id: 'a3',
-          type: 'text',
-          x: 50,
-          y: 68,
-          rotation: 0,
-          zIndex: 3,
-          text: 'Celebrating the beautiful bond of love, togetherness, and trust. Wishing you many more years of sheer joy, romance, and shared laughter.',
-          fontFamily: 'font-playfair',
-          fontSize: 15,
-          color: '#4c0519',
-          align: 'center'
-        }
-      ]
-    },
-    {
-      occasion: 'anniversary',
-      backgroundColor: '#ffe4e6',
-      backgroundGradient: 'linear-gradient(135deg, #ffe4e6, #fecdd3)',
-      backgroundPattern: 'dots-white',
-      elements: [
-        {
-          id: 'a2_1',
-          type: 'text',
-          x: 50,
-          y: 22,
-          rotation: 0,
-          zIndex: 1,
-          text: 'Together Forever',
-          fontFamily: 'font-playfair',
-          fontSize: 32,
-          color: '#9f1239',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'a2_2',
-          type: 'text',
-          x: 50,
-          y: 68,
-          rotation: 0,
-          zIndex: 2,
-          text: 'Through every happy shared milestone, quiet morning, and joyful memory, your love story continues to inspire. Happy Anniversary to a perfect couple!',
-          fontFamily: 'font-sans',
-          fontSize: 14,
-          color: '#4c0519',
-          align: 'center'
-        },
-        {
-          id: 'a2_3',
-          type: 'sticker',
-          x: 50,
-          y: 44,
-          rotation: 0,
-          zIndex: 3,
-          src: '❤️',
-          fontSize: 48
-        },
-        {
-          id: 'a2_4',
-          type: 'sticker',
-          x: 26,
-          y: 42,
-          rotation: -10,
-          zIndex: 4,
-          src: '🥂',
-          fontSize: 36
-        },
-        {
-          id: 'a2_5',
-          type: 'sticker',
-          x: 74,
-          y: 42,
-          rotation: 10,
-          zIndex: 5,
-          src: '✨',
-          fontSize: 32
-        }
-      ]
-    }
-  ],
-  thankyou: [
-    {
-      occasion: 'thankyou',
-      backgroundColor: '#f0fdfa',
-      backgroundGradient: 'linear-gradient(135deg, #f0fdfa, #ccfbf1)',
-      elements: [
-        {
-          id: 't1',
-          type: 'text',
-          x: 50,
-          y: 20,
-          rotation: 0,
-          zIndex: 1,
-          text: 'THANK YOU SO MUCH',
-          fontFamily: 'font-space',
-          fontSize: 28,
-          color: '#0f766e',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 't2',
-          type: 'sticker',
-          x: 50,
-          y: 42,
-          rotation: -5,
-          zIndex: 2,
-          src: '🙏',
-          fontSize: 50
-        },
-        {
-          id: 't3',
-          type: 'text',
-          x: 50,
-          y: 68,
-          rotation: 0,
-          zIndex: 3,
-          text: 'I really appreciate your immense generosity, helpful guidance, and unshakeable support. Having you around makes all the difference.',
-          fontFamily: 'font-sans',
-          fontSize: 15,
-          color: '#1e293b',
-          align: 'center'
-        }
-      ]
-    },
-    {
-      occasion: 'thankyou',
-      backgroundColor: '#fffbeb',
-      backgroundGradient: 'linear-gradient(135deg, #fffbeb, #fef3c7)',
-      backgroundPattern: 'stripes',
-      elements: [
-        {
-          id: 't2_1',
-          type: 'text',
-          x: 50,
-          y: 20,
-          rotation: 0,
-          zIndex: 1,
-          text: 'Grateful Beyond Words',
-          fontFamily: 'font-vibes',
-          fontSize: 44,
-          color: '#b45309',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 't2_2',
-          type: 'text',
-          x: 50,
-          y: 66,
-          rotation: 0,
-          zIndex: 2,
-          text: 'Thank you for your infinite kindness, caring heart, and for being such a wonderful anchor when it mattered most. I am incredibly fortunate to know you!',
-          fontFamily: 'font-sans',
-          fontSize: 14,
-          color: '#78350f',
-          align: 'center'
-        },
-        {
-          id: 't2_3',
-          type: 'sticker',
-          x: 50,
-          y: 43,
-          rotation: -5,
-          zIndex: 3,
-          src: '🌸',
-          fontSize: 48
-        },
-        {
-          id: 't2_4',
-          type: 'sticker',
-          x: 28,
-          y: 42,
-          rotation: -10,
-          zIndex: 4,
-          src: '🙏',
-          fontSize: 36
-        },
-        {
-          id: 't2_5',
-          type: 'sticker',
-          x: 72,
-          y: 42,
-          rotation: 10,
-          zIndex: 5,
-          src: '✨',
-          fontSize: 32
-        }
-      ]
-    }
-  ],
-  graduation: [
-    {
-      occasion: 'graduation',
-      backgroundColor: '#f8fafc',
-      backgroundGradient: 'linear-gradient(135deg, #f1f5f9, #cbd5e1)',
-      backgroundPattern: 'stripes',
-      elements: [
-        {
-          id: 'gr1',
-          type: 'text',
-          x: 50,
-          y: 20,
-          rotation: 0,
-          zIndex: 1,
-          text: 'CLASS OF 2026',
-          fontFamily: 'font-orbitron',
-          fontSize: 28,
-          color: '#0f172a',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'gr2',
-          type: 'sticker',
-          x: 50,
-          y: 42,
-          rotation: -10,
-          zIndex: 2,
-          src: '🎓',
-          fontSize: 55
-        },
-        {
-          id: 'gr3',
-          type: 'text',
-          x: 50,
-          y: 68,
-          rotation: 0,
-          zIndex: 3,
-          text: 'Congratulations Graduate! You have survived the challenge, completed the work, and shown what is possible. The future is waiting for you to shape it!',
-          fontFamily: 'font-josefin',
-          fontSize: 16,
-          color: '#334155',
-          align: 'center'
-        }
-      ]
-    },
-    {
-      occasion: 'graduation',
-      backgroundColor: '#e0f2fe',
-      backgroundGradient: 'linear-gradient(135deg, #e0f2fe, #bae6fd)',
-      backgroundPattern: 'dots',
-      elements: [
-        {
-          id: 'gr2_1',
-          type: 'text',
-          x: 50,
-          y: 20,
-          rotation: 0,
-          zIndex: 1,
-          text: 'ADVENTURE AWAITS!',
-          fontFamily: 'font-space',
-          fontSize: 30,
-          color: '#0369a1',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'gr2_2',
-          type: 'text',
-          x: 50,
-          y: 68,
-          rotation: 0,
-          zIndex: 2,
-          text: 'Hats off to the graduate! Your spectacular hard work has opened doors to infinite opportunities. Trust your remarkable path and always dream big!',
-          fontFamily: 'font-sans',
-          fontSize: 15,
-          color: '#075985',
-          align: 'center'
-        },
-        {
-          id: 'gr2_3',
-          type: 'sticker',
-          x: 50,
-          y: 44,
-          rotation: -10,
-          zIndex: 3,
-          src: '🎓',
-          fontSize: 54
-        },
-        {
-          id: 'gr2_4',
-          type: 'sticker',
-          x: 26,
-          y: 42,
-          rotation: -15,
-          zIndex: 4,
-          src: '📜',
-          fontSize: 36
-        },
-        {
-          id: 'gr2_5',
-          type: 'sticker',
-          x: 74,
-          y: 42,
-          rotation: 15,
-          zIndex: 5,
-          src: '🌈',
-          fontSize: 36
-        }
-      ]
-    }
-  ],
-  apology: [
-    {
-      occasion: 'apology',
-      backgroundColor: '#f5f5f4',
-      backgroundGradient: 'linear-gradient(135deg, #f5f5f4, #e7e5e4)',
-      backgroundPattern: 'dots',
-      elements: [
-        {
-          id: 'ap1',
-          type: 'text',
-          x: 50,
-          y: 22,
-          rotation: 0,
-          zIndex: 1,
-          text: 'I AM SO SORRY',
-          fontFamily: 'font-space',
-          fontSize: 32,
-          color: '#44403c',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'ap2',
-          type: 'sticker',
-          x: 50,
-          y: 44,
-          rotation: -5,
-          zIndex: 2,
-          src: '🥺',
-          fontSize: 54
-        },
-        {
-          id: 'ap3',
-          type: 'text',
-          x: 50,
-          y: 68,
-          rotation: 0,
-          zIndex: 3,
-          text: 'I deeply regret my actions and hope you can forgive me. You mean the world to me, and I want to make things right.',
-          fontFamily: 'font-sans',
-          fontSize: 15,
-          color: '#57534e',
-          align: 'center'
-        }
-      ]
-    }
-  ],
-  custom: [
-    {
-      occasion: 'custom',
-      backgroundColor: '#ffffff',
-      backgroundGradient: 'linear-gradient(135deg, #ffffff, #f9fafb)',
-      backgroundPattern: 'none',
-      elements: [
-        {
-          id: 'cu1',
-          type: 'text',
-          x: 50,
-          y: 30,
-          rotation: 0,
-          zIndex: 1,
-          text: 'YOUR TITLE HERE',
-          fontFamily: 'font-space',
-          fontSize: 28,
-          color: '#111827',
-          align: 'center',
-          bold: true
-        },
-        {
-          id: 'cu2',
-          type: 'text',
-          x: 50,
-          y: 60,
-          rotation: 0,
-          zIndex: 2,
-          text: 'Type your custom heartfelt messages here. Add adorable emojis, stickers, change colors, styles and alignments to design your dream layout.',
-          fontFamily: 'font-sans',
-          fontSize: 15,
-          color: '#4b5563',
-          align: 'center'
-        },
-        {
-          id: 'cu3',
-          type: 'sticker',
-          x: 15,
-          y: 15,
-          rotation: -12,
-          zIndex: 3,
-          src: '✨',
-          fontSize: 32
-        }
-      ]
-    }
-  ]
+  birthday: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'birthday').map(t => t.design),
+  anniversary: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'anniversary').map(t => t.design),
+  thankyou: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'thankyou').map(t => t.design),
+  christmas: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'christmas').map(t => t.design),
+  wedding: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'wedding').map(t => t.design),
+  getwell: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'getwell').map(t => t.design),
+  congratulations: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'congratulations').map(t => t.design)
 };
-
-// Procedural synthesizer compositions have completely replaced raw external music mappings.
-
-

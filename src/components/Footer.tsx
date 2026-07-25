@@ -35,7 +35,7 @@ export default function Footer() {
               </span>
             </Link>
             <p className="text-xs text-stone-500 font-light leading-relaxed max-w-xs">
-              Handcrafted digital greeting cards, custom synthesized melodies, and beautiful Skouemorphic folding experiences to send heartfelt thoughts instantly.
+              Digital greeting cards, custom ambient melodies, and beautiful folding experiences to send heartfelt thoughts instantly.
             </p>
           </div>
 

@@ -1,6 +1,8 @@
 {
   "name": "PreciousWishes",
   "description": "Create, customize, and schedule lovely personalized greeting cards in elegant pink-cream pastel tones with interactive controls and AI dynamic wishes.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": [
+    "camera"
+  ],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

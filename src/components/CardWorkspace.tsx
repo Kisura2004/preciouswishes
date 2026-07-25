@@ -522,7 +522,11 @@ export default function CardWorkspace({
                   width: `${profile.editorWidth}px`,
                   height: `${profile.editorHeight}px`,
                   background: design.backgroundColor,
-                  backgroundImage: design.backgroundGradient ? design.backgroundGradient : undefined,
+                  backgroundImage: design.backgroundImage 
+                    ? `url('${design.backgroundImage}')` 
+                    : (design.backgroundGradient ? design.backgroundGradient : undefined),
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
                   transform: `scale(${scale})`,
                   transformOrigin: 'top left',
                 }}

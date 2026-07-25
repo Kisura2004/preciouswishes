@@ -586,7 +586,11 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                   backfaceVisibility: 'hidden',
                   WebkitBackfaceVisibility: 'hidden',
                   background: design.backgroundColor,
-                  backgroundImage: design.backgroundGradient ? design.backgroundGradient : undefined,
+                  backgroundImage: design.backgroundImage 
+                    ? `url('${design.backgroundImage}')` 
+                    : (design.backgroundGradient ? design.backgroundGradient : undefined),
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
                   boxShadow: '10px 12px 30px rgba(71,32,45,0.08)'
                 }}
               >
@@ -1326,7 +1330,9 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
               height: '400px', 
               position: 'relative',
               background: design.backgroundColor || '#ffffff',
-              backgroundImage: design.backgroundGradient || undefined,
+              backgroundImage: design.backgroundImage ? `url('${design.backgroundImage}')` : (design.backgroundGradient || undefined),
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
               padding: '24px',
               overflow: 'hidden'
             }}

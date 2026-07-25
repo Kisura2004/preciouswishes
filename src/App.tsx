@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Heart, Layout, Mail } from 'lucide-react';
+import { CatHeartLogo } from './components/CatHeartLogo';
 
 // Custom routing components
 import Navbar from './components/Navbar';
@@ -97,11 +98,9 @@ export default function App() {
       <div id="preciouswishes_receiver_app" className="min-h-screen text-[#4b2a33] flex flex-col font-sans selection:bg-amber-100 bg-[#fffdfa] overflow-x-hidden relative">
         
         {/* Minimalist Top Bar for Recipient */}
-        <header className="absolute top-0 left-0 right-0 bg-white/80 backdrop-blur-md border-b border-stone-100 py-3.5 px-4 flex items-center justify-center z-40 transition-all select-none">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-7.5 w-7.5 items-center justify-center rounded-lg bg-stone-900 text-yellow-400">
-              <Heart size={13} className="text-yellow-400 fill-yellow-400" />
-            </div>
+        <header className="absolute top-0 left-0 right-0 bg-white/80 backdrop-blur-md border-b border-stone-100 py-2.5 px-4 flex items-center justify-center z-40 transition-all select-none">
+          <div className="flex items-center gap-2">
+            <CatHeartLogo size={30} />
             <span className="text-sm font-semibold tracking-tight text-stone-950 font-serif">
               PreciousWishes
             </span>
