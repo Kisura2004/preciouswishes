@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <!-- Dark Obsidian Background Gradient -->
+    <linearGradient id="favBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stopColor="#222328" />
+      <stop offset="100%" stopColor="#0a0a0c" />
+    </linearGradient>
+
+    <!-- Metallic Gold Gradient -->
+    <linearGradient id="favGold" x1="20" y1="16" x2="44" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stopColor="#fef08a" />
+      <stop offset="35%" stopColor="#facc15" />
+      <stop offset="70%" stopColor="#d97706" />
+      <stop offset="100%" stopColor="#854d0e" />
+    </linearGradient>
+
+    <!-- Gold Rim Gradient -->
+    <linearGradient id="favRim" x1="16" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stopColor="#fff1a8" />
+      <stop offset="50%" stopColor="#eab308" />
+      <stop offset="100%" stopColor="#713f12" />
+    </linearGradient>
+  </defs>
+
+  <!-- Envelope Rounded Base Container -->
+  <rect x="2" y="6" width="60" height="52" rx="10" fill="url(#favBg)" stroke="#3f3f46" stroke-width="1.2" />
+
+  <!-- Envelope Fold Lines -->
+  <path d="M 3 8 L 32 30 L 61 8" stroke="#33343a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 4 56 L 24 38 M 60 56 L 40 38" stroke="#18191d" stroke-width="1.5" stroke-linecap="round" />
+
+  <!-- Golden Wax Heart Seal -->
+  <!-- Outer Rim Base -->
+  <path
+    d="M 32 47 
+       C 20 38, 15 31.5, 15 26 
+       C 15 20.5, 19.5 17.5, 25 17.5 
+       C 28.5 17.5, 30.8 19.5, 32 22 
+       C 33.2 19.5, 35.5 17.5, 39 17.5 
+       C 44.5 17.5, 49 20.5, 49 26 
+       C 49 31.5, 44 38, 32 47 Z"
+    fill="url(#favRim)"
+  />
+
+  <!-- Inner Raised Heart Face -->
+  <path
+    d="M 32 43 
+       C 22 35, 18 30, 18 26 
+       C 18 22, 21 19.5, 25 19.5 
+       C 28 19.5, 30 21.2, 32 23.5 
+       C 34 21.2, 36 19.5, 39 19.5 
+       C 43 19.5, 46 22, 46 26 
+       C 46 30, 42 35, 32 43 Z"
+    fill="url(#favGold)"
+  />
+
+  <!-- Specular Shine Highlight -->
+  <path
+    d="M 32 24 C 29.5 21.5, 27 20.5, 25 20.5 C 22.5 20.5, 20.2 21.8, 20.2 24.5 C 20.2 25.5, 20.8 27, 22 29"
+    stroke="#ffffff"
+    stroke-width="1"
+    stroke-linecap="round"
+    opacity="0.8"
+  />
+</svg>
