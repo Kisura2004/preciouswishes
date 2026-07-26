@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { QuickTemplate } from '../constants';
+import { db, doc, getDoc, collection, getDocs } from '../lib/firebase';
 
 export interface SiteBranding {
   siteName: string;
@@ -61,6 +62,49 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [loading, setLoading] = useState<boolean>(true);
 
   const fetchConfig = async () => {
+    // 1. Try Firebase Firestore directly first for real-time worldwide state
+    try {
+      const docRef = doc(db, 'site_config', 'main');
+      const docSnap = await getDoc(docRef);
+
+      // Fetch templates from Firestore
+      const templatesSnap = await getDocs(collection(db, 'templates'));
+      const firestoreTemplates: any[] = [];
+      templatesSnap.forEach((d) => firestoreTemplates.push(d.data()));
+
+      // Fetch elements from Firestore
+      const elementsSnap = await getDocs(collection(db, 'elements'));
+      const firestoreElements: any[] = [];
+      elementsSnap.forEach((d) => firestoreElements.push(d.data()));
+
+      if (docSnap.exists() || firestoreTemplates.length > 0 || firestoreElements.length > 0) {
+        const firestoreData = docSnap.exists() ? docSnap.data() : {};
+        const mergedConfig = {
+          branding: { ...DEFAULT_BRANDING, ...(firestoreData.branding || {}) },
+          templates: firestoreTemplates.length > 0 ? firestoreTemplates : (firestoreData.templates || []),
+          elements: firestoreElements.length > 0 ? firestoreElements : (firestoreData.elements || []),
+          stats: {
+            totalSharedCards: 0,
+            customTemplatesCount: firestoreTemplates.length,
+            customElementsCount: firestoreElements.length,
+            adminUsersCount: 1
+          }
+        };
+
+        setSiteConfig(mergedConfig);
+        localStorage.setItem('preciouswishes_site_config', JSON.stringify(mergedConfig));
+
+        if (mergedConfig.branding.faviconSvg) {
+          updateFavicon(mergedConfig.branding.faviconSvg);
+        }
+        setLoading(false);
+        return;
+      }
+    } catch (fbErr) {
+      console.warn('Firebase Firestore fetch warning, attempting API fallback:', fbErr);
+    }
+
+    // 2. Fallback to express backend /api/site-config
     try {
       const res = await fetch('/api/site-config');
       if (res.ok) {
@@ -74,10 +118,10 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setSiteConfig(mergedConfig);
         localStorage.setItem('preciouswishes_site_config', JSON.stringify(mergedConfig));
 
-        // Update favicon dynamically if custom favicon is defined
         if (data.branding && data.branding.faviconSvg) {
           updateFavicon(data.branding.faviconSvg);
         }
+        setLoading(false);
         return;
       }
     } catch (err) {
@@ -86,7 +130,7 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       setLoading(false);
     }
 
-    // Fallback to local storage if API call fails or is static host
+    // 3. Fallback to local storage if offline
     const cached = localStorage.getItem('preciouswishes_site_config');
     if (cached) {
       try {
@@ -133,3 +177,4 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 };
 
 export const useSiteConfig = () => useContext(SiteConfigContext);
+

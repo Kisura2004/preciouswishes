@@ -38,6 +38,7 @@ import CardWorkspace from '../components/CardWorkspace';
 import CardOpeningSimulation from '../components/CardOpeningSimulation';
 import { serializeCard, compressImageBase64, safeHtml2Canvas } from '../utils';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';
+import { db, doc, setDoc } from '../lib/firebase';
 
 export default function Create() {
   const navigate = useNavigate();
@@ -231,6 +232,24 @@ export default function Create() {
   };
 
   const generateShareableLink = async () => {
+    const cardId = 'c_' + Math.random().toString(36).substring(2, 8) + Date.now().toString(36);
+
+    // 1. Save directly to Firebase Firestore collection shared_cards
+    try {
+      await setDoc(doc(db, 'shared_cards', cardId), {
+        id: cardId,
+        design,
+        createdAt: new Date().toISOString()
+      });
+      const shortUrl = `${window.location.origin}/?c=${cardId}`;
+      await navigator.clipboard.writeText(shortUrl);
+      setShareConfig({ url: shortUrl, copied: true });
+      return;
+    } catch (fbErr) {
+      console.warn('Firebase direct save warning, trying API fallback:', fbErr);
+    }
+
+    // 2. Try API fallback
     try {
       const response = await fetch('/api/share', {
         method: 'POST',

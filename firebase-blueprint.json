@@ -1,0 +1,134 @@
+{
+  "entities": {
+    "site_config": {
+      "title": "Site Configuration",
+      "description": "Global branding, logo, favicon, tagline, and settings visible worldwide.",
+      "fields": {
+        "branding": {
+          "type": "map",
+          "description": "Branding object containing siteName, tagline, logoSvg, faviconSvg"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last update"
+        }
+      }
+    },
+    "admin_users": {
+      "title": "Admin Users",
+      "description": "Administrator user credentials and permissions.",
+      "fields": {
+        "username": {
+          "type": "string",
+          "description": "Admin username"
+        },
+        "password": {
+          "type": "string",
+          "description": "Admin password or hash"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last change"
+        }
+      }
+    },
+    "templates": {
+      "title": "Greeting Card Templates",
+      "description": "Global card templates published by administrators.",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Template ID"
+        },
+        "title": {
+          "type": "string",
+          "description": "Template Title"
+        },
+        "occasion": {
+          "type": "string",
+          "description": "Occasion category"
+        },
+        "description": {
+          "type": "string",
+          "description": "Short description"
+        },
+        "tag": {
+          "type": "string",
+          "description": "Tag line e.g. Bestseller"
+        },
+        "design": {
+          "type": "map",
+          "description": "Card design canvas data"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp"
+        }
+      }
+    },
+    "elements": {
+      "title": "Custom Design Elements",
+      "description": "Clipart, stickers, photos, and vector assets.",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Element ID"
+        },
+        "name": {
+          "type": "string",
+          "description": "Element display name"
+        },
+        "category": {
+          "type": "string",
+          "description": "Category e.g. Birthday, Flowers"
+        },
+        "svgContent": {
+          "type": "string",
+          "description": "SVG code or image URL"
+        },
+        "tags": {
+          "type": "array",
+          "description": "Array of tags"
+        }
+      }
+    },
+    "shared_cards": {
+      "title": "Shared Greeting Cards",
+      "description": "Individual cards created and shared with recipients worldwide.",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Unique card sharing ID"
+        },
+        "recipient": {
+          "type": "string",
+          "description": "Recipient name"
+        },
+        "sender": {
+          "type": "string",
+          "description": "Sender name"
+        },
+        "title": {
+          "type": "string",
+          "description": "Card title"
+        },
+        "message": {
+          "type": "string",
+          "description": "Greeting message text"
+        },
+        "occasion": {
+          "type": "string",
+          "description": "Card occasion"
+        },
+        "design": {
+          "type": "map",
+          "description": "Canvas design payload"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp"
+        }
+      }
+    }
+  }
+}

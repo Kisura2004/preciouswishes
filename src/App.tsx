@@ -29,6 +29,7 @@ import { CardDesign, CardOccasion } from './types';
 import { deserializeCard } from './utils';
 import CardWorkspace from './components/CardWorkspace';
 import CardOpeningSimulation from './components/CardOpeningSimulation';
+import { db, doc, getDoc } from './lib/firebase';
 
 export default function App() {
   // Receiver Mode Detection (When landing on generated URL link)
@@ -59,27 +60,42 @@ export default function App() {
     }
 
     if (shareId) {
-      // Fetch the full design from server
-      fetch(`/api/share/${shareId}`)
-        .then((res) => {
-          if (!res.ok) throw new Error("Shared card not found");
-          return res.json();
-        })
-        .then((data) => {
-          if (data && data.design) {
-            setDesign(data.design);
+      // 1. Try fetching from Firebase Firestore directly first
+      getDoc(doc(db, 'shared_cards', shareId))
+        .then((docSnap) => {
+          if (docSnap.exists() && docSnap.data().design) {
+            setDesign(docSnap.data().design);
             setIsReceiverMode(true);
             if (viewParam === 'flat' || viewParam === '3D') {
               setCanvasOption(viewParam as 'flat' | '3D');
             }
+            return;
           }
+          throw new Error('Not in Firestore, trying API fallback');
         })
-        .catch((err) => {
-          console.error("Failed to load shared card:", err);
-          setCustomAlert({
-            title: "Greeting Card Not Found",
-            message: "We were unable to retrieve your customized card. The link might be expired or incomplete."
-          });
+        .catch(() => {
+          // 2. Fallback to express server endpoint
+          fetch(`/api/share/${shareId}`)
+            .then((res) => {
+              if (!res.ok) throw new Error("Shared card not found");
+              return res.json();
+            })
+            .then((data) => {
+              if (data && data.design) {
+                setDesign(data.design);
+                setIsReceiverMode(true);
+                if (viewParam === 'flat' || viewParam === '3D') {
+                  setCanvasOption(viewParam as 'flat' | '3D');
+                }
+              }
+            })
+            .catch((err) => {
+              console.error("Failed to load shared card:", err);
+              setCustomAlert({
+                title: "Greeting Card Not Found",
+                message: "We were unable to retrieve your customized card. The link might be expired or incomplete."
+              });
+            });
         });
     } else if (cardParam) {
       const decoded = deserializeCard(cardParam);
