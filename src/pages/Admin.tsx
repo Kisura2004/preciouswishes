@@ -183,7 +183,13 @@ export default function Admin() {
         body: JSON.stringify({ username: loginUsername, password: loginPassword })
       });
 
-      const data = await res.json();
+      let data: any = {};
+      try {
+        data = await res.json();
+      } catch (jsonErr) {
+        // If non-JSON returned
+      }
+
       if (res.ok) {
         setToken(data.token);
         localStorage.setItem('preciouswishes_admin_token', data.token);
@@ -191,10 +197,10 @@ export default function Admin() {
         setAuthSuccess('Logged in successfully!');
         fetchAdmins(data.token);
       } else {
-        setAuthError(data.error || 'Invalid credentials. Please verify your login details.');
+        setAuthError(data.error || `Server response status ${res.status}. Please check your credentials.`);
       }
     } catch (err: any) {
-      setAuthError('Connection error. Please try again.');
+      setAuthError('Connection error: Unable to reach the server. Please verify your network.');
     } finally {
       setAuthLoading(false);
     }
