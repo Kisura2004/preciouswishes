@@ -6,6 +6,7 @@ import {
   Smile, 
   Scale 
 } from 'lucide-react';
+import { ColorAndStyleStudio } from './ColorAndStyleStudio';
 import { CardDesign, CardElement, CardOccasion } from '../types';
 import { FONTS_LIST, STICKERS_GALLERY, RATIO_PROFILES } from '../constants';
 import EmojiImage from './EmojiImage';
@@ -543,11 +544,23 @@ export default function CardWorkspace({
                 {design.backgroundPattern === 'dots-white' && (
                   <div className="pointer-events-none absolute inset-0 pattern-dots-white opacity-40" />
                 )}
+                {design.backgroundPattern === 'grid' && (
+                  <div className="pointer-events-none absolute inset-0 pattern-grid opacity-50" />
+                )}
+                {design.backgroundPattern === 'grid-white' && (
+                  <div className="pointer-events-none absolute inset-0 pattern-grid-white opacity-50" />
+                )}
                 {design.backgroundPattern === 'stripes' && (
                   <div className="pointer-events-none absolute inset-0 pattern-stripes opacity-40" />
                 )}
                 {design.backgroundPattern === 'stripes-white' && (
                   <div className="pointer-events-none absolute inset-0 pattern-stripes-white opacity-40" />
+                )}
+                {design.backgroundPattern === 'crosshatch' && (
+                  <div className="pointer-events-none absolute inset-0 pattern-crosshatch opacity-40" />
+                )}
+                {design.backgroundPattern === 'mesh' && (
+                  <div className="pointer-events-none absolute inset-0 pattern-mesh opacity-70" />
                 )}
 
                 {/* Elements render chain */}
@@ -1022,12 +1035,25 @@ export default function CardWorkspace({
             </div>
           </div>
         ) : (
-          /* Neutral state */
-          <div className="rounded-3xl border border-stone-200/60 bg-stone-50/40 p-8 text-center text-xs text-stone-400 leading-relaxed space-y-2 animate-fadeIn font-sans">
-            <p className="font-bold text-stone-800 text-[10px] font-mono uppercase tracking-wider">Properties Inspector</p>
-            <p className="max-w-[240px] mx-auto text-stone-400 font-light">
-              Select any text message, photo, or decorative stamp on your card to adjust its dimensions, angle, color, or layer order.
-            </p>
+          /* Neutral state - Card Canvas Theme & Background Studio */
+          <div className="rounded-3xl border border-stone-200 bg-white p-5 shadow-xs space-y-4 animate-fadeIn font-sans">
+            <div className="border-b border-stone-100 pb-2">
+              <p className="font-extrabold text-stone-900 text-xs font-serif">Canvas Theme & Background Studio</p>
+              <p className="text-[10px] text-stone-500 font-light mt-0.5">
+                Customize solid hex colors, gradients, grid lines, and pattern overlays for your card canvas.
+              </p>
+            </div>
+
+            {onUpdateDesign ? (
+              <ColorAndStyleStudio
+                design={design}
+                onChangeDesign={(updated) => onUpdateDesign({ ...design, ...updated })}
+              />
+            ) : (
+              <p className="text-[10px] text-stone-400 italic">
+                Click any text message or sticker to edit properties.
+              </p>
+            )}
           </div>
         )}
       </div>

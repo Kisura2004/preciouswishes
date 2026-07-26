@@ -20,6 +20,7 @@ import {
   Upload,
   ChevronDown
 } from 'lucide-react';
+import { ColorAndStyleStudio } from '../components/ColorAndStyleStudio';
 import { CardDesign, CardElement, CardOccasion } from '../types';
 import { 
   OCCASIONS_LIST, 
@@ -681,71 +682,24 @@ export default function Create() {
                 </div>
               )}
 
-              {/* TAB 2: STYLE */}
+              {/* TAB 2: STYLE & COLOR STUDIO */}
               {activeStudioTab === 'style' && (
                 <div className="border border-stone-200 bg-white rounded-3xl p-6 shadow-sm space-y-5 text-left animate-fadeIn">
                   <div className="flex justify-between items-center border-b border-stone-100 pb-3">
-                    <h3 className="text-sm font-bold font-serif text-stone-900">Card Background Theme</h3>
-                    {design.backgroundImage && (
-                      <button
-                        type="button"
-                        onClick={() => setDesign({ ...design, backgroundImage: undefined })}
-                        className="text-[10px] text-red-600 hover:text-red-800 font-bold bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-lg transition cursor-pointer"
-                      >
-                        Remove Art Background
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Contextual Background Art Images */}
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <label className="text-[11px] font-bold text-stone-500 uppercase tracking-wider">Contextual Art Backgrounds</label>
-                      <span className="text-[9px] text-stone-400">High Resolution Photography & Artwork</span>
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      {PRESET_BACKGROUND_IMAGES.map((bgArt) => (
-                        <button
-                          key={bgArt.name}
-                          type="button"
-                          onClick={() => setDesign({ ...design, backgroundImage: bgArt.url })}
-                          className={`h-16 rounded-xl border overflow-hidden relative group transition duration-150 cursor-pointer shadow-3xs ${
-                            design.backgroundImage === bgArt.url 
-                              ? 'ring-2 ring-amber-500 border-amber-500 scale-[1.02]' 
-                              : 'border-stone-200 hover:border-amber-300'
-                          }`}
-                        >
-                          <img 
-                            src={bgArt.thumb} 
-                            alt={bgArt.name} 
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                            referrerPolicy="no-referrer"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-stone-950/70 via-transparent to-transparent flex items-end p-1.5">
-                            <span className="text-[9px] font-bold text-white leading-tight line-clamp-1">{bgArt.name}</span>
-                          </div>
-                        </button>
-                      ))}
+                    <div>
+                      <h3 className="text-sm font-bold font-serif text-stone-900">Card Background & Visual Studio</h3>
+                      <p className="text-[11px] text-stone-500 font-light mt-0.5">
+                        Customize solid hex colors with eye dropper, gradients, grid overlays, and art textures.
+                      </p>
                     </div>
                   </div>
 
-                  {/* Preset Paper Gradients */}
-                  <div className="space-y-2 pt-2 border-t border-stone-100">
-                    <label className="text-[11px] font-bold text-stone-500 block uppercase tracking-wider">Preset Paper Tones & Gradients</label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {PRESET_GRADIENTS.map((preset) => (
-                        <button
-                          key={preset.name}
-                          type="button"
-                          onClick={() => setDesign({ ...design, backgroundGradient: preset.value, backgroundImage: undefined })}
-                          className="h-11 rounded-xl border border-stone-200 p-1 flex items-center justify-center text-[10px] font-bold text-stone-800 transition hover:scale-105 cursor-pointer shadow-3xs"
-                          style={{ background: preset.value }}
-                        >
-                          {preset.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <ColorAndStyleStudio
+                    design={design}
+                    onChangeDesign={(updated) => setDesign((prev) => ({ ...prev, ...updated }))}
+                    presetImages={PRESET_BACKGROUND_IMAGES}
+                    onUploadCustomImage={handlePictureUpload}
+                  />
                 </div>
               )}
 

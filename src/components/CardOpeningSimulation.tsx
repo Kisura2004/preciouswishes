@@ -1339,8 +1339,12 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
           >
             {design.backgroundPattern === 'dots' && <div className="pointer-events-none absolute inset-0 pattern-dots opacity-40" />}
             {design.backgroundPattern === 'dots-white' && <div className="pointer-events-none absolute inset-0 pattern-dots-white opacity-40" />}
+            {design.backgroundPattern === 'grid' && <div className="pointer-events-none absolute inset-0 pattern-grid opacity-50" />}
+            {design.backgroundPattern === 'grid-white' && <div className="pointer-events-none absolute inset-0 pattern-grid-white opacity-50" />}
             {design.backgroundPattern === 'stripes' && <div className="pointer-events-none absolute inset-0 pattern-stripes opacity-40" />}
             {design.backgroundPattern === 'stripes-white' && <div className="pointer-events-none absolute inset-0 pattern-stripes-white opacity-40" />}
+            {design.backgroundPattern === 'crosshatch' && <div className="pointer-events-none absolute inset-0 pattern-crosshatch opacity-40" />}
+            {design.backgroundPattern === 'mesh' && <div className="pointer-events-none absolute inset-0 pattern-mesh opacity-70" />}
 
             {/* Render Canvas element nodes flatly */}
             <div className="absolute inset-0 p-4 overflow-hidden">

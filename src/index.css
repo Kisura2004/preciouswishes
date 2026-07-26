@@ -35,3 +35,40 @@ body {
   background-image: radial-gradient(rgba(120, 113, 108, 0.08) 1px, transparent 1px);
   background-size: 24px 24px;
 }
+
+/* Background Pattern Classes */
+.pattern-dots {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.15) 1.5px, transparent 1.5px);
+  background-size: 16px 16px;
+}
+
+.pattern-dots-white {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.3) 1.5px, transparent 1.5px);
+  background-size: 16px 16px;
+}
+
+.pattern-grid {
+  background-image: linear-gradient(to right, rgba(0, 0, 0, 0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(0, 0, 0, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.pattern-grid-white {
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.pattern-stripes {
+  background-image: repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.06) 10px, transparent 10px, transparent 20px);
+}
+
+.pattern-stripes-white {
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.18) 10px, transparent 10px, transparent 20px);
+}
+
+.pattern-crosshatch {
+  background-image: repeating-linear-gradient(0deg, transparent, transparent 19px, rgba(0, 0, 0, 0.06) 19px, rgba(0, 0, 0, 0.06) 20px), repeating-linear-gradient(90deg, transparent, transparent 19px, rgba(0, 0, 0, 0.06) 19px, rgba(0, 0, 0, 0.06) 20px);
+}
+
+.pattern-mesh {
+  background-image: radial-gradient(at 0% 0%, rgba(244, 114, 182, 0.18) 0px, transparent 50%), radial-gradient(at 100% 100%, rgba(96, 165, 250, 0.18) 0px, transparent 50%);
+}

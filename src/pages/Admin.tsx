@@ -32,6 +32,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { useSiteConfig } from '../context/SiteConfigContext';
+import { ColorAndStyleStudio } from '../components/ColorAndStyleStudio';
 import { CatHeartLogo } from '../components/CatHeartLogo';
 import { OCCASIONS_LIST, PRESET_GRADIENTS } from '../constants';
 import { db, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot } from '../lib/firebase';
@@ -108,6 +109,8 @@ export default function Admin() {
   const [tplTag, setTplTag] = useState<string>('Featured');
   const [tplDesc, setTplDesc] = useState<string>('');
   const [tplBgColor, setTplBgColor] = useState<string>('#ffffff');
+  const [tplBgGradient, setTplBgGradient] = useState<string | undefined>(undefined);
+  const [tplBgPattern, setTplBgPattern] = useState<string | undefined>(undefined);
   const [tplBgImage, setTplBgImage] = useState<string>('');
   const [tplMusic, setTplMusic] = useState<string>('birthday');
   
@@ -770,6 +773,8 @@ export default function Admin() {
     setTplTag('Featured');
     setTplDesc('');
     setTplBgColor('#ffffff');
+    setTplBgGradient(undefined);
+    setTplBgPattern(undefined);
     setTplBgImage('');
     setTplMusic('birthday');
     setTplHeadline('HAPPY BIRTHDAY!');
@@ -792,6 +797,8 @@ export default function Admin() {
     setTplTag(tpl.tag || 'Custom');
     setTplDesc(tpl.description || '');
     setTplBgColor(tpl.design?.backgroundColor || '#ffffff');
+    setTplBgGradient(tpl.design?.backgroundGradient);
+    setTplBgPattern(tpl.design?.backgroundPattern);
     setTplBgImage(tpl.design?.backgroundImage || '');
     setTplMusic(tpl.design?.musicTrack || 'birthday');
 
@@ -881,8 +888,10 @@ export default function Admin() {
     });
 
     const designPayload = {
-      occasion: tplOccasion,
+      occasion: tplOccasion as any,
       backgroundColor: tplBgColor,
+      backgroundGradient: tplBgGradient,
+      backgroundPattern: tplBgPattern,
       backgroundImage: tplBgImage || undefined,
       aspectRatio: 'landscape',
       musicTrack: tplMusic,
@@ -2067,31 +2076,27 @@ export default function Admin() {
                       />
                     </div>
 
-                    {/* Background Color Pickers */}
-                    <div>
-                      <label className="block text-[11px] font-semibold text-stone-600 mb-1.5">
-                        Solid / Gradient Color Palette
+                    {/* Background Color, Gradients & Pattern Studio */}
+                    <div className="pt-2 border-t border-stone-200">
+                      <label className="block text-[11px] font-bold text-stone-700 mb-2 uppercase tracking-wider font-mono">
+                        Template Theme, Hex Colors, Gradients & Grids
                       </label>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {['#ffffff', '#fdfbf7', '#fef2f2', '#f0fdf4', '#eff6ff', '#fefce8', '#faf5ff', '#1c1917', '#1e1b4b', '#064e3b'].map((color) => (
-                          <button
-                            key={color}
-                            type="button"
-                            onClick={() => setTplBgColor(color)}
-                            className={`w-7 h-7 rounded-full border-2 transition ${
-                              tplBgColor === color ? 'border-amber-600 scale-110 shadow-sm' : 'border-stone-300'
-                            }`}
-                            style={{ backgroundColor: color }}
-                          />
-                        ))}
-                        <input
-                          type="color"
-                          value={tplBgColor.startsWith('#') ? tplBgColor : '#ffffff'}
-                          onChange={(e) => setTplBgColor(e.target.value)}
-                          className="w-8 h-8 rounded-lg cursor-pointer border border-stone-300 p-0.5"
-                          title="Custom Hex Color"
-                        />
-                      </div>
+                      <ColorAndStyleStudio
+                        design={{
+                          occasion: tplOccasion as any,
+                          backgroundColor: tplBgColor,
+                          backgroundGradient: tplBgGradient,
+                          backgroundPattern: tplBgPattern,
+                          backgroundImage: tplBgImage,
+                          elements: []
+                        }}
+                        onChangeDesign={(updated) => {
+                          if (updated.backgroundColor !== undefined) setTplBgColor(updated.backgroundColor);
+                          if (updated.backgroundGradient !== undefined) setTplBgGradient(updated.backgroundGradient);
+                          if (updated.backgroundPattern !== undefined) setTplBgPattern(updated.backgroundPattern);
+                          if (updated.backgroundImage !== undefined) setTplBgImage(updated.backgroundImage || '');
+                        }}
+                      />
                     </div>
                   </div>
 
@@ -2262,11 +2267,16 @@ export default function Admin() {
                       className="w-full aspect-[4/3] rounded-3xl p-6 shadow-xl relative overflow-hidden border-2 border-stone-300 flex flex-col justify-between items-center text-center transition-all"
                       style={{
                         backgroundColor: tplBgColor,
-                        backgroundImage: tplBgImage ? `url(${tplBgImage})` : undefined,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center'
+                        background: tplBgImage
+                          ? `url(${tplBgImage}) center/cover`
+                          : tplBgGradient || tplBgColor
                       }}
                     >
+                      {/* Pattern Overlay */}
+                      {tplBgPattern && tplBgPattern !== 'none' && (
+                        <div className={`absolute inset-0 pointer-events-none pattern-${tplBgPattern}`} />
+                      )}
+
                       {/* Dark overlay if photo is background */}
                       {tplBgImage && <div className="absolute inset-0 bg-black/25 pointer-events-none" />}
 
