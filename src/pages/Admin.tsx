@@ -74,6 +74,7 @@ export default function Admin() {
 
   // Form States - Change Credentials
   const [changeUserModalOpen, setChangeUserModalOpen] = useState<boolean>(false);
+  const [targetEditAdmin, setTargetEditAdmin] = useState<{ id: string; username: string } | null>(null);
   const [newUsername, setNewUsername] = useState<string>('');
   const [newPassword, setNewPassword] = useState<string>('');
   const [changeCredStatus, setChangeCredStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -170,32 +171,7 @@ export default function Admin() {
   const fetchAdmins = async (tok?: string) => {
     const adminMap = new Map<string, { id: string; username: string; password?: string; createdAt: string }>();
 
-    // Always include root default admin
-    adminMap.set('admin_root', {
-      id: 'admin_root',
-      username: 'admin',
-      createdAt: new Date().toISOString()
-    });
-
-    // 1. Read from LocalStorage cache
-    try {
-      const cachedUsersStr = localStorage.getItem('preciouswishes_admin_users');
-      if (cachedUsersStr) {
-        const cachedUsers = JSON.parse(cachedUsersStr);
-        if (Array.isArray(cachedUsers)) {
-          cachedUsers.forEach((u) => {
-            if (u && u.username) {
-              const key = (u.id || u.username).toLowerCase();
-              adminMap.set(key, u);
-            }
-          });
-        }
-      }
-    } catch (e) {
-      console.warn('LocalStorage admin users cache read error:', e);
-    }
-
-    // 2. Read from Firestore
+    // 1. Read from Firestore FIRST (Firestore is the cloud database source of truth across all devices)
     try {
       const querySnap = await getDocs(collection(db, 'admin_users'));
       querySnap.forEach((docSnap) => {
@@ -205,7 +181,7 @@ export default function Admin() {
           adminMap.set(id.toLowerCase(), {
             id,
             username: data.username,
-            password: data.password,
+            password: data.password || data.passwordHash,
             createdAt: data.createdAt || data.updatedAt || new Date().toISOString()
           });
         }
@@ -214,7 +190,16 @@ export default function Admin() {
       console.warn('Firestore fetchAdmins warning:', err);
     }
 
-    // 3. Read from API if available
+    // Default seed fallback if Firestore is completely empty
+    if (adminMap.size === 0) {
+      adminMap.set('admin_root', {
+        id: 'admin_root',
+        username: 'admin',
+        createdAt: new Date().toISOString()
+      });
+    }
+
+    // 2. Read from API if available (DO NOT overwrite existing Firestore users in adminMap)
     try {
       const res = await fetch('/api/admin/users', {
         headers: { Authorization: `Bearer ${tok || token}` }
@@ -225,13 +210,36 @@ export default function Admin() {
           data.users.forEach((u: any) => {
             if (u && u.username) {
               const id = u.id || u.username;
-              adminMap.set(id.toLowerCase(), u);
+              const key = id.toLowerCase();
+              if (!adminMap.has(key)) {
+                adminMap.set(key, u);
+              }
             }
           });
         }
       }
     } catch (e) {
       console.warn('API fetchAdmins error:', e);
+    }
+
+    // 3. Read from LocalStorage cache (DO NOT overwrite existing Firestore/API users)
+    try {
+      const cachedUsersStr = localStorage.getItem('preciouswishes_admin_users');
+      if (cachedUsersStr) {
+        const cachedUsers = JSON.parse(cachedUsersStr);
+        if (Array.isArray(cachedUsers)) {
+          cachedUsers.forEach((u) => {
+            if (u && u.username) {
+              const key = (u.id || u.username).toLowerCase();
+              if (!adminMap.has(key)) {
+                adminMap.set(key, u);
+              }
+            }
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('LocalStorage admin users cache read error:', e);
     }
 
     const mergedAdmins = Array.from(adminMap.values());
@@ -248,7 +256,41 @@ export default function Admin() {
     const inputUser = loginUsername.trim().toLowerCase();
     const inputPass = loginPassword;
 
-    // 1. Check LocalStorage cache first (fastest and guarantees static domain functionality)
+    // 1. Check Firestore database FIRST (cloud database accessible anywhere on any device)
+    try {
+      const querySnap = await getDocs(collection(db, 'admin_users'));
+      let matchedAdmin: any = null;
+      querySnap.forEach((d) => {
+        const data = d.data();
+        if (
+          data &&
+          data.username &&
+          data.username.trim().toLowerCase() === inputUser &&
+          (data.password === inputPass || data.passwordHash === inputPass)
+        ) {
+          matchedAdmin = { ...data, id: d.id || data.id };
+        }
+      });
+
+      if (matchedAdmin) {
+        const fbToken = 'adm_token_' + Date.now();
+        setToken(fbToken);
+        localStorage.setItem('preciouswishes_admin_token', fbToken);
+        localStorage.setItem(
+          'preciouswishes_admin_credentials',
+          JSON.stringify({ id: matchedAdmin.id, username: matchedAdmin.username, password: inputPass })
+        );
+        setAdminUser({ id: matchedAdmin.id || 'admin_root', username: matchedAdmin.username });
+        setAuthSuccess('Logged in successfully via Cloud Database!');
+        fetchAdmins(fbToken);
+        setAuthLoading(false);
+        return;
+      }
+    } catch (fbErr) {
+      console.warn('Firestore admin verification warning:', fbErr);
+    }
+
+    // 2. Check LocalStorage cache (for fast local access)
     try {
       const credsCache = localStorage.getItem('preciouswishes_admin_credentials');
       if (credsCache) {
@@ -270,7 +312,10 @@ export default function Admin() {
         const parsedUsers = JSON.parse(usersCache);
         if (Array.isArray(parsedUsers)) {
           const matched = parsedUsers.find(
-            (u) => u.username && u.username.trim().toLowerCase() === inputUser && u.password === inputPass
+            (u) =>
+              u.username &&
+              u.username.trim().toLowerCase() === inputUser &&
+              (u.password === inputPass || u.passwordHash === inputPass)
           );
           if (matched) {
             const fbToken = 'adm_token_' + Date.now();
@@ -286,31 +331,6 @@ export default function Admin() {
       }
     } catch (e) {
       console.warn('LocalStorage login check warning:', e);
-    }
-
-    // 2. Check Firestore database admin_users collection
-    try {
-      const querySnap = await getDocs(collection(db, 'admin_users'));
-      let matchedAdmin: any = null;
-      querySnap.forEach((d) => {
-        const data = d.data();
-        if (data.username && data.username.trim().toLowerCase() === inputUser && data.password === inputPass) {
-          matchedAdmin = { ...data, id: d.id };
-        }
-      });
-
-      if (matchedAdmin) {
-        const fbToken = 'adm_token_' + Date.now();
-        setToken(fbToken);
-        localStorage.setItem('preciouswishes_admin_token', fbToken);
-        setAdminUser({ id: matchedAdmin.id || 'admin_root', username: matchedAdmin.username });
-        setAuthSuccess('Logged in successfully via Cloud Database!');
-        fetchAdmins(fbToken);
-        setAuthLoading(false);
-        return;
-      }
-    } catch (fbErr) {
-      console.warn('Firestore admin verification warning:', fbErr);
     }
 
     // 3. Try backend API login
@@ -435,25 +455,29 @@ export default function Admin() {
     }
 
     let savedInDb = false;
-    const adminId = adminUser?.id || 'admin_root';
-    const targetUsername = (newUsername && newUsername.trim()) ? newUsername.trim() : (adminUser?.username || 'admin');
+    const targetId = targetEditAdmin?.id || adminUser?.id || 'admin_root';
+    const originalTargetUsername = targetEditAdmin?.username || adminUser?.username || 'admin';
+    const targetUsername = (newUsername && newUsername.trim()) ? newUsername.trim() : originalTargetUsername;
 
     const updatedUser = {
-      id: adminId,
+      id: targetId,
       username: targetUsername,
       password: newPassword,
       updatedAt: new Date().toISOString()
     };
 
-    // Save to LocalStorage credentials cache
-    localStorage.setItem('preciouswishes_admin_credentials', JSON.stringify(updatedUser));
+    // Save to LocalStorage credentials cache if updating current active user
+    if (targetId === adminUser?.id || targetUsername.toLowerCase() === adminUser?.username.toLowerCase()) {
+      localStorage.setItem('preciouswishes_admin_credentials', JSON.stringify(updatedUser));
+      setAdminUser({ id: targetId, username: targetUsername });
+    }
 
     // Update LocalStorage admin users list
     try {
       const existingStr = localStorage.getItem('preciouswishes_admin_users') || '[]';
       const existing = JSON.parse(existingStr);
       const updated = Array.isArray(existing) ? existing.map((a: any) =>
-        (a.id === adminId || (a.username && a.username.toLowerCase() === targetUsername.toLowerCase()))
+        (a.id === targetId || (a.username && a.username.toLowerCase() === originalTargetUsername.toLowerCase()))
           ? { ...a, username: targetUsername, password: newPassword }
           : a
       ) : [updatedUser];
@@ -461,14 +485,14 @@ export default function Admin() {
     } catch (_) {}
 
     try {
-      await setDoc(doc(db, 'admin_users', adminId), updatedUser, { merge: true });
+      await setDoc(doc(db, 'admin_users', targetId), updatedUser, { merge: true });
       savedInDb = true;
 
       // Update all matching user docs in Firestore
       const snap = await getDocs(collection(db, 'admin_users'));
       snap.forEach(async (d) => {
         const data = d.data();
-        if (data.username && (data.username.trim().toLowerCase() === (adminUser?.username || 'admin').toLowerCase() || data.username.trim().toLowerCase() === targetUsername.toLowerCase())) {
+        if (d.id === targetId || (data.username && (data.username.trim().toLowerCase() === originalTargetUsername.toLowerCase() || data.username.trim().toLowerCase() === targetUsername.toLowerCase()))) {
           await setDoc(doc(db, 'admin_users', d.id), updatedUser, { merge: true });
         }
       });
@@ -484,6 +508,7 @@ export default function Admin() {
           Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
+          targetId,
           newUsername: targetUsername,
           newPassword
         })
@@ -492,12 +517,11 @@ export default function Admin() {
       console.warn('Backend password change route failed:', err);
     }
 
-    setAdminUser({ id: adminId, username: targetUsername });
     setChangeCredStatus({
       type: 'success',
       message: savedInDb
-        ? 'Admin password updated successfully in Cloud Database!'
-        : 'Admin password updated successfully!'
+        ? `Password for '${targetUsername}' updated successfully in Cloud Database worldwide!`
+        : `Password for '${targetUsername}' updated successfully!`
     });
     setNewPassword('');
     setNewUsername('');
@@ -505,6 +529,7 @@ export default function Admin() {
     setTimeout(() => {
       setChangeUserModalOpen(false);
       setChangeCredStatus(null);
+      setTargetEditAdmin(null);
     }, 1500);
   };
 
@@ -580,21 +605,29 @@ export default function Admin() {
   };
 
   // Delete Admin Account
-  const handleDeleteAdmin = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this admin account?')) return;
+  const handleDeleteAdmin = async (id: string, usernameToDelete?: string) => {
+    const targetName = usernameToDelete || id;
+    if (!window.confirm(`Are you sure you want to delete admin account '${targetName}'?`)) return;
 
     // Update LocalStorage cache immediately
     try {
       const existingStr = localStorage.getItem('preciouswishes_admin_users') || '[]';
       const existing = JSON.parse(existingStr);
       if (Array.isArray(existing)) {
-        const updated = existing.filter((a: any) => a.id !== id && a.username !== id);
+        const updated = existing.filter((a: any) => a.id !== id && a.username !== targetName && a.username !== id);
         localStorage.setItem('preciouswishes_admin_users', JSON.stringify(updated));
       }
     } catch (_) {}
 
     try {
       await deleteDoc(doc(db, 'admin_users', id));
+      const snap = await getDocs(collection(db, 'admin_users'));
+      snap.forEach(async (d) => {
+        const data = d.data();
+        if (d.id === id || (data && data.username && data.username.toLowerCase() === targetName.toLowerCase())) {
+          await deleteDoc(doc(db, 'admin_users', d.id));
+        }
+      });
     } catch (e) {
       console.warn('Firestore delete admin error:', e);
     }
@@ -1745,17 +1778,29 @@ export default function Admin() {
                       <td className="p-3.5 text-stone-500">
                         {usr.createdAt ? new Date(usr.createdAt).toLocaleDateString() : 'Initial'}
                       </td>
-                      <td className="p-3.5 text-right">
+                      <td className="p-3.5 text-right flex items-center justify-end gap-2">
+                        <button
+                          onClick={() => {
+                            setTargetEditAdmin({ id: usr.id, username: usr.username });
+                            setNewUsername(usr.username);
+                            setChangeUserModalOpen(true);
+                          }}
+                          className="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer"
+                          title={`Change password for ${usr.username}`}
+                        >
+                          <Key size={13} className="text-amber-600" />
+                          <span>Change Password</span>
+                        </button>
                         {adminList.length > 1 && usr.username !== adminUser.username ? (
                           <button
-                            onClick={() => handleDeleteAdmin(usr.id)}
-                            className="text-rose-600 hover:text-rose-800 font-semibold p-1 rounded hover:bg-rose-50 cursor-pointer"
-                            title="Delete Admin"
+                            onClick={() => handleDeleteAdmin(usr.id, usr.username)}
+                            className="p-1.5 rounded-xl text-rose-600 hover:text-rose-800 hover:bg-rose-50 transition cursor-pointer"
+                            title={`Delete admin account ${usr.username}`}
                           >
                             <Trash2 size={14} />
                           </button>
                         ) : (
-                          <span className="text-[10px] text-stone-400 font-medium">Primary</span>
+                          <span className="text-[10px] text-stone-400 font-medium px-1">Primary</span>
                         )}
                       </td>
                     </tr>
@@ -2198,7 +2243,7 @@ export default function Admin() {
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <h3 className="text-base font-serif font-bold text-stone-900 flex items-center gap-2">
                 <Key size={18} className="text-amber-600" />
-                <span>Change Admin Password</span>
+                <span>Change Password for '{targetEditAdmin?.username || adminUser?.username || 'Admin'}'</span>
               </h3>
               <button
                 onClick={() => setChangeUserModalOpen(false)}

@@ -83,6 +83,7 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     let fsBranding: any = null;
     let firestoreTemplates: any[] = [];
     let firestoreElements: any[] = [];
+    let fsFetched = false;
 
     try {
       const docRef = doc(db, 'site_config', 'main');
@@ -96,6 +97,8 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
       const elementsSnap = await getDocs(collection(db, 'elements'));
       elementsSnap.forEach((d) => firestoreElements.push(d.data()));
+
+      fsFetched = true;
     } catch (fbErr) {
       console.warn('Firebase Firestore fetch warning:', fbErr);
     }
@@ -117,24 +120,39 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       console.warn('API site config fetch skipped/failed:', err);
     }
 
-    // Merge templates & elements (Firestore takes priority, then API, then LocalStorage)
-    const mergedTemplatesMap = new Map<string, any>();
-    [...localTemplates, ...apiTemplates, ...firestoreTemplates].forEach((t) => {
-      if (t && t.id) mergedTemplatesMap.set(t.id, t);
-    });
+    // Merge templates & elements (Firestore takes priority if fetched, with local/API fallbacks)
+    let finalTemplates: any[] = [];
+    if (fsFetched && firestoreTemplates.length > 0) {
+      finalTemplates = firestoreTemplates;
+    } else if (apiTemplates.length > 0) {
+      const map = new Map<string, any>();
+      [...localTemplates, ...apiTemplates, ...firestoreTemplates].forEach((t) => {
+        if (t && t.id) map.set(t.id, t);
+      });
+      finalTemplates = Array.from(map.values());
+    } else {
+      const map = new Map<string, any>();
+      [...localTemplates, ...firestoreTemplates].forEach((t) => {
+        if (t && t.id) map.set(t.id, t);
+      });
+      finalTemplates = Array.from(map.values());
+    }
 
-    const mergedElementsMap = new Map<string, any>();
-    [...localElements, ...apiElements, ...firestoreElements].forEach((el) => {
-      if (el && el.id) mergedElementsMap.set(el.id, el);
-    });
+    let finalElements: any[] = [];
+    if (fsFetched && firestoreElements.length > 0) {
+      finalElements = firestoreElements;
+    } else {
+      const map = new Map<string, any>();
+      [...localElements, ...apiElements, ...firestoreElements].forEach((el) => {
+        if (el && el.id) map.set(el.id, el);
+      });
+      finalElements = Array.from(map.values());
+    }
 
     const finalBranding = {
       ...DEFAULT_BRANDING,
       ...(fsBranding || apiBranding || localBranding || {})
     };
-
-    const finalTemplates = Array.from(mergedTemplatesMap.values());
-    const finalElements = Array.from(mergedElementsMap.values());
 
     const mergedConfig: SiteConfigState = {
       branding: finalBranding,
