@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Heart, Layout, Mail } from 'lucide-react';
 import { CatHeartLogo } from './components/CatHeartLogo';
+import { SiteConfigProvider } from './context/SiteConfigContext';
 
 // Custom routing components
 import Navbar from './components/Navbar';
@@ -20,6 +21,7 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsOfService from './pages/TermsOfService';
 import Blog from './pages/Blog';
 import BlogPost from './pages/BlogPost';
+import Admin from './pages/Admin';
 import NotFound from './pages/NotFound';
 
 // Core types & utilities
@@ -142,35 +144,38 @@ export default function App() {
 
   // Standard Multi-Page Site Navigation Layout
   return (
-    <BrowserRouter>
-      <div className="min-h-screen bg-[#faf9f6] flex flex-col font-sans text-stone-850">
-        
-        {/* RESPONSIVE HEADER NAVIGATION */}
-        <Navbar />
+    <SiteConfigProvider>
+      <BrowserRouter>
+        <div className="min-h-screen bg-[#faf9f6] flex flex-col font-sans text-stone-850">
+          
+          {/* RESPONSIVE HEADER NAVIGATION */}
+          <Navbar />
 
-        {/* ACTIVE SUBPAGE COMPONENT CONTENT */}
-        <div className="flex-1">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/create" element={<Create />} />
-            <Route path="/templates" element={<Templates />} />
-            <Route path="/templates/:category" element={<TemplateCategory />} />
-            <Route path="/pricing" element={<Pricing />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/contact" element={<Contact />} />
-            <Route path="/faq" element={<FAQ />} />
-            <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-            <Route path="/terms-of-service" element={<TermsOfService />} />
-            <Route path="/blog" element={<Blog />} />
-            <Route path="/blog/:slug" element={<BlogPost />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          {/* ACTIVE SUBPAGE COMPONENT CONTENT */}
+          <div className="flex-1">
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/create" element={<Create />} />
+              <Route path="/templates" element={<Templates />} />
+              <Route path="/templates/:category" element={<TemplateCategory />} />
+              <Route path="/pricing" element={<Pricing />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/faq" element={<FAQ />} />
+              <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+              <Route path="/terms-of-service" element={<TermsOfService />} />
+              <Route path="/blog" element={<Blog />} />
+              <Route path="/blog/:slug" element={<BlogPost />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </div>
+
+          {/* ORGANIZED SITE FOOTER */}
+          <Footer />
+
         </div>
-
-        {/* ORGANIZED SITE FOOTER */}
-        <Footer />
-
-      </div>
-    </BrowserRouter>
+      </BrowserRouter>
+    </SiteConfigProvider>
   );
 }

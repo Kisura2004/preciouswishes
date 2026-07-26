@@ -1,9 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, Heart } from 'lucide-react';
+import { Mail, Heart, ShieldCheck } from 'lucide-react';
+import { useSiteConfig } from '../context/SiteConfigContext';
+import { CatHeartLogo } from './CatHeartLogo';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
+  const { siteConfig } = useSiteConfig();
+  const siteName = siteConfig?.branding?.siteName || 'PreciousWishes';
 
   const linksGroup1 = [
     { label: 'About Us', path: '/about' },
@@ -17,6 +21,7 @@ export default function Footer() {
     { label: 'Terms of Service', path: '/terms-of-service' },
     { label: 'Greeting Card Blog', path: '/blog' },
     { label: 'All Occasions', path: '/templates' },
+    { label: 'Admin Dashboard', path: '/admin' },
   ];
 
   return (
@@ -27,11 +32,9 @@ export default function Footer() {
           {/* Brand Col */}
           <div className="space-y-4">
             <Link to="/" className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-stone-950 text-white shadow-sm">
-                <Mail size={14} className="text-stone-150" />
-              </div>
-              <span className="text-sm font-extralight tracking-tight text-stone-900 block leading-tight font-serif">
-                Precious<span className="font-semibold text-stone-950">Wishes</span>
+              <CatHeartLogo size={32} />
+              <span className="text-base font-serif font-bold text-stone-900 block leading-tight">
+                {siteName}
               </span>
             </Link>
             <p className="text-xs text-stone-500 font-light leading-relaxed max-w-xs">

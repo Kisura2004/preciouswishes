@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Mail } from 'lucide-react';
+import { Menu, X, Mail, ShieldCheck } from 'lucide-react';
 import { CatHeartLogo } from './CatHeartLogo';
+import { useSiteConfig } from '../context/SiteConfigContext';
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
+  const { siteConfig } = useSiteConfig();
+  const siteName = siteConfig?.branding?.siteName || 'PreciousWishes';
 
   const navItems = [
     { label: 'Home', path: '/' },
@@ -25,11 +28,18 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 w-full border-b border-stone-200/80 bg-stone-50/90 backdrop-blur-md select-none">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         
-        {/* HOMIE & CATCHY CAT HEART LOGO */}
+        {/* LOGO & DYNAMIC SITE NAME */}
         <Link to="/" className="flex items-center gap-3 group">
           <CatHeartLogo size={42} />
           <span className="text-2xl font-serif tracking-tight text-stone-900 leading-none font-semibold">
-            Precious<span className="font-light italic text-amber-600">Wishes</span>
+            {siteName.includes('Wishes') ? (
+              <>
+                {siteName.replace('Wishes', '')}
+                <span className="font-light italic text-amber-600">Wishes</span>
+              </>
+            ) : (
+              siteName
+            )}
           </span>
         </Link>
 
@@ -50,8 +60,17 @@ export default function Navbar() {
           ))}
         </nav>
 
-        {/* CTA BUTTON */}
-        <div className="hidden md:flex items-center">
+        {/* CTA BUTTONS */}
+        <div className="hidden md:flex items-center gap-3">
+          <Link
+            to="/admin"
+            className="inline-flex items-center gap-1.5 rounded-full border border-stone-300/80 bg-stone-100/80 px-3.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-200 hover:text-stone-900 transition-all cursor-pointer"
+            title="Admin Dashboard"
+          >
+            <ShieldCheck size={13} className="text-amber-600" />
+            <span>Admin</span>
+          </Link>
+
           <Link
             to="/create"
             className="inline-flex items-center gap-2 rounded-full bg-stone-900 px-5 py-2 text-xs font-semibold text-stone-50 hover:bg-stone-800 transition-all duration-150 cursor-pointer shadow-xs active:scale-95 border border-stone-800"

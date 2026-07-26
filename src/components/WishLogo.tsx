@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSiteConfig } from '../context/SiteConfigContext';
 
 interface WishLogoProps {
   size?: number;
@@ -9,8 +10,33 @@ export const WishLogo: React.FC<WishLogoProps> = ({
   size = 40,
   className = '',
 }) => {
+  const { siteConfig } = useSiteConfig();
+  const customLogo = siteConfig?.branding?.logoSvg;
+
   // Calculate responsive height based on 4:3 aspect ratio (120x90)
   const height = Math.round((size * 3) / 4);
+
+  // If admin has set a custom SVG string or image URL/Data URL
+  if (customLogo && customLogo.trim().length > 0) {
+    if (customLogo.trim().startsWith('<svg')) {
+      return (
+        <div
+          style={{ width: size, height }}
+          className={`inline-block shrink-0 transition-transform duration-300 hover:scale-105 flex items-center justify-center ${className}`}
+          dangerouslySetInnerHTML={{ __html: customLogo }}
+        />
+      );
+    } else {
+      return (
+        <img
+          src={customLogo}
+          alt="Site Logo"
+          style={{ width: size, height, objectFit: 'contain' }}
+          className={`inline-block shrink-0 transition-transform duration-300 hover:scale-105 ${className}`}
+        />
+      );
+    }
+  }
 
   return (
     <svg
