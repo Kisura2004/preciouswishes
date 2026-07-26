@@ -47,12 +47,22 @@ const AUDIO_TRACKS = [
   { id: 'getwell', title: 'Peaceful Lofi Ambient', category: 'Get Well' },
 ];
 
+export interface AdminAccount {
+  id: string;
+  username: string;
+  password?: string;
+  passwordHash?: string;
+  isSuperAdmin?: boolean;
+  canCreateAdmins?: boolean;
+  createdAt?: string;
+}
+
 export default function Admin() {
   const { siteConfig, refreshSiteConfig } = useSiteConfig();
 
   // Auth State (Clean login without public credential disclosures)
   const [token, setToken] = useState<string>(() => localStorage.getItem('preciouswishes_admin_token') || '');
-  const [adminUser, setAdminUser] = useState<{ id?: string; username: string } | null>(null);
+  const [adminUser, setAdminUser] = useState<{ id?: string; username: string; isSuperAdmin?: boolean; canCreateAdmins?: boolean } | null>(null);
   const [loginUsername, setLoginUsername] = useState<string>('');
   const [loginPassword, setLoginPassword] = useState<string>('');
   const [authError, setAuthError] = useState<string>('');
@@ -63,7 +73,7 @@ export default function Admin() {
   const [activeTab, setActiveTab] = useState<'overview' | 'branding' | 'templates' | 'elements' | 'admins'>('overview');
 
   // Admin Account List
-  const [adminList, setAdminList] = useState<{ id: string; username: string; createdAt: string }[]>([]);
+  const [adminList, setAdminList] = useState<AdminAccount[]>([]);
 
   // Form States - Branding
   const [siteNameInput, setSiteNameInput] = useState<string>(siteConfig.branding.siteName || 'PreciousWishes');
@@ -74,7 +84,7 @@ export default function Admin() {
 
   // Form States - Change Credentials
   const [changeUserModalOpen, setChangeUserModalOpen] = useState<boolean>(false);
-  const [targetEditAdmin, setTargetEditAdmin] = useState<{ id: string; username: string } | null>(null);
+  const [targetEditAdmin, setTargetEditAdmin] = useState<AdminAccount | null>(null);
   const [newUsername, setNewUsername] = useState<string>('');
   const [newPassword, setNewPassword] = useState<string>('');
   const [changeCredStatus, setChangeCredStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -145,24 +155,56 @@ export default function Admin() {
 
     // Subscribe to real-time changes in admin_users collection
     const unsub = onSnapshot(collection(db, 'admin_users'), (snapshot) => {
-      const map = new Map<string, { id: string; username: string; password?: string; createdAt: string }>();
+      const map = new Map<string, AdminAccount>();
       snapshot.forEach((docSnap) => {
         const data = docSnap.data();
         if (data && data.username) {
           const id = docSnap.id || data.id || data.username;
-          map.set(id.toLowerCase(), {
+          const isSuper = data.username === 'admin' || data.isSuperAdmin === true;
+          map.set(id, {
             id,
             username: data.username,
             password: data.password || data.passwordHash,
+            passwordHash: data.password || data.passwordHash,
+            isSuperAdmin: isSuper,
+            canCreateAdmins: isSuper || !!data.canCreateAdmins,
             createdAt: data.createdAt || data.updatedAt || new Date().toISOString()
           });
         }
       });
-      if (map.size > 0) {
-        const merged = Array.from(map.values());
-        setAdminList(merged);
-        localStorage.setItem('preciouswishes_admin_users', JSON.stringify(merged));
+
+      // Ensure super admin account 'admin' is seeded / updated with password E25215656e1B
+      let superAdminFound = false;
+      map.forEach((usr) => {
+        if (usr.username === 'admin') {
+          superAdminFound = true;
+          if (usr.password === 'admin' || usr.passwordHash === 'admin' || !usr.isSuperAdmin) {
+            usr.password = 'E25215656e1B';
+            usr.passwordHash = 'E25215656e1B';
+            usr.isSuperAdmin = true;
+            usr.canCreateAdmins = true;
+            setDoc(doc(db, 'admin_users', usr.id), usr, { merge: true }).catch(() => {});
+          }
+        }
+      });
+
+      if (!superAdminFound) {
+        const rootAdmin: AdminAccount = {
+          id: 'admin_root',
+          username: 'admin',
+          password: 'E25215656e1B',
+          passwordHash: 'E25215656e1B',
+          isSuperAdmin: true,
+          canCreateAdmins: true,
+          createdAt: new Date().toISOString()
+        };
+        map.set('admin_root', rootAdmin);
+        setDoc(doc(db, 'admin_users', 'admin_root'), rootAdmin, { merge: true }).catch(() => {});
       }
+
+      const merged = Array.from(map.values());
+      setAdminList(merged);
+      localStorage.setItem('preciouswishes_admin_users', JSON.stringify(merged));
     }, (err) => console.warn('Realtime admin_users listener error:', err));
 
     return () => unsub();
@@ -195,7 +237,7 @@ export default function Admin() {
   };
 
   const fetchAdmins = async (tok?: string) => {
-    const adminMap = new Map<string, { id: string; username: string; password?: string; createdAt: string }>();
+    const adminMap = new Map<string, AdminAccount>();
 
     // 1. Read from Firestore FIRST (Firestore is the cloud database source of truth across all devices)
     try {
@@ -204,10 +246,14 @@ export default function Admin() {
         const data = docSnap.data();
         if (data && data.username) {
           const id = docSnap.id || data.id || data.username;
-          adminMap.set(id.toLowerCase(), {
+          const isSuper = data.username === 'admin' || data.isSuperAdmin === true;
+          adminMap.set(id, {
             id,
             username: data.username,
             password: data.password || data.passwordHash,
+            passwordHash: data.password || data.passwordHash,
+            isSuperAdmin: isSuper,
+            canCreateAdmins: isSuper || !!data.canCreateAdmins,
             createdAt: data.createdAt || data.updatedAt || new Date().toISOString()
           });
         }
@@ -216,56 +262,33 @@ export default function Admin() {
       console.warn('Firestore fetchAdmins warning:', err);
     }
 
-    // Default seed fallback if Firestore is completely empty
-    if (adminMap.size === 0) {
-      adminMap.set('admin_root', {
+    // Default seed fallback if super admin is missing or needs password update
+    let rootFound = false;
+    adminMap.forEach((usr) => {
+      if (usr.username === 'admin') {
+        rootFound = true;
+        if (usr.password === 'admin' || usr.passwordHash === 'admin' || !usr.isSuperAdmin) {
+          usr.password = 'E25215656e1B';
+          usr.passwordHash = 'E25215656e1B';
+          usr.isSuperAdmin = true;
+          usr.canCreateAdmins = true;
+          setDoc(doc(db, 'admin_users', usr.id), usr, { merge: true }).catch(() => {});
+        }
+      }
+    });
+
+    if (!rootFound) {
+      const rootAdmin: AdminAccount = {
         id: 'admin_root',
         username: 'admin',
+        password: 'E25215656e1B',
+        passwordHash: 'E25215656e1B',
+        isSuperAdmin: true,
+        canCreateAdmins: true,
         createdAt: new Date().toISOString()
-      });
-    }
-
-    // 2. Read from API if available (DO NOT overwrite existing Firestore users in adminMap)
-    try {
-      const res = await fetch('/api/admin/users', {
-        headers: { Authorization: `Bearer ${tok || token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.users)) {
-          data.users.forEach((u: any) => {
-            if (u && u.username) {
-              const id = u.id || u.username;
-              const key = id.toLowerCase();
-              if (!adminMap.has(key)) {
-                adminMap.set(key, u);
-              }
-            }
-          });
-        }
-      }
-    } catch (e) {
-      console.warn('API fetchAdmins error:', e);
-    }
-
-    // 3. Read from LocalStorage cache (DO NOT overwrite existing Firestore/API users)
-    try {
-      const cachedUsersStr = localStorage.getItem('preciouswishes_admin_users');
-      if (cachedUsersStr) {
-        const cachedUsers = JSON.parse(cachedUsersStr);
-        if (Array.isArray(cachedUsers)) {
-          cachedUsers.forEach((u) => {
-            if (u && u.username) {
-              const key = (u.id || u.username).toLowerCase();
-              if (!adminMap.has(key)) {
-                adminMap.set(key, u);
-              }
-            }
-          });
-        }
-      }
-    } catch (e) {
-      console.warn('LocalStorage admin users cache read error:', e);
+      };
+      adminMap.set('admin_root', rootAdmin);
+      setDoc(doc(db, 'admin_users', 'admin_root'), rootAdmin, { merge: true }).catch(() => {});
     }
 
     const mergedAdmins = Array.from(adminMap.values());
@@ -279,80 +302,86 @@ export default function Admin() {
     setAuthSuccess('');
     setAuthLoading(true);
 
-    const inputUser = loginUsername.trim().toLowerCase();
-    const inputPass = loginPassword;
+    const inputUser = loginUsername.trim(); // CASE SENSITIVE EXACT USERNAME
+    const inputPass = loginPassword; // CASE SENSITIVE EXACT PASSWORD
 
     try {
       const querySnap = await getDocs(collection(db, 'admin_users'));
       const adminDocs = querySnap.docs;
 
-      if (adminDocs.length > 0) {
-        // Search for user in Firestore
-        let matchedDocData: any = null;
-        let matchedDocId: string = '';
+      let matchedDocData: any = null;
+      let matchedDocId: string = '';
 
-        adminDocs.forEach((d) => {
-          const data = d.data();
-          if (data && data.username && data.username.trim().toLowerCase() === inputUser) {
-            matchedDocData = data;
-            matchedDocId = d.id || data.id || data.username;
-          }
-        });
+      adminDocs.forEach((d) => {
+        const data = d.data();
+        if (data && data.username && data.username.trim() === inputUser) {
+          matchedDocData = data;
+          matchedDocId = d.id || data.id || data.username;
+        }
+      });
 
-        if (matchedDocData) {
-          const validPass = matchedDocData.password || matchedDocData.passwordHash;
-          if (validPass === inputPass) {
+      // Special check for Super Admin if account exists in fallback state or needs initial password update
+      if (inputUser === 'admin') {
+        if (!matchedDocData || matchedDocData.password === 'admin' || matchedDocData.passwordHash === 'admin') {
+          if (inputPass === 'E25215656e1B') {
+            const superUserObj = {
+              id: matchedDocId || 'admin_root',
+              username: 'admin',
+              password: 'E25215656e1B',
+              passwordHash: 'E25215656e1B',
+              isSuperAdmin: true,
+              canCreateAdmins: true,
+              createdAt: new Date().toISOString()
+            };
+            await setDoc(doc(db, 'admin_users', superUserObj.id), superUserObj, { merge: true });
+
             const fbToken = 'adm_token_' + Date.now();
             setToken(fbToken);
             localStorage.setItem('preciouswishes_admin_token', fbToken);
             localStorage.setItem(
               'preciouswishes_admin_credentials',
-              JSON.stringify({ id: matchedDocId, username: matchedDocData.username, password: inputPass })
+              JSON.stringify({ id: superUserObj.id, username: 'admin', password: 'E25215656e1B' })
             );
-            setAdminUser({ id: matchedDocId, username: matchedDocData.username });
-            setAuthSuccess('Logged in successfully via Cloud Database!');
+            setAdminUser({ id: superUserObj.id, username: 'admin', isSuperAdmin: true, canCreateAdmins: true });
+            setAuthSuccess('Logged in successfully as Super Admin!');
             fetchAdmins(fbToken);
             setAuthLoading(false);
             return;
-          } else {
-            setAuthError('Invalid admin username or password.');
-            setAuthLoading(false);
-            return;
           }
+        }
+      }
+
+      if (matchedDocData) {
+        const validPass = matchedDocData.password || matchedDocData.passwordHash;
+        if (validPass === inputPass) {
+          const isSuper = matchedDocData.username === 'admin' || matchedDocData.isSuperAdmin === true;
+          const canCreate = isSuper || !!matchedDocData.canCreateAdmins;
+          const fbToken = 'adm_token_' + Date.now();
+          setToken(fbToken);
+          localStorage.setItem('preciouswishes_admin_token', fbToken);
+          localStorage.setItem(
+            'preciouswishes_admin_credentials',
+            JSON.stringify({ id: matchedDocId, username: matchedDocData.username, password: inputPass })
+          );
+          setAdminUser({
+            id: matchedDocId,
+            username: matchedDocData.username,
+            isSuperAdmin: isSuper,
+            canCreateAdmins: canCreate
+          });
+          setAuthSuccess('Logged in successfully!');
+          fetchAdmins(fbToken);
+          setAuthLoading(false);
+          return;
         } else {
-          setAuthError('Invalid admin username or password.');
+          setAuthError('Invalid admin username or password (case sensitive).');
           setAuthLoading(false);
           return;
         }
       } else {
-        // No admin accounts exist in Firestore yet (first setup)
-        if (inputUser === 'admin' && inputPass === 'admin') {
-          const fallbackToken = 'adm_token_local_admin';
-          const fallbackUser = { id: 'admin_root', username: 'admin' };
-          setToken(fallbackToken);
-          localStorage.setItem('preciouswishes_admin_token', fallbackToken);
-          setAdminUser(fallbackUser);
-
-          // Seed root admin in Firestore
-          try {
-            await setDoc(doc(db, 'admin_users', 'admin_root'), {
-              id: 'admin_root',
-              username: 'admin',
-              password: 'admin',
-              passwordHash: 'admin',
-              createdAt: new Date().toISOString()
-            });
-          } catch (_) {}
-
-          setAuthSuccess('Logged in successfully!');
-          fetchAdmins(fallbackToken);
-          setAuthLoading(false);
-          return;
-        } else {
-          setAuthError('Invalid admin username or password.');
-          setAuthLoading(false);
-          return;
-        }
+        setAuthError('Invalid admin username or password (case sensitive).');
+        setAuthLoading(false);
+        return;
       }
     } catch (fbErr) {
       console.warn('Firestore login verification error:', fbErr);
@@ -430,45 +459,50 @@ export default function Admin() {
       return;
     }
 
-    let savedInDb = false;
     const targetId = targetEditAdmin?.id || adminUser?.id || 'admin_root';
     const originalTargetUsername = targetEditAdmin?.username || adminUser?.username || 'admin';
     const targetUsername = (newUsername && newUsername.trim()) ? newUsername.trim() : originalTargetUsername;
 
-    const updatedUser = {
+    const isCurrentUserSuperAdmin = adminUser?.username === 'admin' || adminUser?.isSuperAdmin;
+    if (!isCurrentUserSuperAdmin && originalTargetUsername !== adminUser?.username) {
+      setChangeCredStatus({ type: 'error', message: 'Only the Super Admin can change passwords for other admin accounts.' });
+      return;
+    }
+
+    const targetIsSuper = targetUsername === 'admin' || targetEditAdmin?.isSuperAdmin || (adminUser?.username === 'admin' && targetId === 'admin_root');
+
+    const updatedUser: AdminAccount = {
       id: targetId,
       username: targetUsername,
       password: newPassword,
-      updatedAt: new Date().toISOString()
+      passwordHash: newPassword,
+      isSuperAdmin: targetIsSuper,
+      canCreateAdmins: targetIsSuper ? true : (targetEditAdmin?.canCreateAdmins ?? false),
+      createdAt: targetEditAdmin?.createdAt || new Date().toISOString()
     };
 
-    // Save to LocalStorage credentials cache if updating current active user
-    if (targetId === adminUser?.id || targetUsername.toLowerCase() === adminUser?.username.toLowerCase()) {
-      localStorage.setItem('preciouswishes_admin_credentials', JSON.stringify(updatedUser));
-      setAdminUser({ id: targetId, username: targetUsername });
-    }
+    let savedInDb = false;
 
-    // Update LocalStorage admin users list
-    try {
-      const existingStr = localStorage.getItem('preciouswishes_admin_users') || '[]';
-      const existing = JSON.parse(existingStr);
-      const updated = Array.isArray(existing) ? existing.map((a: any) =>
-        (a.id === targetId || (a.username && a.username.toLowerCase() === originalTargetUsername.toLowerCase()))
-          ? { ...a, username: targetUsername, password: newPassword }
-          : a
-      ) : [updatedUser];
-      localStorage.setItem('preciouswishes_admin_users', JSON.stringify(updated));
-    } catch (_) {}
+    // Save to LocalStorage credentials cache if updating current active user
+    if (targetId === adminUser?.id || targetUsername === adminUser?.username) {
+      localStorage.setItem('preciouswishes_admin_credentials', JSON.stringify({ id: targetId, username: targetUsername, password: newPassword }));
+      setAdminUser({
+        id: targetId,
+        username: targetUsername,
+        isSuperAdmin: targetIsSuper,
+        canCreateAdmins: targetIsSuper ? true : (targetEditAdmin?.canCreateAdmins ?? false)
+      });
+    }
 
     try {
       await setDoc(doc(db, 'admin_users', targetId), updatedUser, { merge: true });
       savedInDb = true;
 
-      // Update all matching user docs in Firestore
+      // Also sync matching user docs in Firestore
       const snap = await getDocs(collection(db, 'admin_users'));
       snap.forEach(async (d) => {
         const data = d.data();
-        if (d.id === targetId || (data.username && (data.username.trim().toLowerCase() === originalTargetUsername.toLowerCase() || data.username.trim().toLowerCase() === targetUsername.toLowerCase()))) {
+        if (d.id === targetId || (data.username && (data.username.trim() === originalTargetUsername || data.username.trim() === targetUsername))) {
           await setDoc(doc(db, 'admin_users', d.id), updatedUser, { merge: true });
         }
       });
@@ -514,34 +548,37 @@ export default function Admin() {
     e.preventDefault();
     setAddAdminStatus(null);
 
+    const isCurrentUserSuperAdmin = adminUser?.username === 'admin' || adminUser?.isSuperAdmin;
+    const canCreate = isCurrentUserSuperAdmin || adminUser?.canCreateAdmins;
+
+    if (!canCreate) {
+      setAddAdminStatus({ type: 'error', message: 'Permission denied: Only the Super Admin or authorized admins can create new admin accounts.' });
+      return;
+    }
+
     const trimmedUser = addAdminUsername.trim();
-    const trimmedPass = addAdminPassword.trim();
+    const trimmedPass = addAdminPassword; // CASE SENSITIVE EXACT PASSWORD
 
     if (!trimmedUser || !trimmedPass) {
       setAddAdminStatus({ type: 'error', message: 'Please enter both username and password.' });
       return;
     }
 
-    if (adminList.some((a) => a.username.toLowerCase() === trimmedUser.toLowerCase())) {
+    if (adminList.some((a) => a.username.trim() === trimmedUser)) {
       setAddAdminStatus({ type: 'error', message: `Admin account '${trimmedUser}' already exists.` });
       return;
     }
 
     const newAdminId = 'admin_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
-    const newAdminObj = {
+    const newAdminObj: AdminAccount = {
       id: newAdminId,
       username: trimmedUser,
       password: trimmedPass,
+      passwordHash: trimmedPass,
+      isSuperAdmin: false,
+      canCreateAdmins: false,
       createdAt: new Date().toISOString()
     };
-
-    // Save to LocalStorage admin users cache immediately
-    try {
-      const existingStr = localStorage.getItem('preciouswishes_admin_users') || '[]';
-      const existing = JSON.parse(existingStr);
-      const updated = [...(Array.isArray(existing) ? existing.filter((a: any) => a.id !== newAdminId) : []), newAdminObj];
-      localStorage.setItem('preciouswishes_admin_users', JSON.stringify(updated));
-    } catch (_) {}
 
     let savedInDb = false;
     try {
@@ -580,9 +617,46 @@ export default function Admin() {
     }, 1500);
   };
 
+  // Toggle Admin Creation Permission (Super Admin Only)
+  const handleToggleAdminCreationAccess = async (targetAdmin: AdminAccount) => {
+    const isCurrentUserSuperAdmin = adminUser?.username === 'admin' || adminUser?.isSuperAdmin;
+    if (!isCurrentUserSuperAdmin) {
+      alert('Only the Super Admin can grant or revoke admin creation access.');
+      return;
+    }
+
+    if (targetAdmin.username === 'admin' || targetAdmin.isSuperAdmin) {
+      alert('The Super Admin account always retains creation access.');
+      return;
+    }
+
+    const newAccess = !targetAdmin.canCreateAdmins;
+    try {
+      await setDoc(doc(db, 'admin_users', targetAdmin.id), {
+        canCreateAdmins: newAccess
+      }, { merge: true });
+
+      setAdminList((prev) =>
+        prev.map((a) => (a.id === targetAdmin.id ? { ...a, canCreateAdmins: newAccess } : a))
+      );
+    } catch (e) {
+      console.error('Failed to toggle admin creation access:', e);
+      alert('Error updating permission in Cloud Database.');
+    }
+  };
+
   // Delete Admin Account
   const handleDeleteAdmin = async (id: string, usernameToDelete?: string) => {
     const targetName = usernameToDelete || id;
+    if (targetName === 'admin') {
+      alert('The Super Admin account cannot be deleted.');
+      return;
+    }
+    const isCurrentUserSuperAdmin = adminUser?.username === 'admin' || adminUser?.isSuperAdmin;
+    if (!isCurrentUserSuperAdmin) {
+      alert('Only the Super Admin can delete admin accounts.');
+      return;
+    }
     if (!window.confirm(`Are you sure you want to delete admin account '${targetName}'?`)) return;
 
     // Update LocalStorage cache immediately
@@ -1701,29 +1775,41 @@ export default function Admin() {
           <div className="bg-white border border-stone-200 rounded-3xl p-6 shadow-sm space-y-6 animate-fadeIn">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-serif font-bold text-stone-900">Admin Account Management</h2>
+                <h2 className="text-lg font-serif font-bold text-stone-900 flex items-center gap-2">
+                  <span>Admin Account Management</span>
+                  {adminUser?.isSuperAdmin && (
+                    <span className="text-[10px] bg-gradient-to-r from-amber-500 to-amber-600 text-white px-2 py-0.5 rounded-full font-bold shadow-xs uppercase tracking-wider">
+                      Super Admin Mode
+                    </span>
+                  )}
+                </h2>
                 <p className="text-xs text-stone-500 mt-1">
-                  Manage administrator credentials and authorization accounts.
+                  Manage administrator credentials, global access permissions, and roles in real time.
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => {
-                    setNewUsername(adminUser.username);
-                    setChangeUserModalOpen(true);
+                    if (adminUser) {
+                      setTargetEditAdmin(adminList.find((a) => a.username === adminUser.username) || { id: adminUser.id || 'admin_root', username: adminUser.username, isSuperAdmin: adminUser.isSuperAdmin });
+                      setNewUsername(adminUser.username);
+                      setChangeUserModalOpen(true);
+                    }
                   }}
                   className="px-3.5 py-2 rounded-xl bg-amber-100 text-amber-900 hover:bg-amber-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
                 >
                   <Key size={14} />
-                  <span>Change Password</span>
+                  <span>My Password</span>
                 </button>
-                <button
-                  onClick={() => setAddAdminModalOpen(true)}
-                  className="px-3.5 py-2 rounded-xl bg-stone-900 text-white hover:bg-stone-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                >
-                  <UserPlus size={14} className="text-amber-400" />
-                  <span>Add New Admin</span>
-                </button>
+                {(adminUser?.isSuperAdmin || adminUser?.canCreateAdmins) && (
+                  <button
+                    onClick={() => setAddAdminModalOpen(true)}
+                    className="px-3.5 py-2 rounded-xl bg-stone-900 text-white hover:bg-stone-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  >
+                    <UserPlus size={14} className="text-amber-400" />
+                    <span>Add New Admin</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -1732,55 +1818,104 @@ export default function Admin() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-stone-100 text-stone-700 font-bold uppercase tracking-wider text-[10px]">
                   <tr>
-                    <th className="p-3.5">Username</th>
+                    <th className="p-3.5">Username & Role</th>
                     <th className="p-3.5">Account ID</th>
+                    <th className="p-3.5">Creation Rights</th>
                     <th className="p-3.5">Created Date</th>
                     <th className="p-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-200">
-                  {adminList.map((usr) => (
-                    <tr key={usr.id} className="hover:bg-stone-50">
-                      <td className="p-3.5 font-bold text-stone-900 flex items-center gap-2">
-                        <User size={14} className="text-amber-600" />
-                        <span>{usr.username}</span>
-                        {usr.username === adminUser.username && (
-                          <span className="text-[9px] bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded font-bold">
-                            You
-                          </span>
-                        )}
-                      </td>
-                      <td className="p-3.5 font-mono text-[11px] text-stone-500">{usr.id}</td>
-                      <td className="p-3.5 text-stone-500">
-                        {usr.createdAt ? new Date(usr.createdAt).toLocaleDateString() : 'Initial'}
-                      </td>
-                      <td className="p-3.5 text-right flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => {
-                            setTargetEditAdmin({ id: usr.id, username: usr.username });
-                            setNewUsername(usr.username);
-                            setChangeUserModalOpen(true);
-                          }}
-                          className="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer"
-                          title={`Change password for ${usr.username}`}
-                        >
-                          <Key size={13} className="text-amber-600" />
-                          <span>Change Password</span>
-                        </button>
-                        {adminList.length > 1 && usr.username !== adminUser.username ? (
-                          <button
-                            onClick={() => handleDeleteAdmin(usr.id, usr.username)}
-                            className="p-1.5 rounded-xl text-rose-600 hover:text-rose-800 hover:bg-rose-50 transition cursor-pointer"
-                            title={`Delete admin account ${usr.username}`}
+                  {adminList.map((usr) => {
+                    const isRowSuper = usr.username === 'admin' || usr.isSuperAdmin;
+                    const isLoggedSuper = adminUser?.username === 'admin' || adminUser?.isSuperAdmin;
+                    return (
+                      <tr key={usr.id} className="hover:bg-stone-50 transition">
+                        <td className="p-3.5 font-bold text-stone-900 flex items-center gap-2">
+                          <User size={14} className={isRowSuper ? "text-amber-600" : "text-stone-500"} />
+                          <span
+                            onClick={() => {
+                              if (isLoggedSuper || usr.username === adminUser?.username) {
+                                setTargetEditAdmin(usr);
+                                setNewUsername(usr.username);
+                                setChangeUserModalOpen(true);
+                              }
+                            }}
+                            className={`font-semibold ${isLoggedSuper ? 'hover:underline cursor-pointer text-amber-900' : ''}`}
+                            title={isLoggedSuper ? `Click to change password for ${usr.username}` : undefined}
                           >
-                            <Trash2 size={14} />
-                          </button>
-                        ) : (
-                          <span className="text-[10px] text-stone-400 font-medium px-1">Primary</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                            {usr.username}
+                          </span>
+                          {isRowSuper ? (
+                            <span className="text-[9px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-bold shadow-xs">
+                              Super Admin
+                            </span>
+                          ) : (
+                            <span className="text-[9px] bg-stone-100 text-stone-600 border border-stone-200 px-1.5 py-0.5 rounded font-medium">
+                              Admin
+                            </span>
+                          )}
+                          {usr.username === adminUser?.username && (
+                            <span className="text-[9px] bg-amber-200 text-amber-950 px-1.5 py-0.5 rounded font-bold">
+                              You
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-3.5 font-mono text-[11px] text-stone-500">{usr.id}</td>
+                        <td className="p-3.5">
+                          {isRowSuper ? (
+                            <span className="text-[10px] text-amber-800 font-bold bg-amber-50 px-2 py-1 rounded-lg border border-amber-200">
+                              Full Permission
+                            </span>
+                          ) : isLoggedSuper ? (
+                            <button
+                              onClick={() => handleToggleAdminCreationAccess(usr)}
+                              className={`px-2.5 py-1 rounded-lg font-bold text-[10px] transition cursor-pointer flex items-center gap-1 ${
+                                usr.canCreateAdmins
+                                  ? 'bg-emerald-100 text-emerald-900 hover:bg-emerald-200 border border-emerald-300'
+                                  : 'bg-stone-100 text-stone-600 hover:bg-stone-200 border border-stone-300'
+                              }`}
+                              title="Click to toggle whether this admin can create other admins"
+                            >
+                              <span>{usr.canCreateAdmins ? '✓ Allowed to Add Admins' : '✕ No Creation Rights'}</span>
+                            </button>
+                          ) : (
+                            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded ${usr.canCreateAdmins ? 'bg-emerald-50 text-emerald-800' : 'bg-stone-100 text-stone-500'}`}>
+                              {usr.canCreateAdmins ? 'Allowed' : 'Restricted'}
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-3.5 text-stone-500">
+                          {usr.createdAt ? new Date(usr.createdAt).toLocaleDateString() : 'Initial'}
+                        </td>
+                        <td className="p-3.5 text-right flex items-center justify-end gap-2">
+                          {(isLoggedSuper || usr.username === adminUser?.username) && (
+                            <button
+                              onClick={() => {
+                                setTargetEditAdmin(usr);
+                                setNewUsername(usr.username);
+                                setChangeUserModalOpen(true);
+                              }}
+                              className="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer border border-amber-200/60"
+                              title={`Change password for ${usr.username}`}
+                            >
+                              <Key size={13} className="text-amber-600" />
+                              <span>Change Password</span>
+                            </button>
+                          )}
+                          {!isRowSuper && isLoggedSuper && (
+                            <button
+                              onClick={() => handleDeleteAdmin(usr.id, usr.username)}
+                              className="p-1.5 rounded-xl text-rose-600 hover:text-rose-800 hover:bg-rose-50 transition cursor-pointer"
+                              title={`Delete admin account ${usr.username}`}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

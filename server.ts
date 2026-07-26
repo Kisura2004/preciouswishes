@@ -37,7 +37,10 @@ const sharesCache: Record<string, any> = {};
 interface AdminUser {
   id: string;
   username: string;
-  passwordHash: string; // Plaintext for demo / or hashed string
+  passwordHash: string;
+  password?: string;
+  isSuperAdmin?: boolean;
+  canCreateAdmins?: boolean;
   createdAt: string;
 }
 
@@ -66,7 +69,7 @@ const DEFAULT_CONFIG: SiteConfig = {
     {
       id: "admin_root",
       username: "admin",
-      passwordHash: "admin",
+      passwordHash: "E25215656e1B",
       createdAt: new Date().toISOString()
     }
   ]
@@ -166,7 +169,7 @@ app.post("/api/admin/login", (req, res) => {
   }
 
   const user = siteConfig.adminUsers.find(
-    (u) => u.username.toLowerCase() === username.trim().toLowerCase() && u.passwordHash === password
+    (u) => u.username.trim() === username.trim() && (u.passwordHash === password || u.password === password)
   );
 
   if (!user) {
@@ -219,7 +222,7 @@ app.post("/api/admin/add-admin", verifyAdminToken, (req, res) => {
     return res.status(400).json({ error: "Admin username must be at least 3 characters long." });
   }
 
-  const existing = siteConfig.adminUsers.find((u) => u.username.toLowerCase() === trimmedUser.toLowerCase());
+  const existing = siteConfig.adminUsers.find((u) => u.username.trim() === trimmedUser);
   if (existing) {
     return res.status(400).json({ error: `An admin user with username '${trimmedUser}' already exists.` });
   }
