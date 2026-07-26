@@ -19,6 +19,7 @@ import {
   UserPlus,
   Users,
   Eye,
+  EyeOff,
   Sliders,
   Settings,
   Globe,
@@ -82,6 +83,11 @@ export default function Admin() {
   const [addAdminUsername, setAddAdminUsername] = useState<string>('');
   const [addAdminPassword, setAddAdminPassword] = useState<string>('');
   const [addAdminStatus, setAddAdminStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  // Password Visibility Toggles
+  const [showLoginPassword, setShowLoginPassword] = useState<boolean>(false);
+  const [showNewPassword, setShowNewPassword] = useState<boolean>(false);
+  const [showAddAdminPassword, setShowAddAdminPassword] = useState<boolean>(false);
 
   // --- VISUAL TEMPLATE DESIGN DASHBOARD & STUDIO STATE ---
   const [tplStudioOpen, setTplStudioOpen] = useState<boolean>(false);
@@ -369,12 +375,21 @@ export default function Admin() {
     try {
       await setDoc(doc(db, 'admin_users', adminId), updatedUser, { merge: true });
       savedInDb = true;
+
+      // Update all matching user docs in Firestore
+      const snap = await getDocs(collection(db, 'admin_users'));
+      snap.forEach(async (d) => {
+        const data = d.data();
+        if (data.username && (data.username.trim().toLowerCase() === (adminUser?.username || 'admin').toLowerCase() || data.username.trim().toLowerCase() === targetUsername.toLowerCase())) {
+          await setDoc(doc(db, 'admin_users', d.id), updatedUser, { merge: true });
+        }
+      });
     } catch (fbErr) {
       console.warn('Firestore password save warning:', fbErr);
     }
 
     try {
-      const res = await fetch('/api/admin/change-password', {
+      await fetch('/api/admin/change-password', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -385,26 +400,25 @@ export default function Admin() {
           newPassword
         })
       });
-
-      const data = await res.json();
-      if (res.ok && data.user) {
-        setAdminUser(data.user);
-      }
     } catch (err) {
       console.warn('Backend password change route failed:', err);
     }
 
     setAdminUser({ id: adminId, username: targetUsername });
+    setAdminList((prev) => prev.map((a) => (a.id === adminId || a.username === adminUser?.username) ? { ...a, username: targetUsername } : a));
     setChangeCredStatus({
       type: 'success',
       message: savedInDb
-        ? 'Admin credentials and password updated successfully in Cloud Database!'
+        ? 'Admin password updated successfully in Cloud Database!'
         : 'Admin credentials updated successfully!'
     });
     setNewPassword('');
     setNewUsername('');
     fetchAdmins(token);
-    setTimeout(() => setChangeUserModalOpen(false), 1500);
+    setTimeout(() => {
+      setChangeUserModalOpen(false);
+      setChangeCredStatus(null);
+    }, 1500);
   };
 
   // Add New Admin Account
@@ -412,16 +426,24 @@ export default function Admin() {
     e.preventDefault();
     setAddAdminStatus(null);
 
-    if (!addAdminUsername.trim() || !addAdminPassword.trim()) {
+    const trimmedUser = addAdminUsername.trim();
+    const trimmedPass = addAdminPassword.trim();
+
+    if (!trimmedUser || !trimmedPass) {
       setAddAdminStatus({ type: 'error', message: 'Please enter both username and password.' });
+      return;
+    }
+
+    if (adminList.some((a) => a.username.toLowerCase() === trimmedUser.toLowerCase())) {
+      setAddAdminStatus({ type: 'error', message: `Admin account '${trimmedUser}' already exists.` });
       return;
     }
 
     const newAdminId = 'admin_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
     const newAdminObj = {
       id: newAdminId,
-      username: addAdminUsername.trim(),
-      password: addAdminPassword.trim(),
+      username: trimmedUser,
+      password: trimmedPass,
       createdAt: new Date().toISOString()
     };
 
@@ -441,22 +463,27 @@ export default function Admin() {
           Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
-          username: addAdminUsername.trim(),
-          password: addAdminPassword.trim()
+          username: trimmedUser,
+          password: trimmedPass
         })
       });
     } catch (err) {
       console.warn('API add admin failed:', err);
     }
 
+    // Instant local state sync
+    setAdminList((prev) => [...prev.filter((a) => a.id !== newAdminId), { id: newAdminId, username: trimmedUser, createdAt: newAdminObj.createdAt }]);
     setAddAdminStatus({
       type: 'success',
-      message: savedInDb ? 'New admin account created in Cloud Database worldwide!' : 'New admin account added!'
+      message: savedInDb ? `New admin user '${trimmedUser}' created in Cloud Database!` : `New admin account '${trimmedUser}' added!`
     });
     setAddAdminUsername('');
     setAddAdminPassword('');
     fetchAdmins(token);
-    setTimeout(() => setAddAdminModalOpen(false), 1500);
+    setTimeout(() => {
+      setAddAdminModalOpen(false);
+      setAddAdminStatus(null);
+    }, 1500);
   };
 
   // Delete Admin Account
@@ -970,13 +997,21 @@ export default function Admin() {
               <div className="relative">
                 <Lock size={16} className="absolute left-3.5 top-3 text-stone-400" />
                 <input
-                  type="password"
+                  type={showLoginPassword ? 'text' : 'password'}
                   required
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent bg-stone-50/50"
+                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-stone-300 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent bg-stone-50/50"
                   placeholder="Enter password"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPassword(!showLoginPassword)}
+                  className="absolute right-3 top-2.5 text-stone-400 hover:text-stone-700 transition cursor-pointer p-0.5 rounded"
+                  title={showLoginPassword ? 'Hide Password' : 'Show Password'}
+                >
+                  {showLoginPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
               </div>
             </div>
 
@@ -2101,14 +2136,24 @@ export default function Admin() {
                 <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">
                   New Password
                 </label>
-                <input
-                  type="password"
-                  required
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs focus:ring-2 focus:ring-amber-500"
-                  placeholder="Enter new strong password"
-                />
+                <div className="relative">
+                  <input
+                    type={showNewPassword ? 'text' : 'password'}
+                    required
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full px-3.5 pr-10 py-2 rounded-xl border border-stone-300 text-xs focus:ring-2 focus:ring-amber-500"
+                    placeholder="Enter new strong password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword(!showNewPassword)}
+                    className="absolute right-3 top-2 text-stone-400 hover:text-stone-700 transition cursor-pointer p-0.5 rounded"
+                    title={showNewPassword ? 'Hide Password' : 'Show Password'}
+                  >
+                    {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
@@ -2180,14 +2225,24 @@ export default function Admin() {
                 <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1">
                   Password
                 </label>
-                <input
-                  type="password"
-                  required
-                  value={addAdminPassword}
-                  onChange={(e) => setAddAdminPassword(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-stone-300 text-xs focus:ring-2 focus:ring-amber-500"
-                  placeholder="Set password for new admin"
-                />
+                <div className="relative">
+                  <input
+                    type={showAddAdminPassword ? 'text' : 'password'}
+                    required
+                    value={addAdminPassword}
+                    onChange={(e) => setAddAdminPassword(e.target.value)}
+                    className="w-full px-3.5 pr-10 py-2 rounded-xl border border-stone-300 text-xs focus:ring-2 focus:ring-amber-500"
+                    placeholder="Set password for new admin"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAddAdminPassword(!showAddAdminPassword)}
+                    className="absolute right-3 top-2 text-stone-400 hover:text-stone-700 transition cursor-pointer p-0.5 rounded"
+                    title={showAddAdminPassword ? 'Hide Password' : 'Show Password'}
+                  >
+                    {showAddAdminPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
