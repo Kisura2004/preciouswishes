@@ -65,22 +65,39 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const res = await fetch('/api/site-config');
       if (res.ok) {
         const data = await res.json();
-        setSiteConfig({
+        const mergedConfig = {
           branding: { ...DEFAULT_BRANDING, ...(data.branding || {}) },
           templates: data.templates || [],
           elements: data.elements || [],
           stats: data.stats,
-        });
+        };
+        setSiteConfig(mergedConfig);
+        localStorage.setItem('preciouswishes_site_config', JSON.stringify(mergedConfig));
 
         // Update favicon dynamically if custom favicon is defined
         if (data.branding && data.branding.faviconSvg) {
           updateFavicon(data.branding.faviconSvg);
         }
+        return;
       }
     } catch (err) {
-      console.error('Failed to load site config from API:', err);
+      console.warn('Failed to load site config from API, falling back to local storage cache:', err);
     } finally {
       setLoading(false);
+    }
+
+    // Fallback to local storage if API call fails or is static host
+    const cached = localStorage.getItem('preciouswishes_site_config');
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        setSiteConfig(parsed);
+        if (parsed.branding?.faviconSvg) {
+          updateFavicon(parsed.branding.faviconSvg);
+        }
+      } catch (e) {
+        console.error('Invalid cached site config:', e);
+      }
     }
   };
 
