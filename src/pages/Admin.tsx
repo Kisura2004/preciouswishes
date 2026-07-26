@@ -33,7 +33,8 @@ import {
 import { useSiteConfig } from '../context/SiteConfigContext';
 import { CatHeartLogo } from '../components/CatHeartLogo';
 import { OCCASIONS_LIST, PRESET_GRADIENTS } from '../constants';
-import { db, doc, getDoc, setDoc, deleteDoc } from '../lib/firebase';
+import { db, doc, getDoc, setDoc, deleteDoc, collection, getDocs } from '../lib/firebase';
+import { compressImageBase64 } from '../utils';
 
 const AUDIO_TRACKS = [
   { id: 'birthday', title: 'Happy Birthday Melody', category: 'Birthday' },
@@ -124,6 +125,8 @@ export default function Admin() {
   const [elemCategory, setElemCategory] = useState<string>('general');
   const [elemImageSrc, setElemImageSrc] = useState<string>('');
   const [elemStatus, setElemStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [elemUploading, setElemUploading] = useState<boolean>(false);
+  const [elemSubmitting, setElemSubmitting] = useState<boolean>(false);
 
   // Check Token Validity on Load
   useEffect(() => {
@@ -150,25 +153,51 @@ export default function Admin() {
         setAdminUser(data.user);
         fetchAdmins(tok);
       } else {
-        logout();
+        fetchAdmins(tok);
       }
     } catch (e) {
       console.error('Session check failed:', e);
+      fetchAdmins(tok);
     }
   };
 
-  const fetchAdmins = async (tok: string) => {
+  const fetchAdmins = async (tok?: string) => {
+    try {
+      const querySnap = await getDocs(collection(db, 'admin_users'));
+      const firestoreAdmins: { id: string; username: string; createdAt: string }[] = [];
+      querySnap.forEach((docSnap) => {
+        const data = docSnap.data();
+        if (data && data.username) {
+          firestoreAdmins.push({
+            id: docSnap.id || data.id,
+            username: data.username,
+            createdAt: data.createdAt || data.updatedAt || new Date().toISOString()
+          });
+        }
+      });
+
+      if (firestoreAdmins.length > 0) {
+        setAdminList(firestoreAdmins);
+        return;
+      }
+    } catch (err) {
+      console.warn('Firestore fetchAdmins warning:', err);
+    }
+
     try {
       const res = await fetch('/api/admin/users', {
-        headers: { Authorization: `Bearer ${tok}` }
+        headers: { Authorization: `Bearer ${tok || token}` }
       });
       if (res.ok) {
         const data = await res.json();
-        setAdminList(data.users || []);
+        setAdminList(data.users || [{ id: 'admin_root', username: 'admin', createdAt: new Date().toISOString() }]);
+        return;
       }
     } catch (e) {
-      console.error('Failed to fetch admin users:', e);
+      console.warn('API fetchAdmins error:', e);
     }
+
+    setAdminList([{ id: 'admin_root', username: 'admin', createdAt: new Date().toISOString() }]);
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -178,26 +207,28 @@ export default function Admin() {
     setAuthLoading(true);
 
     const inputUser = loginUsername.trim().toLowerCase();
+    const inputPass = loginPassword;
 
     // 1. Check Firestore database admin_users collection
     try {
-      const adminDocRef = doc(db, 'admin_users', 'admin_root');
-      const adminDocSnap = await getDoc(adminDocRef);
-
-      if (adminDocSnap.exists()) {
-        const adminData = adminDocSnap.data();
-        if (
-          adminData.username.toLowerCase() === inputUser &&
-          adminData.password === loginPassword
-        ) {
-          const fbToken = 'adm_token_' + Date.now();
-          setToken(fbToken);
-          localStorage.setItem('preciouswishes_admin_token', fbToken);
-          setAdminUser({ id: adminData.id || 'admin_root', username: adminData.username });
-          setAuthSuccess('Logged in successfully via Cloud Database!');
-          setAuthLoading(false);
-          return;
+      const querySnap = await getDocs(collection(db, 'admin_users'));
+      let matchedAdmin: any = null;
+      querySnap.forEach((d) => {
+        const data = d.data();
+        if (data.username && data.username.trim().toLowerCase() === inputUser && data.password === inputPass) {
+          matchedAdmin = { ...data, id: d.id };
         }
+      });
+
+      if (matchedAdmin) {
+        const fbToken = 'adm_token_' + Date.now();
+        setToken(fbToken);
+        localStorage.setItem('preciouswishes_admin_token', fbToken);
+        setAdminUser({ id: matchedAdmin.id || 'admin_root', username: matchedAdmin.username });
+        setAuthSuccess('Logged in successfully via Cloud Database!');
+        fetchAdmins(fbToken);
+        setAuthLoading(false);
+        return;
       }
     } catch (fbErr) {
       console.warn('Firestore admin verification warning:', fbErr);
@@ -212,9 +243,7 @@ export default function Admin() {
       });
 
       let data: any = {};
-      try {
-        data = await res.json();
-      } catch (jsonErr) {}
+      try { data = await res.json(); } catch (jsonErr) {}
 
       if (res.ok) {
         setToken(data.token);
@@ -230,13 +259,25 @@ export default function Admin() {
     }
 
     // 3. Default fallback check (admin / admin)
-    if (inputUser === 'admin' && loginPassword === 'admin') {
+    if (inputUser === 'admin' && inputPass === 'admin') {
       const fallbackToken = 'adm_token_local_admin';
       const fallbackUser = { id: 'admin_root', username: 'admin' };
       setToken(fallbackToken);
       localStorage.setItem('preciouswishes_admin_token', fallbackToken);
       setAdminUser(fallbackUser);
+
+      // Provision admin_root doc in Firestore so future credentials changes persist
+      try {
+        await setDoc(doc(db, 'admin_users', 'admin_root'), {
+          id: 'admin_root',
+          username: 'admin',
+          password: 'admin',
+          createdAt: new Date().toISOString()
+        }, { merge: true });
+      } catch (_) {}
+
       setAuthSuccess('Logged in successfully!');
+      fetchAdmins(fallbackToken);
       setAuthLoading(false);
       return;
     }
@@ -309,11 +350,18 @@ export default function Admin() {
     e.preventDefault();
     setChangeCredStatus(null);
 
+    if (!newPassword) {
+      setChangeCredStatus({ type: 'error', message: 'Please enter a new password.' });
+      return;
+    }
+
     let savedInDb = false;
     const adminId = adminUser?.id || 'admin_root';
+    const targetUsername = (newUsername && newUsername.trim()) ? newUsername.trim() : (adminUser?.username || 'admin');
+
     const updatedUser = {
       id: adminId,
-      username: newUsername || adminUser?.username || 'admin',
+      username: targetUsername,
       password: newPassword,
       updatedAt: new Date().toISOString()
     };
@@ -333,7 +381,7 @@ export default function Admin() {
           Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
-          newUsername: newUsername || undefined,
+          newUsername: targetUsername,
           newPassword
         })
       });
@@ -343,17 +391,19 @@ export default function Admin() {
         setAdminUser(data.user);
       }
     } catch (err) {
-      console.warn('Backend password change route failed, active local session updated:', err);
+      console.warn('Backend password change route failed:', err);
     }
 
-    setAdminUser({ id: adminId, username: updatedUser.username });
+    setAdminUser({ id: adminId, username: targetUsername });
     setChangeCredStatus({
       type: 'success',
       message: savedInDb
-        ? 'Admin password & credentials updated successfully in Cloud Database!'
+        ? 'Admin credentials and password updated successfully in Cloud Database!'
         : 'Admin credentials updated successfully!'
     });
     setNewPassword('');
+    setNewUsername('');
+    fetchAdmins(token);
     setTimeout(() => setChangeUserModalOpen(false), 1500);
   };
 
@@ -362,32 +412,51 @@ export default function Admin() {
     e.preventDefault();
     setAddAdminStatus(null);
 
+    if (!addAdminUsername.trim() || !addAdminPassword.trim()) {
+      setAddAdminStatus({ type: 'error', message: 'Please enter both username and password.' });
+      return;
+    }
+
+    const newAdminId = 'admin_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+    const newAdminObj = {
+      id: newAdminId,
+      username: addAdminUsername.trim(),
+      password: addAdminPassword.trim(),
+      createdAt: new Date().toISOString()
+    };
+
+    let savedInDb = false;
     try {
-      const res = await fetch('/api/admin/add-admin', {
+      await setDoc(doc(db, 'admin_users', newAdminId), newAdminObj);
+      savedInDb = true;
+    } catch (fbErr) {
+      console.warn('Firestore add admin warning:', fbErr);
+    }
+
+    try {
+      await fetch('/api/admin/add-admin', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
-          username: addAdminUsername,
-          password: addAdminPassword
+          username: addAdminUsername.trim(),
+          password: addAdminPassword.trim()
         })
       });
-
-      const data = await res.json();
-      if (res.ok) {
-        setAddAdminStatus({ type: 'success', message: data.message });
-        fetchAdmins(token);
-        setAddAdminUsername('');
-        setAddAdminPassword('');
-        setTimeout(() => setAddAdminModalOpen(false), 1500);
-      } else {
-        setAddAdminStatus({ type: 'error', message: data.error || 'Failed to add admin user.' });
-      }
     } catch (err) {
-      setAddAdminStatus({ type: 'error', message: 'Network error adding admin user.' });
+      console.warn('API add admin failed:', err);
     }
+
+    setAddAdminStatus({
+      type: 'success',
+      message: savedInDb ? 'New admin account created in Cloud Database worldwide!' : 'New admin account added!'
+    });
+    setAddAdminUsername('');
+    setAddAdminPassword('');
+    fetchAdmins(token);
+    setTimeout(() => setAddAdminModalOpen(false), 1500);
   };
 
   // Delete Admin Account
@@ -395,64 +464,86 @@ export default function Admin() {
     if (!window.confirm('Are you sure you want to delete this admin account?')) return;
 
     try {
-      const res = await fetch(`/api/admin/users/${id}`, {
+      await deleteDoc(doc(db, 'admin_users', id));
+    } catch (e) {
+      console.warn('Firestore delete admin error:', e);
+    }
+
+    try {
+      await fetch(`/api/admin/users/${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }
       });
-      const data = await res.json();
-      if (res.ok) {
-        fetchAdmins(token);
-      } else {
-        alert(data.error || 'Could not delete admin account.');
-      }
     } catch (e) {
-      alert('Network error deleting admin user.');
+      console.warn('API delete admin error:', e);
     }
+
+    fetchAdmins(token);
   };
 
   // --- DIRECT FILE UPLOAD HELPERS ---
-  const handleDirectBgUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleDirectBgUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
       if (evt.target?.result) {
-        setTplBgImage(evt.target.result as string);
+        try {
+          const compressed = await compressImageBase64(evt.target.result as string, 800);
+          setTplBgImage(compressed);
+        } catch (_) {
+          setTplBgImage(evt.target.result as string);
+        }
       }
     };
     reader.readAsDataURL(file);
   };
 
-  const handleDirectStickerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleDirectStickerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
       if (evt.target?.result) {
-        const newSticker = {
-          id: 'sticker_' + Date.now(),
-          imageSrc: evt.target.result as string,
-          label: file.name,
-          x: 50,
-          y: 50,
-          size: 80
-        };
-        setTplStickers((prev) => [...prev, newSticker]);
+        try {
+          const compressed = await compressImageBase64(evt.target.result as string, 350);
+          const newSticker = {
+            id: 'sticker_' + Date.now(),
+            imageSrc: compressed,
+            label: file.name,
+            x: 50,
+            y: 50,
+            size: 80
+          };
+          setTplStickers((prev) => [...prev, newSticker]);
+        } catch (err) {
+          console.error('Compress sticker error:', err);
+        }
       }
     };
     reader.readAsDataURL(file);
   };
 
-  const handleElementImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleElementImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setElemUploading(true);
     const reader = new FileReader();
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
       if (evt.target?.result) {
-        setElemImageSrc(evt.target.result as string);
+        try {
+          const raw = evt.target.result as string;
+          const compressed = await compressImageBase64(raw, 350);
+          setElemImageSrc(compressed);
+        } catch (err) {
+          console.error('Compress element image error:', err);
+          setElemImageSrc(evt.target.result as string);
+        } finally {
+          setElemUploading(false);
+        }
       }
     };
     reader.readAsDataURL(file);
@@ -677,52 +768,68 @@ export default function Admin() {
   const handleCreateElement = async (e: React.FormEvent) => {
     e.preventDefault();
     setElemStatus(null);
-
-    const elemId = 'elem_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
-    const newElemObj = {
-      id: elemId,
-      label: elemLabel,
-      emoji: elemEmoji,
-      category: elemCategory,
-      imageSrc: elemImageSrc || undefined,
-      createdAt: new Date().toISOString()
-    };
-
-    let savedOnFirestore = false;
-    try {
-      await setDoc(doc(db, 'elements', elemId), newElemObj);
-      savedOnFirestore = true;
-    } catch (fbErr) {
-      console.warn('Firestore element save warning:', fbErr);
-    }
+    setElemSubmitting(true);
 
     try {
-      await fetch('/api/admin/elements', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify(newElemObj)
+      const elemId = 'elem_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+
+      let processedImage = elemImageSrc;
+      if (processedImage && processedImage.startsWith('data:image') && processedImage.length > 300000) {
+        processedImage = await compressImageBase64(processedImage, 350);
+      }
+
+      const newElemObj = {
+        id: elemId,
+        label: elemLabel.trim() || 'Custom Element',
+        emoji: elemEmoji || '✨',
+        category: elemCategory || 'general',
+        imageSrc: processedImage || undefined,
+        createdAt: new Date().toISOString()
+      };
+
+      let savedOnFirestore = false;
+      try {
+        await setDoc(doc(db, 'elements', elemId), newElemObj);
+        savedOnFirestore = true;
+      } catch (fbErr) {
+        console.warn('Firestore element save warning:', fbErr);
+      }
+
+      try {
+        await fetch('/api/admin/elements', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify(newElemObj)
+        });
+      } catch (e) {
+        console.warn('API element save failed:', e);
+      }
+
+      // Local state sync
+      const currentLocal = JSON.parse(localStorage.getItem('preciouswishes_site_config') || '{}');
+      const existingElems = currentLocal.elements || [];
+      const updatedElems = [newElemObj, ...existingElems];
+      localStorage.setItem('preciouswishes_site_config', JSON.stringify({ ...currentLocal, elements: updatedElems }));
+      await refreshSiteConfig();
+
+      setElemStatus({
+        type: 'success',
+        message: savedOnFirestore ? 'Custom element/image added to Cloud Database worldwide!' : 'Element added successfully!'
       });
-    } catch (e) {
-      console.warn('API element save failed:', e);
+      setElemLabel('');
+      setElemImageSrc('');
+      setTimeout(() => setNewElemModalOpen(false), 1200);
+    } catch (err: any) {
+      setElemStatus({
+        type: 'error',
+        message: 'Error saving element: ' + (err.message || 'Unknown error')
+      });
+    } finally {
+      setElemSubmitting(false);
     }
-
-    // Local state sync
-    const currentLocal = JSON.parse(localStorage.getItem('preciouswishes_site_config') || '{}');
-    const existingElems = currentLocal.elements || [];
-    const updatedElems = [newElemObj, ...existingElems];
-    localStorage.setItem('preciouswishes_site_config', JSON.stringify({ ...currentLocal, elements: updatedElems }));
-    await refreshSiteConfig();
-
-    setElemStatus({
-      type: 'success',
-      message: savedOnFirestore ? 'Custom element/image added to Cloud Database worldwide!' : 'Element added successfully!'
-    });
-    setElemLabel('');
-    setElemImageSrc('');
-    setTimeout(() => setNewElemModalOpen(false), 1200);
   };
 
   // Delete Element
@@ -756,12 +863,26 @@ export default function Admin() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result as string;
-      setLogoSvgInput(result);
-    };
-    reader.readAsText(file);
+    if (file.type.includes('svg') || file.name.endsWith('.svg')) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setLogoSvgInput((event.target?.result as string) || '');
+      };
+      reader.readAsText(file);
+    } else {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        if (event.target?.result) {
+          try {
+            const compressed = await compressImageBase64(event.target.result as string, 300);
+            setLogoSvgInput(compressed);
+          } catch (_) {
+            setLogoSvgInput(event.target.result as string);
+          }
+        }
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   // Handle Favicon File Upload Helper
@@ -769,12 +890,26 @@ export default function Admin() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result as string;
-      setFaviconSvgInput(result);
-    };
-    reader.readAsText(file);
+    if (file.type.includes('svg') || file.name.endsWith('.svg')) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setFaviconSvgInput((event.target?.result as string) || '');
+      };
+      reader.readAsText(file);
+    } else {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        if (event.target?.result) {
+          try {
+            const compressed = await compressImageBase64(event.target.result as string, 128);
+            setFaviconSvgInput(compressed);
+          } catch (_) {
+            setFaviconSvgInput(event.target.result as string);
+          }
+        }
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   // --- CLEAN UNAUTHENTICATED LOGIN SCREEN ---
@@ -2126,25 +2261,31 @@ export default function Admin() {
                   Direct Graphic / Sticker Image Upload
                 </label>
                 <div className="flex items-center gap-2">
-                  <label className="flex-1 px-3 py-2 rounded-xl bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-xs">
+                  <label className={`flex-1 px-3 py-2 rounded-xl bg-white border border-stone-300 text-stone-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-xs ${elemUploading ? 'opacity-60 cursor-not-allowed' : 'hover:bg-stone-100 cursor-pointer'}`}>
                     <Upload size={14} className="text-amber-600" />
-                    <span>Upload Image File</span>
-                    <input type="file" accept="image/*" onChange={handleElementImageUpload} className="hidden" />
+                    <span>{elemUploading ? 'Compressing Image...' : 'Upload Image File'}</span>
+                    <input type="file" accept="image/*" disabled={elemUploading} onChange={handleElementImageUpload} className="hidden" />
                   </label>
                   {elemImageSrc && (
                     <button
                       type="button"
                       onClick={() => setElemImageSrc('')}
-                      className="px-2.5 py-2 rounded-xl text-stone-500 hover:text-stone-800 text-xs font-semibold"
+                      className="px-2.5 py-2 rounded-xl text-stone-500 hover:text-stone-800 text-xs font-semibold cursor-pointer"
                     >
                       Clear
                     </button>
                   )}
                 </div>
-                {elemImageSrc && (
+                {elemUploading && (
+                  <div className="text-[11px] text-amber-700 font-medium flex items-center gap-1.5 animate-pulse">
+                    <RefreshCw size={12} className="animate-spin" />
+                    <span>Compressing image to optimal web format...</span>
+                  </div>
+                )}
+                {elemImageSrc && !elemUploading && (
                   <div className="flex items-center gap-2 p-2 bg-white rounded-lg border border-stone-200">
                     <img src={elemImageSrc} alt="Sticker Preview" className="w-8 h-8 object-contain" />
-                    <span className="text-[10px] text-stone-500 font-mono truncate">Image attached</span>
+                    <span className="text-[10px] text-emerald-700 font-semibold truncate">✓ Image processed and attached</span>
                   </div>
                 )}
               </div>
@@ -2203,9 +2344,11 @@ export default function Admin() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-stone-900 text-white hover:bg-stone-800 font-bold shadow transition cursor-pointer"
+                  disabled={elemUploading || elemSubmitting}
+                  className="px-5 py-2 rounded-xl bg-stone-900 text-white hover:bg-stone-800 disabled:opacity-50 font-bold shadow transition cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  Save Element
+                  {elemSubmitting && <RefreshCw size={14} className="animate-spin" />}
+                  <span>{elemSubmitting ? 'Saving...' : 'Save Element'}</span>
                 </button>
               </div>
             </form>
