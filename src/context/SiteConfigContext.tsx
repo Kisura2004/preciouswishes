@@ -43,22 +43,38 @@ const DEFAULT_BRANDING: SiteBranding = {
   faviconSvg: '',
 };
 
+const getInitialSiteConfig = (): SiteConfigState => {
+  let branding = DEFAULT_BRANDING;
+  let templates: QuickTemplate[] = [];
+  let elements: CustomElement[] = [];
+
+  try {
+    if (typeof window !== 'undefined') {
+      const cached = localStorage.getItem('preciouswishes_site_config');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed.branding) {
+          branding = { ...DEFAULT_BRANDING, ...parsed.branding };
+        }
+        if (Array.isArray(parsed.templates)) templates = parsed.templates;
+        if (Array.isArray(parsed.elements)) elements = parsed.elements;
+      }
+    }
+  } catch (e) {
+    console.warn('Error reading initial site config from localStorage:', e);
+  }
+
+  return { branding, templates, elements };
+};
+
 const SiteConfigContext = createContext<SiteConfigContextType>({
-  siteConfig: {
-    branding: DEFAULT_BRANDING,
-    templates: [],
-    elements: [],
-  },
+  siteConfig: getInitialSiteConfig(),
   loading: false,
   refreshSiteConfig: async () => {},
 });
 
 export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [siteConfig, setSiteConfig] = useState<SiteConfigState>({
-    branding: DEFAULT_BRANDING,
-    templates: [],
-    elements: [],
-  });
+  const [siteConfig, setSiteConfig] = useState<SiteConfigState>(getInitialSiteConfig);
   const [loading, setLoading] = useState<boolean>(true);
 
   const updateFavicon = (faviconContent: string) => {
@@ -168,7 +184,17 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     const finalBranding = {
       ...DEFAULT_BRANDING,
-      ...(fsBranding || apiBranding || localBranding || {})
+      ...localBranding,
+      ...apiBranding,
+      ...fsBranding,
+      logoSvg: (fsBranding?.logoSvg && fsBranding.logoSvg.trim()) ||
+               (apiBranding?.logoSvg && apiBranding.logoSvg.trim()) ||
+               (localBranding?.logoSvg && localBranding.logoSvg.trim()) ||
+               DEFAULT_BRANDING.logoSvg,
+      faviconSvg: (fsBranding?.faviconSvg && fsBranding.faviconSvg.trim()) ||
+                  (apiBranding?.faviconSvg && apiBranding.faviconSvg.trim()) ||
+                  (localBranding?.faviconSvg && localBranding.faviconSvg.trim()) ||
+                  DEFAULT_BRANDING.faviconSvg,
     };
 
     const mergedConfig: SiteConfigState = {
@@ -201,7 +227,13 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         const data = docSnap.data();
         if (data && data.branding) {
           setSiteConfig((prev) => {
-            const newBranding = { ...DEFAULT_BRANDING, ...data.branding };
+            const newBranding = {
+              ...DEFAULT_BRANDING,
+              ...prev.branding,
+              ...data.branding,
+              logoSvg: (data.branding.logoSvg && data.branding.logoSvg.trim()) || prev.branding.logoSvg || DEFAULT_BRANDING.logoSvg,
+              faviconSvg: (data.branding.faviconSvg && data.branding.faviconSvg.trim()) || prev.branding.faviconSvg || DEFAULT_BRANDING.faviconSvg,
+            };
             const updated = { ...prev, branding: newBranding };
             localStorage.setItem('preciouswishes_site_config', JSON.stringify(updated));
             if (newBranding.faviconSvg) updateFavicon(newBranding.faviconSvg);
