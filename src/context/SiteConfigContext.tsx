@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { QuickTemplate } from '../constants';
-import { db, doc, getDoc, collection, getDocs } from '../lib/firebase';
+import { db, doc, getDoc, collection, getDocs, onSnapshot } from '../lib/firebase';
 
 export interface SiteBranding {
   siteName: string;
@@ -61,6 +61,26 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   });
   const [loading, setLoading] = useState<boolean>(true);
 
+  const updateFavicon = (faviconContent: string) => {
+    try {
+      let iconUrl = faviconContent;
+      if (faviconContent.startsWith('<svg')) {
+        const encoded = encodeURIComponent(faviconContent);
+        iconUrl = `data:image/svg+xml,${encoded}`;
+      }
+
+      let faviconLink = document.querySelector("link[rel='icon']") as HTMLLinkElement;
+      if (!faviconLink) {
+        faviconLink = document.createElement('link');
+        faviconLink.rel = 'icon';
+        document.head.appendChild(faviconLink);
+      }
+      faviconLink.href = iconUrl;
+    } catch (e) {
+      console.warn('Could not update favicon element:', e);
+    }
+  };
+
   const fetchConfig = async () => {
     // Read local cache first for instant initial load
     let localBranding = DEFAULT_BRANDING;
@@ -79,7 +99,6 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       }
     }
 
-    // 1. Try Firebase Firestore directly for real-time worldwide state
     let fsBranding: any = null;
     let firestoreTemplates: any[] = [];
     let firestoreElements: any[] = [];
@@ -103,7 +122,6 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       console.warn('Firebase Firestore fetch warning:', fbErr);
     }
 
-    // 2. Try express backend /api/site-config fallback
     let apiBranding: any = null;
     let apiTemplates: any[] = [];
     let apiElements: any[] = [];
@@ -120,7 +138,6 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       console.warn('API site config fetch skipped/failed:', err);
     }
 
-    // Merge templates & elements (Firestore takes priority if fetched, with local/API fallbacks)
     let finalTemplates: any[] = [];
     if (fsFetched && firestoreTemplates.length > 0) {
       finalTemplates = firestoreTemplates;
@@ -177,27 +194,57 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   useEffect(() => {
     fetchConfig();
+
+    // Subscribe to real-time changes in Firestore
+    const unsubBranding = onSnapshot(doc(db, 'site_config', 'main'), (docSnap) => {
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        if (data && data.branding) {
+          setSiteConfig((prev) => {
+            const newBranding = { ...DEFAULT_BRANDING, ...data.branding };
+            const updated = { ...prev, branding: newBranding };
+            localStorage.setItem('preciouswishes_site_config', JSON.stringify(updated));
+            if (newBranding.faviconSvg) updateFavicon(newBranding.faviconSvg);
+            return updated;
+          });
+        }
+      }
+    }, (err) => console.warn('Realtime branding listener error:', err));
+
+    const unsubTemplates = onSnapshot(collection(db, 'templates'), (querySnap) => {
+      const liveTemplates: any[] = [];
+      querySnap.forEach((d) => {
+        if (d.data() && d.data().id) liveTemplates.push(d.data());
+      });
+      if (liveTemplates.length > 0) {
+        setSiteConfig((prev) => {
+          const updated = { ...prev, templates: liveTemplates };
+          localStorage.setItem('preciouswishes_site_config', JSON.stringify(updated));
+          return updated;
+        });
+      }
+    }, (err) => console.warn('Realtime templates listener error:', err));
+
+    const unsubElements = onSnapshot(collection(db, 'elements'), (querySnap) => {
+      const liveElements: any[] = [];
+      querySnap.forEach((d) => {
+        if (d.data() && d.data().id) liveElements.push(d.data());
+      });
+      if (liveElements.length > 0) {
+        setSiteConfig((prev) => {
+          const updated = { ...prev, elements: liveElements };
+          localStorage.setItem('preciouswishes_site_config', JSON.stringify(updated));
+          return updated;
+        });
+      }
+    }, (err) => console.warn('Realtime elements listener error:', err));
+
+    return () => {
+      unsubBranding();
+      unsubTemplates();
+      unsubElements();
+    };
   }, []);
-
-  const updateFavicon = (faviconContent: string) => {
-    try {
-      let iconUrl = faviconContent;
-      if (faviconContent.startsWith('<svg')) {
-        const encoded = encodeURIComponent(faviconContent);
-        iconUrl = `data:image/svg+xml,${encoded}`;
-      }
-
-      let faviconLink = document.querySelector("link[rel='icon']") as HTMLLinkElement;
-      if (!faviconLink) {
-        faviconLink = document.createElement('link');
-        faviconLink.rel = 'icon';
-        document.head.appendChild(faviconLink);
-      }
-      faviconLink.href = iconUrl;
-    } catch (e) {
-      console.warn('Could not update favicon element:', e);
-    }
-  };
 
   return (
     <SiteConfigContext.Provider value={{ siteConfig, loading, refreshSiteConfig: fetchConfig }}>

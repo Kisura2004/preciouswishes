@@ -34,7 +34,7 @@ import {
 import { useSiteConfig } from '../context/SiteConfigContext';
 import { CatHeartLogo } from '../components/CatHeartLogo';
 import { OCCASIONS_LIST, PRESET_GRADIENTS } from '../constants';
-import { db, doc, getDoc, setDoc, deleteDoc, collection, getDocs } from '../lib/firebase';
+import { db, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot } from '../lib/firebase';
 import { compressImageBase64 } from '../utils';
 
 const AUDIO_TRACKS = [
@@ -135,11 +135,37 @@ export default function Admin() {
   const [elemUploading, setElemUploading] = useState<boolean>(false);
   const [elemSubmitting, setElemSubmitting] = useState<boolean>(false);
 
-  // Check Token Validity on Load
+  // Check Token Validity and Attach Real-Time Admin Listener on Load
   useEffect(() => {
     if (token) {
       verifyToken(token);
+    } else {
+      fetchAdmins();
     }
+
+    // Subscribe to real-time changes in admin_users collection
+    const unsub = onSnapshot(collection(db, 'admin_users'), (snapshot) => {
+      const map = new Map<string, { id: string; username: string; password?: string; createdAt: string }>();
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        if (data && data.username) {
+          const id = docSnap.id || data.id || data.username;
+          map.set(id.toLowerCase(), {
+            id,
+            username: data.username,
+            password: data.password || data.passwordHash,
+            createdAt: data.createdAt || data.updatedAt || new Date().toISOString()
+          });
+        }
+      });
+      if (map.size > 0) {
+        const merged = Array.from(map.values());
+        setAdminList(merged);
+        localStorage.setItem('preciouswishes_admin_users', JSON.stringify(merged));
+      }
+    }, (err) => console.warn('Realtime admin_users listener error:', err));
+
+    return () => unsub();
   }, [token]);
 
   // Sync Branding Inputs when siteConfig updates
@@ -256,133 +282,83 @@ export default function Admin() {
     const inputUser = loginUsername.trim().toLowerCase();
     const inputPass = loginPassword;
 
-    // 1. Check Firestore database FIRST (cloud database accessible anywhere on any device)
     try {
       const querySnap = await getDocs(collection(db, 'admin_users'));
-      let matchedAdmin: any = null;
-      querySnap.forEach((d) => {
-        const data = d.data();
-        if (
-          data &&
-          data.username &&
-          data.username.trim().toLowerCase() === inputUser &&
-          (data.password === inputPass || data.passwordHash === inputPass)
-        ) {
-          matchedAdmin = { ...data, id: d.id || data.id };
+      const adminDocs = querySnap.docs;
+
+      if (adminDocs.length > 0) {
+        // Search for user in Firestore
+        let matchedDocData: any = null;
+        let matchedDocId: string = '';
+
+        adminDocs.forEach((d) => {
+          const data = d.data();
+          if (data && data.username && data.username.trim().toLowerCase() === inputUser) {
+            matchedDocData = data;
+            matchedDocId = d.id || data.id || data.username;
+          }
+        });
+
+        if (matchedDocData) {
+          const validPass = matchedDocData.password || matchedDocData.passwordHash;
+          if (validPass === inputPass) {
+            const fbToken = 'adm_token_' + Date.now();
+            setToken(fbToken);
+            localStorage.setItem('preciouswishes_admin_token', fbToken);
+            localStorage.setItem(
+              'preciouswishes_admin_credentials',
+              JSON.stringify({ id: matchedDocId, username: matchedDocData.username, password: inputPass })
+            );
+            setAdminUser({ id: matchedDocId, username: matchedDocData.username });
+            setAuthSuccess('Logged in successfully via Cloud Database!');
+            fetchAdmins(fbToken);
+            setAuthLoading(false);
+            return;
+          } else {
+            setAuthError('Invalid admin username or password.');
+            setAuthLoading(false);
+            return;
+          }
+        } else {
+          setAuthError('Invalid admin username or password.');
+          setAuthLoading(false);
+          return;
         }
-      });
+      } else {
+        // No admin accounts exist in Firestore yet (first setup)
+        if (inputUser === 'admin' && inputPass === 'admin') {
+          const fallbackToken = 'adm_token_local_admin';
+          const fallbackUser = { id: 'admin_root', username: 'admin' };
+          setToken(fallbackToken);
+          localStorage.setItem('preciouswishes_admin_token', fallbackToken);
+          setAdminUser(fallbackUser);
 
-      if (matchedAdmin) {
-        const fbToken = 'adm_token_' + Date.now();
-        setToken(fbToken);
-        localStorage.setItem('preciouswishes_admin_token', fbToken);
-        localStorage.setItem(
-          'preciouswishes_admin_credentials',
-          JSON.stringify({ id: matchedAdmin.id, username: matchedAdmin.username, password: inputPass })
-        );
-        setAdminUser({ id: matchedAdmin.id || 'admin_root', username: matchedAdmin.username });
-        setAuthSuccess('Logged in successfully via Cloud Database!');
-        fetchAdmins(fbToken);
-        setAuthLoading(false);
-        return;
-      }
-    } catch (fbErr) {
-      console.warn('Firestore admin verification warning:', fbErr);
-    }
+          // Seed root admin in Firestore
+          try {
+            await setDoc(doc(db, 'admin_users', 'admin_root'), {
+              id: 'admin_root',
+              username: 'admin',
+              password: 'admin',
+              passwordHash: 'admin',
+              createdAt: new Date().toISOString()
+            });
+          } catch (_) {}
 
-    // 2. Check LocalStorage cache (for fast local access)
-    try {
-      const credsCache = localStorage.getItem('preciouswishes_admin_credentials');
-      if (credsCache) {
-        const parsedCreds = JSON.parse(credsCache);
-        if (parsedCreds && parsedCreds.username.toLowerCase() === inputUser && parsedCreds.password === inputPass) {
-          const fbToken = 'adm_token_' + Date.now();
-          setToken(fbToken);
-          localStorage.setItem('preciouswishes_admin_token', fbToken);
-          setAdminUser({ id: parsedCreds.id || 'admin_root', username: parsedCreds.username });
           setAuthSuccess('Logged in successfully!');
-          fetchAdmins(fbToken);
+          fetchAdmins(fallbackToken);
+          setAuthLoading(false);
+          return;
+        } else {
+          setAuthError('Invalid admin username or password.');
           setAuthLoading(false);
           return;
         }
       }
-
-      const usersCache = localStorage.getItem('preciouswishes_admin_users');
-      if (usersCache) {
-        const parsedUsers = JSON.parse(usersCache);
-        if (Array.isArray(parsedUsers)) {
-          const matched = parsedUsers.find(
-            (u) =>
-              u.username &&
-              u.username.trim().toLowerCase() === inputUser &&
-              (u.password === inputPass || u.passwordHash === inputPass)
-          );
-          if (matched) {
-            const fbToken = 'adm_token_' + Date.now();
-            setToken(fbToken);
-            localStorage.setItem('preciouswishes_admin_token', fbToken);
-            setAdminUser({ id: matched.id || matched.username, username: matched.username });
-            setAuthSuccess('Logged in successfully!');
-            fetchAdmins(fbToken);
-            setAuthLoading(false);
-            return;
-          }
-        }
-      }
-    } catch (e) {
-      console.warn('LocalStorage login check warning:', e);
-    }
-
-    // 3. Try backend API login
-    try {
-      const res = await fetch('/api/admin/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: loginUsername, password: loginPassword })
-      });
-
-      let data: any = {};
-      try { data = await res.json(); } catch (jsonErr) {}
-
-      if (res.ok) {
-        setToken(data.token);
-        localStorage.setItem('preciouswishes_admin_token', data.token);
-        setAdminUser(data.user);
-        setAuthSuccess('Logged in successfully!');
-        fetchAdmins(data.token);
-        setAuthLoading(false);
-        return;
-      }
-    } catch (err: any) {
-      console.warn('Backend login API unreachable:', err);
-    }
-
-    // 4. Default fallback check (admin / admin)
-    if (inputUser === 'admin' && inputPass === 'admin') {
-      const fallbackToken = 'adm_token_local_admin';
-      const fallbackUser = { id: 'admin_root', username: 'admin' };
-      setToken(fallbackToken);
-      localStorage.setItem('preciouswishes_admin_token', fallbackToken);
-      setAdminUser(fallbackUser);
-
-      // Provision admin_root doc in Firestore
-      try {
-        await setDoc(doc(db, 'admin_users', 'admin_root'), {
-          id: 'admin_root',
-          username: 'admin',
-          password: 'admin',
-          createdAt: new Date().toISOString()
-        }, { merge: true });
-      } catch (_) {}
-
-      setAuthSuccess('Logged in successfully!');
-      fetchAdmins(fallbackToken);
+    } catch (fbErr) {
+      console.warn('Firestore login verification error:', fbErr);
+      setAuthError('Error authenticating with Cloud Database. Please check connection and try again.');
       setAuthLoading(false);
-      return;
     }
-
-    setAuthError('Invalid credentials. Please verify your administrator username and password.');
-    setAuthLoading(false);
   };
 
   const logout = () => {
