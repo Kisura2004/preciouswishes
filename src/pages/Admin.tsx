@@ -168,42 +168,75 @@ export default function Admin() {
   };
 
   const fetchAdmins = async (tok?: string) => {
+    const adminMap = new Map<string, { id: string; username: string; password?: string; createdAt: string }>();
+
+    // Always include root default admin
+    adminMap.set('admin_root', {
+      id: 'admin_root',
+      username: 'admin',
+      createdAt: new Date().toISOString()
+    });
+
+    // 1. Read from LocalStorage cache
+    try {
+      const cachedUsersStr = localStorage.getItem('preciouswishes_admin_users');
+      if (cachedUsersStr) {
+        const cachedUsers = JSON.parse(cachedUsersStr);
+        if (Array.isArray(cachedUsers)) {
+          cachedUsers.forEach((u) => {
+            if (u && u.username) {
+              const key = (u.id || u.username).toLowerCase();
+              adminMap.set(key, u);
+            }
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('LocalStorage admin users cache read error:', e);
+    }
+
+    // 2. Read from Firestore
     try {
       const querySnap = await getDocs(collection(db, 'admin_users'));
-      const firestoreAdmins: { id: string; username: string; createdAt: string }[] = [];
       querySnap.forEach((docSnap) => {
         const data = docSnap.data();
         if (data && data.username) {
-          firestoreAdmins.push({
-            id: docSnap.id || data.id,
+          const id = docSnap.id || data.id || data.username;
+          adminMap.set(id.toLowerCase(), {
+            id,
             username: data.username,
+            password: data.password,
             createdAt: data.createdAt || data.updatedAt || new Date().toISOString()
           });
         }
       });
-
-      if (firestoreAdmins.length > 0) {
-        setAdminList(firestoreAdmins);
-        return;
-      }
     } catch (err) {
       console.warn('Firestore fetchAdmins warning:', err);
     }
 
+    // 3. Read from API if available
     try {
       const res = await fetch('/api/admin/users', {
         headers: { Authorization: `Bearer ${tok || token}` }
       });
       if (res.ok) {
         const data = await res.json();
-        setAdminList(data.users || [{ id: 'admin_root', username: 'admin', createdAt: new Date().toISOString() }]);
-        return;
+        if (Array.isArray(data.users)) {
+          data.users.forEach((u: any) => {
+            if (u && u.username) {
+              const id = u.id || u.username;
+              adminMap.set(id.toLowerCase(), u);
+            }
+          });
+        }
       }
     } catch (e) {
       console.warn('API fetchAdmins error:', e);
     }
 
-    setAdminList([{ id: 'admin_root', username: 'admin', createdAt: new Date().toISOString() }]);
+    const mergedAdmins = Array.from(adminMap.values());
+    setAdminList(mergedAdmins);
+    localStorage.setItem('preciouswishes_admin_users', JSON.stringify(mergedAdmins));
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -215,7 +248,47 @@ export default function Admin() {
     const inputUser = loginUsername.trim().toLowerCase();
     const inputPass = loginPassword;
 
-    // 1. Check Firestore database admin_users collection
+    // 1. Check LocalStorage cache first (fastest and guarantees static domain functionality)
+    try {
+      const credsCache = localStorage.getItem('preciouswishes_admin_credentials');
+      if (credsCache) {
+        const parsedCreds = JSON.parse(credsCache);
+        if (parsedCreds && parsedCreds.username.toLowerCase() === inputUser && parsedCreds.password === inputPass) {
+          const fbToken = 'adm_token_' + Date.now();
+          setToken(fbToken);
+          localStorage.setItem('preciouswishes_admin_token', fbToken);
+          setAdminUser({ id: parsedCreds.id || 'admin_root', username: parsedCreds.username });
+          setAuthSuccess('Logged in successfully!');
+          fetchAdmins(fbToken);
+          setAuthLoading(false);
+          return;
+        }
+      }
+
+      const usersCache = localStorage.getItem('preciouswishes_admin_users');
+      if (usersCache) {
+        const parsedUsers = JSON.parse(usersCache);
+        if (Array.isArray(parsedUsers)) {
+          const matched = parsedUsers.find(
+            (u) => u.username && u.username.trim().toLowerCase() === inputUser && u.password === inputPass
+          );
+          if (matched) {
+            const fbToken = 'adm_token_' + Date.now();
+            setToken(fbToken);
+            localStorage.setItem('preciouswishes_admin_token', fbToken);
+            setAdminUser({ id: matched.id || matched.username, username: matched.username });
+            setAuthSuccess('Logged in successfully!');
+            fetchAdmins(fbToken);
+            setAuthLoading(false);
+            return;
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('LocalStorage login check warning:', e);
+    }
+
+    // 2. Check Firestore database admin_users collection
     try {
       const querySnap = await getDocs(collection(db, 'admin_users'));
       let matchedAdmin: any = null;
@@ -240,7 +313,7 @@ export default function Admin() {
       console.warn('Firestore admin verification warning:', fbErr);
     }
 
-    // 2. Try backend API login
+    // 3. Try backend API login
     try {
       const res = await fetch('/api/admin/login', {
         method: 'POST',
@@ -261,10 +334,10 @@ export default function Admin() {
         return;
       }
     } catch (err: any) {
-      console.warn('Backend login API unreachable, attempting static fallback check:', err);
+      console.warn('Backend login API unreachable:', err);
     }
 
-    // 3. Default fallback check (admin / admin)
+    // 4. Default fallback check (admin / admin)
     if (inputUser === 'admin' && inputPass === 'admin') {
       const fallbackToken = 'adm_token_local_admin';
       const fallbackUser = { id: 'admin_root', username: 'admin' };
@@ -272,7 +345,7 @@ export default function Admin() {
       localStorage.setItem('preciouswishes_admin_token', fallbackToken);
       setAdminUser(fallbackUser);
 
-      // Provision admin_root doc in Firestore so future credentials changes persist
+      // Provision admin_root doc in Firestore
       try {
         await setDoc(doc(db, 'admin_users', 'admin_root'), {
           id: 'admin_root',
@@ -372,6 +445,21 @@ export default function Admin() {
       updatedAt: new Date().toISOString()
     };
 
+    // Save to LocalStorage credentials cache
+    localStorage.setItem('preciouswishes_admin_credentials', JSON.stringify(updatedUser));
+
+    // Update LocalStorage admin users list
+    try {
+      const existingStr = localStorage.getItem('preciouswishes_admin_users') || '[]';
+      const existing = JSON.parse(existingStr);
+      const updated = Array.isArray(existing) ? existing.map((a: any) =>
+        (a.id === adminId || (a.username && a.username.toLowerCase() === targetUsername.toLowerCase()))
+          ? { ...a, username: targetUsername, password: newPassword }
+          : a
+      ) : [updatedUser];
+      localStorage.setItem('preciouswishes_admin_users', JSON.stringify(updated));
+    } catch (_) {}
+
     try {
       await setDoc(doc(db, 'admin_users', adminId), updatedUser, { merge: true });
       savedInDb = true;
@@ -405,12 +493,11 @@ export default function Admin() {
     }
 
     setAdminUser({ id: adminId, username: targetUsername });
-    setAdminList((prev) => prev.map((a) => (a.id === adminId || a.username === adminUser?.username) ? { ...a, username: targetUsername } : a));
     setChangeCredStatus({
       type: 'success',
       message: savedInDb
         ? 'Admin password updated successfully in Cloud Database!'
-        : 'Admin credentials updated successfully!'
+        : 'Admin password updated successfully!'
     });
     setNewPassword('');
     setNewUsername('');
@@ -447,6 +534,14 @@ export default function Admin() {
       createdAt: new Date().toISOString()
     };
 
+    // Save to LocalStorage admin users cache immediately
+    try {
+      const existingStr = localStorage.getItem('preciouswishes_admin_users') || '[]';
+      const existing = JSON.parse(existingStr);
+      const updated = [...(Array.isArray(existing) ? existing.filter((a: any) => a.id !== newAdminId) : []), newAdminObj];
+      localStorage.setItem('preciouswishes_admin_users', JSON.stringify(updated));
+    } catch (_) {}
+
     let savedInDb = false;
     try {
       await setDoc(doc(db, 'admin_users', newAdminId), newAdminObj);
@@ -471,8 +566,6 @@ export default function Admin() {
       console.warn('API add admin failed:', err);
     }
 
-    // Instant local state sync
-    setAdminList((prev) => [...prev.filter((a) => a.id !== newAdminId), { id: newAdminId, username: trimmedUser, createdAt: newAdminObj.createdAt }]);
     setAddAdminStatus({
       type: 'success',
       message: savedInDb ? `New admin user '${trimmedUser}' created in Cloud Database!` : `New admin account '${trimmedUser}' added!`
@@ -489,6 +582,16 @@ export default function Admin() {
   // Delete Admin Account
   const handleDeleteAdmin = async (id: string) => {
     if (!window.confirm('Are you sure you want to delete this admin account?')) return;
+
+    // Update LocalStorage cache immediately
+    try {
+      const existingStr = localStorage.getItem('preciouswishes_admin_users') || '[]';
+      const existing = JSON.parse(existingStr);
+      if (Array.isArray(existing)) {
+        const updated = existing.filter((a: any) => a.id !== id && a.username !== id);
+        localStorage.setItem('preciouswishes_admin_users', JSON.stringify(updated));
+      }
+    } catch (_) {}
 
     try {
       await deleteDoc(doc(db, 'admin_users', id));

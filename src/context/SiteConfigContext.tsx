@@ -62,87 +62,99 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [loading, setLoading] = useState<boolean>(true);
 
   const fetchConfig = async () => {
-    // 1. Try Firebase Firestore directly first for real-time worldwide state
-    try {
-      const docRef = doc(db, 'site_config', 'main');
-      const docSnap = await getDoc(docRef);
+    // Read local cache first for instant initial load
+    let localBranding = DEFAULT_BRANDING;
+    let localTemplates: any[] = [];
+    let localElements: any[] = [];
 
-      // Fetch templates from Firestore
-      const templatesSnap = await getDocs(collection(db, 'templates'));
-      const firestoreTemplates: any[] = [];
-      templatesSnap.forEach((d) => firestoreTemplates.push(d.data()));
-
-      // Fetch elements from Firestore
-      const elementsSnap = await getDocs(collection(db, 'elements'));
-      const firestoreElements: any[] = [];
-      elementsSnap.forEach((d) => firestoreElements.push(d.data()));
-
-      if (docSnap.exists() || firestoreTemplates.length > 0 || firestoreElements.length > 0) {
-        const firestoreData = docSnap.exists() ? docSnap.data() : {};
-        const mergedConfig = {
-          branding: { ...DEFAULT_BRANDING, ...(firestoreData.branding || {}) },
-          templates: firestoreTemplates.length > 0 ? firestoreTemplates : (firestoreData.templates || []),
-          elements: firestoreElements.length > 0 ? firestoreElements : (firestoreData.elements || []),
-          stats: {
-            totalSharedCards: 0,
-            customTemplatesCount: firestoreTemplates.length,
-            customElementsCount: firestoreElements.length,
-            adminUsersCount: 1
-          }
-        };
-
-        setSiteConfig(mergedConfig);
-        localStorage.setItem('preciouswishes_site_config', JSON.stringify(mergedConfig));
-
-        if (mergedConfig.branding.faviconSvg) {
-          updateFavicon(mergedConfig.branding.faviconSvg);
-        }
-        setLoading(false);
-        return;
-      }
-    } catch (fbErr) {
-      console.warn('Firebase Firestore fetch warning, attempting API fallback:', fbErr);
-    }
-
-    // 2. Fallback to express backend /api/site-config
-    try {
-      const res = await fetch('/api/site-config');
-      if (res.ok) {
-        const data = await res.json();
-        const mergedConfig = {
-          branding: { ...DEFAULT_BRANDING, ...(data.branding || {}) },
-          templates: data.templates || [],
-          elements: data.elements || [],
-          stats: data.stats,
-        };
-        setSiteConfig(mergedConfig);
-        localStorage.setItem('preciouswishes_site_config', JSON.stringify(mergedConfig));
-
-        if (data.branding && data.branding.faviconSvg) {
-          updateFavicon(data.branding.faviconSvg);
-        }
-        setLoading(false);
-        return;
-      }
-    } catch (err) {
-      console.warn('Failed to load site config from API, falling back to local storage cache:', err);
-    } finally {
-      setLoading(false);
-    }
-
-    // 3. Fallback to local storage if offline
     const cached = localStorage.getItem('preciouswishes_site_config');
     if (cached) {
       try {
         const parsed = JSON.parse(cached);
-        setSiteConfig(parsed);
-        if (parsed.branding?.faviconSvg) {
-          updateFavicon(parsed.branding.faviconSvg);
-        }
+        if (parsed.branding) localBranding = { ...DEFAULT_BRANDING, ...parsed.branding };
+        if (Array.isArray(parsed.templates)) localTemplates = parsed.templates;
+        if (Array.isArray(parsed.elements)) localElements = parsed.elements;
       } catch (e) {
-        console.error('Invalid cached site config:', e);
+        console.warn('Invalid cached site config:', e);
       }
     }
+
+    // 1. Try Firebase Firestore directly for real-time worldwide state
+    let fsBranding: any = null;
+    let firestoreTemplates: any[] = [];
+    let firestoreElements: any[] = [];
+
+    try {
+      const docRef = doc(db, 'site_config', 'main');
+      const docSnap = await getDoc(docRef);
+      if (docSnap.exists()) {
+        fsBranding = docSnap.data().branding || null;
+      }
+
+      const templatesSnap = await getDocs(collection(db, 'templates'));
+      templatesSnap.forEach((d) => firestoreTemplates.push(d.data()));
+
+      const elementsSnap = await getDocs(collection(db, 'elements'));
+      elementsSnap.forEach((d) => firestoreElements.push(d.data()));
+    } catch (fbErr) {
+      console.warn('Firebase Firestore fetch warning:', fbErr);
+    }
+
+    // 2. Try express backend /api/site-config fallback
+    let apiBranding: any = null;
+    let apiTemplates: any[] = [];
+    let apiElements: any[] = [];
+
+    try {
+      const res = await fetch('/api/site-config');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.branding) apiBranding = data.branding;
+        if (Array.isArray(data.templates)) apiTemplates = data.templates;
+        if (Array.isArray(data.elements)) apiElements = data.elements;
+      }
+    } catch (err) {
+      console.warn('API site config fetch skipped/failed:', err);
+    }
+
+    // Merge templates & elements (Firestore takes priority, then API, then LocalStorage)
+    const mergedTemplatesMap = new Map<string, any>();
+    [...localTemplates, ...apiTemplates, ...firestoreTemplates].forEach((t) => {
+      if (t && t.id) mergedTemplatesMap.set(t.id, t);
+    });
+
+    const mergedElementsMap = new Map<string, any>();
+    [...localElements, ...apiElements, ...firestoreElements].forEach((el) => {
+      if (el && el.id) mergedElementsMap.set(el.id, el);
+    });
+
+    const finalBranding = {
+      ...DEFAULT_BRANDING,
+      ...(fsBranding || apiBranding || localBranding || {})
+    };
+
+    const finalTemplates = Array.from(mergedTemplatesMap.values());
+    const finalElements = Array.from(mergedElementsMap.values());
+
+    const mergedConfig: SiteConfigState = {
+      branding: finalBranding,
+      templates: finalTemplates,
+      elements: finalElements,
+      stats: {
+        totalSharedCards: 0,
+        customTemplatesCount: finalTemplates.length,
+        customElementsCount: finalElements.length,
+        adminUsersCount: 1
+      }
+    };
+
+    setSiteConfig(mergedConfig);
+    localStorage.setItem('preciouswishes_site_config', JSON.stringify(mergedConfig));
+
+    if (finalBranding.faviconSvg) {
+      updateFavicon(finalBranding.faviconSvg);
+    }
+    setLoading(false);
   };
 
   useEffect(() => {
