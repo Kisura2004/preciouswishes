@@ -92,11 +92,16 @@ export default function CardWorkspace({
     initialRotation: number;
   } | null>(null);
 
+  type HandleType = 'tl' | 'tr' | 'bl' | 'br' | 'ml' | 'mr' | 'mt' | 'mb' | 'rotate';
+
   const interactionRef = useRef<{
     mode: 'resize' | 'rotate' | null;
+    handle: HandleType;
     elementId: string | null;
     centerX: number;
     centerY: number;
+    initialClientX: number;
+    initialClientY: number;
     initialDist: number;
     initialAngle: number;
     initialWidth: number;
@@ -192,7 +197,8 @@ export default function CardWorkspace({
   const handleHandleStart = (
     e: React.MouseEvent | React.TouchEvent,
     el: CardElement,
-    mode: 'resize' | 'rotate'
+    mode: 'resize' | 'rotate',
+    handle: HandleType = 'br'
   ) => {
     e.stopPropagation();
     e.preventDefault();
@@ -225,13 +231,16 @@ export default function CardWorkspace({
     
     interactionRef.current = {
       mode,
+      handle,
       elementId: el.id,
       centerX,
       centerY,
+      initialClientX: clientX,
+      initialClientY: clientY,
       initialDist: initialDist || 1,
       initialAngle,
-      initialWidth: el.width || 120,
-      initialHeight: el.height || 100,
+      initialWidth: el.width || Math.round(rect.width) || 120,
+      initialHeight: el.height || Math.round(rect.height) || 100,
       initialFontSize: el.fontSize || (el.type === 'sticker' ? 40 : 18),
       initialRotation: el.rotation || 0
     };
@@ -250,24 +259,79 @@ export default function CardWorkspace({
         mY = (moveEvt as MouseEvent).clientY;
       }
       
-      const { mode, elementId, centerX, centerY, initialDist, initialAngle, initialWidth, initialHeight, initialFontSize, initialRotation } = interactionRef.current;
+      const {
+        mode,
+        handle,
+        elementId,
+        centerX,
+        centerY,
+        initialClientX,
+        initialClientY,
+        initialDist,
+        initialAngle,
+        initialWidth,
+        initialHeight,
+        initialFontSize,
+        initialRotation
+      } = interactionRef.current;
       
       if (mode === 'resize') {
-        const currentDist = Math.hypot(mX - centerX, mY - centerY);
-        const ratio = currentDist / initialDist;
+        const isCorner = handle === 'tl' || handle === 'tr' || handle === 'bl' || handle === 'br';
         
-        const updatedElements = design.elements.map((item) => {
-          if (item.id !== elementId) return item;
-          if (item.type === 'text' || item.type === 'sticker') {
-            const newFS = Math.max(10, Math.min(160, Math.round(initialFontSize * ratio)));
-            return { ...item, fontSize: newFS };
-          } else {
-            const newW = Math.max(30, Math.min(600, Math.round(initialWidth * ratio)));
-            const newH = Math.max(30, Math.min(600, Math.round(initialHeight * ratio)));
-            return { ...item, width: newW, height: newH };
-          }
-        });
-        onUpdateDesign({ ...design, elements: updatedElements });
+        if (isCorner) {
+          // DIAGONAL CORNER RESIZE -> Scales font size (for text/stickers) or width/height (for images)
+          const currentDist = Math.hypot(mX - centerX, mY - centerY);
+          const ratio = currentDist / initialDist;
+          
+          const updatedElements = design.elements.map((item) => {
+            if (item.id !== elementId) return item;
+            if (item.type === 'text' || item.type === 'sticker') {
+              const newFS = Math.max(8, Math.min(180, Math.round(initialFontSize * ratio)));
+              const newW = item.width ? Math.max(40, Math.min(800, Math.round(initialWidth * ratio))) : item.width;
+              return { ...item, fontSize: newFS, width: newW };
+            } else {
+              const newW = Math.max(20, Math.min(800, Math.round(initialWidth * ratio)));
+              const newH = Math.max(20, Math.min(800, Math.round(initialHeight * ratio)));
+              return { ...item, width: newW, height: newH };
+            }
+          });
+          onUpdateDesign({ ...design, elements: updatedElements });
+        } else if (handle === 'ml' || handle === 'mr') {
+          // SIDEWAYS EDGE RESIZE -> Stretches width out (turns 3 lines of text into 2 or 1)
+          const dx = mX - initialClientX;
+          const dy = mY - initialClientY;
+          const rad = (initialRotation * Math.PI) / 180;
+          const localDx = dx * Math.cos(-rad) - dy * Math.sin(-rad);
+          
+          const widthChange = (handle === 'mr' ? localDx : -localDx) * 2;
+          const newW = Math.max(40, Math.min(800, Math.round(initialWidth + widthChange)));
+          
+          const updatedElements = design.elements.map((item) => {
+            if (item.id !== elementId) return item;
+            return { ...item, width: newW };
+          });
+          onUpdateDesign({ ...design, elements: updatedElements });
+        } else if (handle === 'mt' || handle === 'mb') {
+          // VERTICAL EDGE RESIZE -> Adjusts height or font size
+          const dx = mX - initialClientX;
+          const dy = mY - initialClientY;
+          const rad = (initialRotation * Math.PI) / 180;
+          const localDy = dx * Math.sin(-rad) + dy * Math.cos(-rad);
+          
+          const heightChange = (handle === 'mb' ? localDy : -localDy) * 2;
+          
+          const updatedElements = design.elements.map((item) => {
+            if (item.id !== elementId) return item;
+            if (item.type === 'text' || item.type === 'sticker') {
+              const newFS = Math.max(8, Math.min(180, Math.round(initialFontSize + heightChange * 0.4)));
+              return { ...item, fontSize: newFS };
+            } else {
+              const newH = Math.max(20, Math.min(800, Math.round(initialHeight + heightChange)));
+              return { ...item, height: newH };
+            }
+          });
+          onUpdateDesign({ ...design, elements: updatedElements });
+        }
       } else if (mode === 'rotate') {
         const currentAngle = Math.atan2(mY - centerY, mX - centerX);
         const angleDiffRad = currentAngle - initialAngle;
@@ -622,16 +686,20 @@ export default function CardWorkspace({
                 >
                   {el.type === 'text' ? (
                     <p
-                      style={buildTextStyle(el)}
-                      className={`${fontClass} leading-relaxed whitespace-pre-wrap max-w-[280px] ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
+                      style={{
+                        ...buildTextStyle(el),
+                        width: el.width ? `${el.width}px` : undefined,
+                        maxWidth: el.width ? `${el.width}px` : '280px',
+                      }}
+                      className={`${fontClass} leading-relaxed whitespace-pre-wrap ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
                     >
                       {el.text || 'Type Message...'}
                     </p>
                   ) : el.type === 'sticker' ? (
                     <div
                       style={{
-                        width: `${el.fontSize || 40}px`,
-                        height: `${el.fontSize || 40}px`,
+                        width: `${el.width || el.fontSize || 40}px`,
+                        height: `${el.height || el.fontSize || 40}px`,
                       }}
                       className="flex items-center justify-center select-none"
                     >
@@ -662,57 +730,108 @@ export default function CardWorkspace({
                   {isSelected && (
                     <>
                       {/* Bounding box outline */}
-                      <div className="absolute inset-0 border border-amber-500/80 pointer-events-none rounded" style={{ borderStyle: 'dashed' }} />
+                      <div className="absolute inset-0 border-2 border-amber-500/90 pointer-events-none rounded" style={{ borderStyle: 'dashed' }} />
                       
-                      {/* 4 DIRECTION ARROWS ON THE SIDES (TOP, BOTTOM, LEFT, RIGHT CENTERS) */}
+                      {/* 4 CORNER RESIZE HANDLES (Diagonally scale font size / proportional dimensions) */}
+                      {/* Top-Left */}
+                      <div 
+                        onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'tl')}
+                        onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'tl')}
+                        className="absolute -top-2 -left-2 h-4 w-4 bg-amber-400 border-2 border-stone-900 rounded-full cursor-nwse-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
+                        title="Drag corner diagonally to scale font size / dimension"
+                      />
+                      {/* Top-Right */}
+                      <div 
+                        onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'tr')}
+                        onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'tr')}
+                        className="absolute -top-2 -right-2 h-4 w-4 bg-amber-400 border-2 border-stone-900 rounded-full cursor-nesw-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
+                        title="Drag corner diagonally to scale font size / dimension"
+                      />
+                      {/* Bottom-Left */}
+                      <div 
+                        onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'bl')}
+                        onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'bl')}
+                        className="absolute -bottom-2 -left-2 h-4 w-4 bg-amber-400 border-2 border-stone-900 rounded-full cursor-nesw-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
+                        title="Drag corner diagonally to scale font size / dimension"
+                      />
+                      {/* Bottom-Right */}
+                      <div 
+                        onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'br')}
+                        onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'br')}
+                        className="absolute -bottom-2 -right-2 h-4 w-4 bg-amber-400 border-2 border-stone-900 rounded-full cursor-nwse-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
+                        title="Drag corner diagonally to scale font size / dimension"
+                      />
+
+                      {/* 4 MIDDLE EDGE SIDE HANDLES (Sideways drag stretches box width for line wrap, top/bottom adjusts height) */}
+                      {/* Middle-Left */}
+                      <div 
+                        onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'ml')}
+                        onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'ml')}
+                        className="absolute top-1/2 -left-2.5 -translate-y-1/2 h-6 w-2.5 bg-amber-300 border-2 border-stone-900 rounded-full cursor-ew-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
+                        title="Drag sideways to adjust width & text line wrapping"
+                      />
+                      {/* Middle-Right */}
+                      <div 
+                        onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'mr')}
+                        onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'mr')}
+                        className="absolute top-1/2 -right-2.5 -translate-y-1/2 h-6 w-2.5 bg-amber-300 border-2 border-stone-900 rounded-full cursor-ew-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
+                        title="Drag sideways to adjust width & text line wrapping"
+                      />
+                      {/* Middle-Top */}
+                      <div 
+                        onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'mt')}
+                        onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'mt')}
+                        className="absolute -top-2.5 left-1/2 -translate-x-1/2 h-2.5 w-6 bg-amber-300 border-2 border-stone-900 rounded-full cursor-ns-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
+                        title="Drag vertically to adjust height / size"
+                      />
+                      {/* Middle-Bottom */}
+                      <div 
+                        onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'mb')}
+                        onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'mb')}
+                        className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 h-2.5 w-6 bg-amber-300 border-2 border-stone-900 rounded-full cursor-ns-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
+                        title="Drag vertically to adjust height / size"
+                      />
+
+                      {/* 4 DIRECTIONAL ARROW BUTTONS ON EACH SIDE FOR MOBILE TOUCH ADJUSTMENT */}
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'up'); }}
-                        className="absolute -top-3 left-1/2 transform -translate-x-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
-                        title="Move Up (or use Keyboard ↑ key)"
+                        className="absolute -top-8 left-1/2 -translate-x-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
+                        title="Move Up"
                       >
                         <ArrowUp size={11} />
                       </button>
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'down'); }}
-                        className="absolute -bottom-3 left-1/2 transform -translate-x-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
-                        title="Move Down (or use Keyboard ↓ key)"
+                        className="absolute -bottom-8 left-1/2 -translate-x-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
+                        title="Move Down"
                       >
                         <ArrowDown size={11} />
                       </button>
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'left'); }}
-                        className="absolute top-1/2 -left-3 transform -translate-y-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
-                        title="Move Left (or use Keyboard ← key)"
+                        className="absolute top-1/2 -left-8 -translate-y-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
+                        title="Move Left"
                       >
                         <ArrowLeft size={11} />
                       </button>
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'right'); }}
-                        className="absolute top-1/2 -right-3 transform -translate-y-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
-                        title="Move Right (or use Keyboard → key)"
+                        className="absolute top-1/2 -right-8 -translate-y-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
+                        title="Move Right"
                       >
                         <ArrowRight size={11} />
                       </button>
 
-                      {/* Corner Resize Drag Handle (Click and Drag / Touch Scale) */}
+                      {/* ROTATION HANDLE - Top Stem & Pin */}
+                      <div className="absolute -top-11 left-1/2 -translate-x-1/2 w-[2px] h-3.5 bg-amber-500 pointer-events-none" />
                       <div 
-                        onMouseDown={(e) => handleHandleStart(e, el, 'resize')}
-                        onTouchStart={(e) => handleHandleStart(e, el, 'resize')}
-                        className="absolute -bottom-2.5 -right-2.5 h-6 w-6 bg-amber-400 border-2 border-stone-950 text-stone-950 rounded-full flex items-center justify-center cursor-nwse-resize z-30 shadow-md hover:scale-110 active:scale-95 transition-transform"
-                        title="Click & Drag Corner to Resize (or Pinch on Mobile)"
-                      >
-                        <Maximize2 size={11} />
-                      </div>
-                      
-                      {/* Top Right Rotate Handle */}
-                      <div 
-                        onMouseDown={(e) => handleHandleStart(e, el, 'rotate')}
-                        onTouchStart={(e) => handleHandleStart(e, el, 'rotate')}
-                        className="absolute -top-3.5 -right-3.5 h-6 w-6 bg-stone-950 text-white rounded-full flex items-center justify-center cursor-alias z-30 shadow-md hover:scale-110 active:scale-95 transition-transform animate-fadeIn"
+                        onMouseDown={(e) => handleHandleStart(e, el, 'rotate', 'rotate')}
+                        onTouchStart={(e) => handleHandleStart(e, el, 'rotate', 'rotate')}
+                        className="absolute -top-14 left-1/2 -translate-x-1/2 h-6 w-6 bg-stone-900 text-amber-400 border-2 border-amber-400 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing z-30 shadow-md hover:scale-110 transition-transform animate-fadeIn"
                         title="Click & Drag to Rotate"
                       >
                         <RotateCw size={11} />
@@ -781,7 +900,7 @@ export default function CardWorkspace({
               );
             })}
 
-            {/* FLOATING TEXT OPTIONS & EFFECTS POPOVER - UPRIGHT OVER EVERYTHING, PLACED SMARTLY NEXT TO SELECTED ELEMENT */}
+            {/* FLOATING TEXT OPTIONS & EFFECTS POPOVER - ULTRA COMPACT (50% SMALLER) & SAFE BOUNDS */}
             {activeTextEl && selectedElementId === activeTextEl.id && !readOnly && (
               <div
                 onClick={(e) => e.stopPropagation()}
@@ -790,17 +909,22 @@ export default function CardWorkspace({
                 style={{
                   position: 'absolute',
                   left: `${Math.max(22, Math.min(78, activeTextEl.x))}%`,
-                  top: activeTextEl.y > 52 ? undefined : `calc(${activeTextEl.y}% + 42px)`,
-                  bottom: activeTextEl.y > 52 ? `calc(${100 - activeTextEl.y}% + 42px)` : undefined,
+                  ...(activeTextEl.y > 50 ? {
+                    bottom: `${Math.min(85, Math.max(2, 100 - activeTextEl.y + 3))}%`,
+                    maxHeight: 'min(220px, calc(100% - 16px))',
+                  } : {
+                    top: `${Math.min(85, Math.max(2, activeTextEl.y + 3))}%`,
+                    maxHeight: 'min(220px, calc(100% - 16px))',
+                  }),
                   transform: 'translateX(-50%)',
                 }}
-                className="z-[999] bg-white/98 backdrop-blur-xl border border-stone-200/90 rounded-2xl p-3.5 shadow-2xl w-[310px] sm:w-[340px] max-w-[calc(100vw-32px)] animate-fadeIn text-stone-900 pointer-events-auto max-h-[460px] overflow-y-auto scrollbar-thin"
+                className="z-[9999] bg-white/98 backdrop-blur-xl border border-stone-200/90 rounded-xl p-2 shadow-xl w-[210px] sm:w-[230px] max-w-[calc(100vw-24px)] animate-fadeIn text-stone-900 pointer-events-auto overflow-y-auto scrollbar-thin space-y-1.5"
               >
                 {/* Popover Header */}
-                <div className="flex justify-between items-center pb-2 border-b border-stone-200/80 mb-2">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-stone-800 font-serif">
-                    <Type size={13} className="text-amber-600" />
-                    <span>Text Options & Effects</span>
+                <div className="flex justify-between items-center pb-1 border-b border-stone-200/80">
+                  <div className="flex items-center gap-1 text-[10px] font-bold text-stone-800 font-serif">
+                    <Type size={11} className="text-amber-600" />
+                    <span>Text Formatting</span>
                   </div>
                   <button
                     type="button"
@@ -808,18 +932,18 @@ export default function CardWorkspace({
                       e.stopPropagation();
                       setOpenTextOptionsId(null);
                     }}
-                    className="text-stone-400 hover:text-stone-700 text-xs font-bold px-1.5 py-0.5 rounded hover:bg-stone-100 cursor-pointer"
+                    className="text-stone-400 hover:text-stone-700 text-[10px] font-bold px-1 rounded hover:bg-stone-100 cursor-pointer"
                   >
                     ✕
                   </button>
                 </div>
 
                 {/* Sub-tab switcher: Font & Style vs Text Effects */}
-                <div className="flex bg-stone-100 p-1 rounded-xl mb-3 border border-stone-200 gap-1">
+                <div className="flex bg-stone-100 p-0.5 rounded-lg border border-stone-200 gap-0.5">
                   <button
                     type="button"
                     onClick={() => setFloatingTextTab('font')}
-                    className={`flex-1 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                    className={`flex-1 py-0.5 rounded text-[10px] font-bold transition cursor-pointer ${
                       floatingTextTab === 'font' ? 'bg-white text-stone-900 shadow-3xs' : 'text-stone-500 hover:text-stone-800'
                     }`}
                   >
@@ -828,20 +952,20 @@ export default function CardWorkspace({
                   <button
                     type="button"
                     onClick={() => setFloatingTextTab('effects')}
-                    className={`flex-1 py-1 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
+                    className={`flex-1 py-0.5 rounded text-[10px] font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
                       floatingTextTab === 'effects' ? 'bg-white text-stone-900 shadow-3xs' : 'text-stone-500 hover:text-stone-800'
                     }`}
                   >
-                    <Sparkles size={11} className="text-amber-500" />
+                    <Sliders size={10} className="text-amber-600" />
                     <span>Effects</span>
                   </button>
                 </div>
 
                 {floatingTextTab === 'font' ? (
-                  <div className="space-y-3">
+                  <div className="space-y-1.5 pt-0.5">
                     {/* Font Family Dropdown */}
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-bold text-stone-400 font-mono uppercase block">Font Family</label>
+                    <div className="space-y-0.5">
+                      <label className="text-[8px] font-bold text-stone-400 uppercase block">Font Family</label>
                       <select
                         value={activeTextEl.fontFamily || 'font-sans'}
                         onChange={(e) => {
@@ -850,7 +974,7 @@ export default function CardWorkspace({
                           const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, fontFamily: val } : item);
                           onUpdateDesign({ ...design, elements: updated });
                         }}
-                        className="w-full rounded-xl border border-stone-200 bg-stone-50 p-1.5 text-xs font-bold text-stone-800 focus:bg-white focus:outline-none cursor-pointer"
+                        className="w-full rounded-md border border-stone-200 bg-stone-50 p-1 text-[10px] font-bold text-stone-800 focus:bg-white focus:outline-none cursor-pointer h-6"
                       >
                         {FONTS_LIST.map((f) => (
                           <option key={f.id} value={f.styleName}>{f.label}</option>
@@ -858,56 +982,57 @@ export default function CardWorkspace({
                       </select>
                     </div>
 
-                    {/* Font Size */}
-                    <div className="space-y-1">
-                      <div className="flex justify-between items-center text-[10px] font-bold text-stone-400 font-mono uppercase">
-                        <span>Font Size</span>
-                        <span className="text-stone-800">{activeTextEl.fontSize || 18}px</span>
-                      </div>
-                      <div className="flex items-center gap-2">
+                    {/* Font Size Number Input with Incrementor / Decrementor */}
+                    <div className="space-y-0.5">
+                      <label className="text-[8px] font-bold text-stone-400 uppercase block">
+                        Size (px)
+                      </label>
+                      <div className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => {
                             if (!onUpdateDesign) return;
-                            const newSize = Math.max(10, (activeTextEl.fontSize || 18) - 2);
+                            const newSize = Math.max(8, (activeTextEl.fontSize || 18) - 1);
                             const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, fontSize: newSize } : item);
                             onUpdateDesign({ ...design, elements: updated });
                           }}
-                          className="p-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 cursor-pointer"
+                          className="w-6 h-6 rounded-md bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold flex items-center justify-center cursor-pointer shrink-0 border border-stone-200 transition"
+                          title="Decrease font size"
                         >
-                          <Minus size={12} />
+                          <Minus size={10} />
                         </button>
                         <input
-                          type="range"
-                          min={10}
-                          max={96}
+                          type="number"
+                          min={8}
+                          max={140}
                           value={activeTextEl.fontSize || 18}
                           onChange={(e) => {
                             if (!onUpdateDesign) return;
-                            const val = parseInt(e.target.value);
-                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, fontSize: val } : item);
+                            const val = parseInt(e.target.value) || 16;
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, fontSize: Math.max(8, Math.min(140, val)) } : item);
                             onUpdateDesign({ ...design, elements: updated });
                           }}
-                          className="w-full accent-amber-500 cursor-pointer"
+                          className="flex-1 rounded-md border border-stone-200 bg-stone-50 h-6 px-1 text-center text-[10px] font-extrabold text-stone-900 focus:bg-white focus:outline-none"
                         />
                         <button
                           type="button"
                           onClick={() => {
                             if (!onUpdateDesign) return;
-                            const newSize = Math.min(120, (activeTextEl.fontSize || 18) + 2);
+                            const newSize = Math.min(140, (activeTextEl.fontSize || 18) + 1);
                             const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, fontSize: newSize } : item);
                             onUpdateDesign({ ...design, elements: updated });
                           }}
-                          className="p-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 cursor-pointer"
+                          className="w-6 h-6 rounded-md bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold flex items-center justify-center cursor-pointer shrink-0 border border-stone-200 transition"
+                          title="Increase font size"
                         >
-                          <Plus size={12} />
+                          <Plus size={10} />
                         </button>
                       </div>
                     </div>
 
                     {/* Formatting Toggles: Bold, Italic, Alignment */}
-                    <div className="flex items-center justify-between gap-1 pt-1">
-                      <div className="flex items-center gap-1 bg-stone-100 p-0.5 rounded-lg border border-stone-200">
+                    <div className="flex items-center justify-between gap-1 pt-0.5">
+                      <div className="flex items-center gap-0.5 bg-stone-100 p-0.5 rounded-md border border-stone-200">
                         <button
                           type="button"
                           onClick={() => {
@@ -915,12 +1040,12 @@ export default function CardWorkspace({
                             const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, bold: !item.bold } : item);
                             onUpdateDesign({ ...design, elements: updated });
                           }}
-                          className={`p-1.5 rounded text-xs font-bold transition cursor-pointer ${
+                          className={`p-1 rounded text-[10px] font-bold transition cursor-pointer ${
                             activeTextEl.bold ? 'bg-amber-400 text-stone-950 shadow-3xs' : 'text-stone-600 hover:text-stone-900'
                           }`}
                           title="Toggle Bold"
                         >
-                          <Bold size={12} />
+                          <Bold size={10} />
                         </button>
                         <button
                           type="button"
@@ -929,17 +1054,17 @@ export default function CardWorkspace({
                             const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, italic: !item.italic } : item);
                             onUpdateDesign({ ...design, elements: updated });
                           }}
-                          className={`p-1.5 rounded text-xs font-bold transition cursor-pointer ${
+                          className={`p-1 rounded text-[10px] font-bold transition cursor-pointer ${
                             activeTextEl.italic ? 'bg-amber-400 text-stone-950 shadow-3xs' : 'text-stone-600 hover:text-stone-900'
                           }`}
                           title="Toggle Italic"
                         >
-                          <Italic size={12} />
+                          <Italic size={10} />
                         </button>
                       </div>
 
                       {/* Alignment */}
-                      <div className="flex items-center gap-1 bg-stone-100 p-0.5 rounded-lg border border-stone-200">
+                      <div className="flex items-center gap-0.5 bg-stone-100 p-0.5 rounded-md border border-stone-200">
                         {(['left', 'center', 'right'] as const).map((alignDir) => (
                           <button
                             key={alignDir}
@@ -949,22 +1074,22 @@ export default function CardWorkspace({
                               const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, align: alignDir } : item);
                               onUpdateDesign({ ...design, elements: updated });
                             }}
-                            className={`p-1.5 rounded text-xs font-bold transition cursor-pointer ${
+                            className={`p-1 rounded text-[10px] font-bold transition cursor-pointer ${
                               (activeTextEl.align || 'center') === alignDir ? 'bg-amber-400 text-stone-950 shadow-3xs' : 'text-stone-600 hover:text-stone-900'
                             }`}
                             title={`Align ${alignDir}`}
                           >
-                            {alignDir === 'left' && <AlignLeft size={12} />}
-                            {alignDir === 'center' && <AlignCenter size={12} />}
-                            {alignDir === 'right' && <AlignRight size={12} />}
+                            {alignDir === 'left' && <AlignLeft size={10} />}
+                            {alignDir === 'center' && <AlignCenter size={10} />}
+                            {alignDir === 'right' && <AlignRight size={10} />}
                           </button>
                         ))}
                       </div>
                     </div>
 
                     {/* Color Spectrum Picker */}
-                    <div className="pt-2 border-t border-stone-100 space-y-1">
-                      <label className="text-[10px] font-bold text-stone-400 font-mono uppercase block">Solid Color Spectrum</label>
+                    <div className="pt-1 border-t border-stone-100 space-y-0.5">
+                      <label className="text-[8px] font-bold text-stone-400 uppercase block">Solid Color Spectrum</label>
                       <ColorSpectrumPicker
                         label="Color"
                         color={activeTextEl.color || '#1C1917'}
@@ -979,29 +1104,55 @@ export default function CardWorkspace({
                     </div>
                   </div>
                 ) : (
-                  /* EFFECTS TAB */
-                  <div className="space-y-3.5 animate-fadeIn">
+                  /* REDONE TEXT EFFECTS TAB - 50% SMALLER & COMPACT */
+                  <div className="space-y-1.5 pt-0.5 animate-fadeIn">
                     
                     {/* TEXT BORDER / STROKE */}
-                    <div className="space-y-1.5 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
-                      <div className="flex justify-between items-center text-[10px] font-bold text-stone-600 uppercase font-mono">
-                        <span>Border / Outline</span>
-                        <span className="text-stone-800">{activeTextEl.textBorderWidth || 0}px</span>
+                    <div className="p-1.5 bg-stone-50 rounded-lg border border-stone-200/90 space-y-1">
+                      <div className="flex justify-between items-center text-[9px] font-bold text-stone-800">
+                        <span>Outline / Stroke</span>
+                        <span className="text-[8px] font-mono font-bold text-amber-700 bg-amber-50 px-1 py-0.2 rounded border border-amber-200">
+                          {activeTextEl.textBorderWidth || 0}px
+                        </span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="range"
-                          min={0}
-                          max={8}
-                          value={activeTextEl.textBorderWidth || 0}
-                          onChange={(e) => {
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
                             if (!onUpdateDesign) return;
-                            const val = parseInt(e.target.value);
+                            const val = Math.max(0, (activeTextEl.textBorderWidth || 0) - 1);
                             const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, textBorderWidth: val, textBorderColor: item.textBorderColor || '#000000' } : item);
                             onUpdateDesign({ ...design, elements: updated });
                           }}
-                          className="w-full accent-amber-500 cursor-pointer"
+                          className="w-5 h-5 rounded bg-white border border-stone-200 text-stone-700 font-bold flex items-center justify-center cursor-pointer shrink-0"
+                        >
+                          <Minus size={9} />
+                        </button>
+                        <input
+                          type="number"
+                          min={0}
+                          max={12}
+                          value={activeTextEl.textBorderWidth || 0}
+                          onChange={(e) => {
+                            if (!onUpdateDesign) return;
+                            const val = parseInt(e.target.value) || 0;
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, textBorderWidth: Math.max(0, Math.min(12, val)), textBorderColor: item.textBorderColor || '#000000' } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className="flex-1 rounded border border-stone-200 bg-white h-5 text-center text-[9px] font-bold text-stone-900"
                         />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!onUpdateDesign) return;
+                            const val = Math.min(12, (activeTextEl.textBorderWidth || 0) + 1);
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, textBorderWidth: val, textBorderColor: item.textBorderColor || '#000000' } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className="w-5 h-5 rounded bg-white border border-stone-200 text-stone-700 font-bold flex items-center justify-center cursor-pointer shrink-0"
+                        >
+                          <Plus size={9} />
+                        </button>
                         <input
                           type="color"
                           value={activeTextEl.textBorderColor || '#000000'}
@@ -1011,38 +1162,76 @@ export default function CardWorkspace({
                             const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, textBorderColor: val } : item);
                             onUpdateDesign({ ...design, elements: updated });
                           }}
-                          className="h-6 w-6 rounded border border-stone-300 bg-white cursor-pointer p-0 shrink-0"
+                          className="h-5 w-5 rounded border border-stone-300 bg-white cursor-pointer p-0 shrink-0 overflow-hidden"
                           title="Border Color"
                         />
                       </div>
                     </div>
 
                     {/* DROP SHADOW */}
-                    <div className="space-y-1.5 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
-                      <div className="flex justify-between items-center text-[10px] font-bold text-stone-600 uppercase font-mono">
+                    <div className="p-1.5 bg-stone-50 rounded-lg border border-stone-200/90 space-y-1">
+                      <div className="flex justify-between items-center text-[9px] font-bold text-stone-800">
                         <span>Drop Shadow</span>
-                        <span className="text-stone-800">{activeTextEl.textShadowBlur || 0}px Blur</span>
+                        <span className="text-[8px] font-mono font-bold text-amber-700 bg-amber-50 px-1 py-0.2 rounded border border-amber-200">
+                          {activeTextEl.textShadowBlur || 0}px
+                        </span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="range"
-                          min={0}
-                          max={20}
-                          value={activeTextEl.textShadowBlur || 0}
-                          onChange={(e) => {
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
                             if (!onUpdateDesign) return;
-                            const val = parseInt(e.target.value);
+                            const val = Math.max(0, (activeTextEl.textShadowBlur || 0) - 1);
                             const updated = design.elements.map(item => item.id === activeTextEl.id ? { 
                               ...item, 
                               textShadowBlur: val, 
-                              textShadowColor: item.textShadowColor || 'rgba(0,0,0,0.5)',
-                              textShadowOffsetX: item.textShadowOffsetX || 2,
-                              textShadowOffsetY: item.textShadowOffsetY || 2
+                              textShadowColor: item.textShadowColor || '#000000',
+                              textShadowOffsetX: 2,
+                              textShadowOffsetY: 2
                             } : item);
                             onUpdateDesign({ ...design, elements: updated });
                           }}
-                          className="w-full accent-amber-500 cursor-pointer"
+                          className="w-5 h-5 rounded bg-white border border-stone-200 text-stone-700 font-bold flex items-center justify-center cursor-pointer shrink-0"
+                        >
+                          <Minus size={9} />
+                        </button>
+                        <input
+                          type="number"
+                          min={0}
+                          max={30}
+                          value={activeTextEl.textShadowBlur || 0}
+                          onChange={(e) => {
+                            if (!onUpdateDesign) return;
+                            const val = parseInt(e.target.value) || 0;
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { 
+                              ...item, 
+                              textShadowBlur: Math.max(0, Math.min(30, val)), 
+                              textShadowColor: item.textShadowColor || '#000000',
+                              textShadowOffsetX: 2,
+                              textShadowOffsetY: 2
+                            } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className="flex-1 rounded border border-stone-200 bg-white h-5 text-center text-[9px] font-bold text-stone-900"
                         />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!onUpdateDesign) return;
+                            const val = Math.min(30, (activeTextEl.textShadowBlur || 0) + 1);
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { 
+                              ...item, 
+                              textShadowBlur: val, 
+                              textShadowColor: item.textShadowColor || '#000000',
+                              textShadowOffsetX: 2,
+                              textShadowOffsetY: 2
+                            } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className="w-5 h-5 rounded bg-white border border-stone-200 text-stone-700 font-bold flex items-center justify-center cursor-pointer shrink-0"
+                        >
+                          <Plus size={9} />
+                        </button>
                         <input
                           type="color"
                           value={activeTextEl.textShadowColor && activeTextEl.textShadowColor.startsWith('#') ? activeTextEl.textShadowColor : '#000000'}
@@ -1052,27 +1241,26 @@ export default function CardWorkspace({
                             const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, textShadowColor: val } : item);
                             onUpdateDesign({ ...design, elements: updated });
                           }}
-                          className="h-6 w-6 rounded border border-stone-300 bg-white cursor-pointer p-0 shrink-0"
+                          className="h-5 w-5 rounded border border-stone-300 bg-white cursor-pointer p-0 shrink-0 overflow-hidden"
                           title="Shadow Color"
                         />
                       </div>
                     </div>
 
                     {/* GLOW EFFECT */}
-                    <div className="space-y-1.5 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
-                      <div className="flex justify-between items-center text-[10px] font-bold text-stone-600 uppercase font-mono">
+                    <div className="p-1.5 bg-stone-50 rounded-lg border border-stone-200/90 space-y-1">
+                      <div className="flex justify-between items-center text-[9px] font-bold text-stone-800">
                         <span>Glow Effect</span>
-                        <span className="text-stone-800">{activeTextEl.textGlowRadius || 0}px Radius</span>
+                        <span className="text-[8px] font-mono font-bold text-amber-700 bg-amber-50 px-1 py-0.2 rounded border border-amber-200">
+                          {activeTextEl.textGlowRadius || 0}px
+                        </span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="range"
-                          min={0}
-                          max={25}
-                          value={activeTextEl.textGlowRadius || 0}
-                          onChange={(e) => {
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
                             if (!onUpdateDesign) return;
-                            const val = parseInt(e.target.value);
+                            const val = Math.max(0, (activeTextEl.textGlowRadius || 0) - 1);
                             const updated = design.elements.map(item => item.id === activeTextEl.id ? { 
                               ...item, 
                               textGlowRadius: val, 
@@ -1080,8 +1268,43 @@ export default function CardWorkspace({
                             } : item);
                             onUpdateDesign({ ...design, elements: updated });
                           }}
-                          className="w-full accent-amber-500 cursor-pointer"
+                          className="w-5 h-5 rounded bg-white border border-stone-200 text-stone-700 font-bold flex items-center justify-center cursor-pointer shrink-0"
+                        >
+                          <Minus size={9} />
+                        </button>
+                        <input
+                          type="number"
+                          min={0}
+                          max={35}
+                          value={activeTextEl.textGlowRadius || 0}
+                          onChange={(e) => {
+                            if (!onUpdateDesign) return;
+                            const val = parseInt(e.target.value) || 0;
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { 
+                              ...item, 
+                              textGlowRadius: Math.max(0, Math.min(35, val)), 
+                              textGlowColor: item.textGlowColor || '#f59e0b' 
+                            } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className="flex-1 rounded border border-stone-200 bg-white h-5 text-center text-[9px] font-bold text-stone-900"
                         />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!onUpdateDesign) return;
+                            const val = Math.min(35, (activeTextEl.textGlowRadius || 0) + 1);
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { 
+                              ...item, 
+                              textGlowRadius: val, 
+                              textGlowColor: item.textGlowColor || '#f59e0b' 
+                            } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className="w-5 h-5 rounded bg-white border border-stone-200 text-stone-700 font-bold flex items-center justify-center cursor-pointer shrink-0"
+                        >
+                          <Plus size={9} />
+                        </button>
                         <input
                           type="color"
                           value={activeTextEl.textGlowColor || '#f59e0b'}
@@ -1091,16 +1314,16 @@ export default function CardWorkspace({
                             const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, textGlowColor: val } : item);
                             onUpdateDesign({ ...design, elements: updated });
                           }}
-                          className="h-6 w-6 rounded border border-stone-300 bg-white cursor-pointer p-0 shrink-0"
+                          className="h-5 w-5 rounded border border-stone-300 bg-white cursor-pointer p-0 shrink-0 overflow-hidden"
                           title="Glow Color"
                         />
                       </div>
                     </div>
 
                     {/* GRADIENT TEXT PRESETS */}
-                    <div className="space-y-1.5 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
-                      <label className="text-[10px] font-bold text-stone-600 uppercase font-mono block">Text Gradient Presets</label>
-                      <div className="grid grid-cols-2 gap-1.5">
+                    <div className="p-1.5 bg-stone-50 rounded-lg border border-stone-200/90 space-y-1">
+                      <label className="text-[8px] font-bold text-stone-800 block">Gradient Text</label>
+                      <div className="grid grid-cols-2 gap-1">
                         {TEXT_GRADIENTS.map((grad) => {
                           const isActive = (activeTextEl.textGradient || 'none') === grad.value;
                           return (
@@ -1115,21 +1338,20 @@ export default function CardWorkspace({
                                 } : item);
                                 onUpdateDesign({ ...design, elements: updated });
                               }}
-                              className={`px-2 py-1 rounded-lg text-[10px] font-bold transition flex items-center gap-1.5 border cursor-pointer ${
-                                isActive ? 'border-amber-500 ring-2 ring-amber-400/30 bg-white' : 'border-stone-200 bg-white hover:border-amber-300'
+                              className={`p-1 rounded text-[8px] font-bold transition flex items-center gap-1 border cursor-pointer ${
+                                isActive ? 'border-amber-500 ring-1 ring-amber-400/30 bg-white' : 'border-stone-200 bg-white hover:border-amber-300'
                               }`}
                             >
-                              <span
-                                className="w-3.5 h-3.5 rounded-full border border-stone-300 shrink-0"
+                              <div
+                                className="w-2.5 h-2.5 rounded-full border border-stone-300 shrink-0"
                                 style={{ background: grad.value === 'none' ? '#1c1917' : grad.value }}
                               />
-                              <span className="truncate text-stone-800">{grad.name}</span>
+                              <span className="truncate text-stone-800 font-medium">{grad.name}</span>
                             </button>
                           );
                         })}
                       </div>
                     </div>
-
                   </div>
                 )}
               </div>

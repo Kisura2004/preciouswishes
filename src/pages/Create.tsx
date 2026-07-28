@@ -26,7 +26,8 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
-  Sparkles
+  Sparkles,
+  Minus
 } from 'lucide-react';
 import { ColorAndStyleStudio } from '../components/ColorAndStyleStudio';
 import { CardDesign, CardElement, CardOccasion } from '../types';
@@ -879,24 +880,49 @@ export default function Create() {
                             </select>
                           </div>
 
-                          {/* Font Size Slider */}
+                          {/* Font Size Number Input */}
                           <div className="space-y-1">
-                            <label className="text-[10px] font-bold text-stone-400 font-mono uppercase flex justify-between">
-                              <span>Text Size</span>
-                              <span className="text-stone-700">{textEl.fontSize || 18}px</span>
+                            <label className="text-[10px] font-bold text-stone-400 font-mono uppercase block">
+                              Font Size (px)
                             </label>
-                            <input
-                              type="range"
-                              min={10}
-                              max={64}
-                              value={textEl.fontSize || 18}
-                              onChange={(e) => {
-                                const val = parseInt(e.target.value);
-                                const updated = design.elements.map(item => item.id === textEl.id ? { ...item, fontSize: val } : item);
-                                setDesign({ ...design, elements: updated });
-                              }}
-                              className="w-full accent-amber-500 cursor-pointer"
-                            />
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const newSize = Math.max(8, (textEl.fontSize || 18) - 1);
+                                  const updated = design.elements.map(item => item.id === textEl.id ? { ...item, fontSize: newSize } : item);
+                                  setDesign({ ...design, elements: updated });
+                                }}
+                                className="w-8 h-8 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold flex items-center justify-center cursor-pointer shrink-0 border border-stone-200"
+                                title="Decrease font size"
+                              >
+                                <Minus size={13} />
+                              </button>
+                              <input
+                                type="number"
+                                min={8}
+                                max={140}
+                                value={textEl.fontSize || 18}
+                                onChange={(e) => {
+                                  const val = parseInt(e.target.value) || 16;
+                                  const updated = design.elements.map(item => item.id === textEl.id ? { ...item, fontSize: Math.max(8, Math.min(140, val)) } : item);
+                                  setDesign({ ...design, elements: updated });
+                                }}
+                                className="flex-1 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-center text-xs font-bold text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const newSize = Math.min(140, (textEl.fontSize || 18) + 1);
+                                  const updated = design.elements.map(item => item.id === textEl.id ? { ...item, fontSize: newSize } : item);
+                                  setDesign({ ...design, elements: updated });
+                                }}
+                                className="w-8 h-8 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold flex items-center justify-center cursor-pointer shrink-0 border border-stone-200"
+                                title="Increase font size"
+                              >
+                                <Plus size={13} />
+                              </button>
+                            </div>
                           </div>
 
                           {/* Text Color Picker */}
@@ -983,8 +1009,8 @@ export default function Create() {
                         {/* Text Effects Section: Borders, Shadows, Glow, Gradients */}
                         <div className="pt-2 border-t border-stone-100 space-y-3">
                           <div className="flex items-center gap-1.5 text-xs font-extrabold text-stone-800">
-                            <Sparkles size={13} className="text-amber-500" />
-                            <span>Text Effects (Borders, Shadows, Glow & Gradients)</span>
+                            <Sliders size={13} className="text-amber-600" />
+                            <span>Text Effects</span>
                           </div>
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -994,19 +1020,41 @@ export default function Create() {
                                 <span>Border Width</span>
                                 <span>{textEl.textBorderWidth || 0}px</span>
                               </div>
-                              <div className="flex items-center gap-2">
-                                <input
-                                  type="range"
-                                  min={0}
-                                  max={8}
-                                  value={textEl.textBorderWidth || 0}
-                                  onChange={(e) => {
-                                    const val = parseInt(e.target.value);
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const val = Math.max(0, (textEl.textBorderWidth || 0) - 1);
                                     const updated = design.elements.map(item => item.id === textEl.id ? { ...item, textBorderWidth: val, textBorderColor: item.textBorderColor || '#000000' } : item);
                                     setDesign({ ...design, elements: updated });
                                   }}
-                                  className="w-full accent-amber-500 cursor-pointer"
+                                  className="w-6 h-6 rounded bg-white border border-stone-200 text-stone-700 font-bold flex items-center justify-center cursor-pointer shrink-0"
+                                >
+                                  <Minus size={11} />
+                                </button>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={12}
+                                  value={textEl.textBorderWidth || 0}
+                                  onChange={(e) => {
+                                    const val = parseInt(e.target.value) || 0;
+                                    const updated = design.elements.map(item => item.id === textEl.id ? { ...item, textBorderWidth: Math.max(0, Math.min(12, val)), textBorderColor: item.textBorderColor || '#000000' } : item);
+                                    setDesign({ ...design, elements: updated });
+                                  }}
+                                  className="w-12 rounded border border-stone-200 bg-white py-0.5 text-center text-xs font-bold text-stone-900"
                                 />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const val = Math.min(12, (textEl.textBorderWidth || 0) + 1);
+                                    const updated = design.elements.map(item => item.id === textEl.id ? { ...item, textBorderWidth: val, textBorderColor: item.textBorderColor || '#000000' } : item);
+                                    setDesign({ ...design, elements: updated });
+                                  }}
+                                  className="w-6 h-6 rounded bg-white border border-stone-200 text-stone-700 font-bold flex items-center justify-center cursor-pointer shrink-0"
+                                >
+                                  <Plus size={11} />
+                                </button>
                                 <input
                                   type="color"
                                   value={textEl.textBorderColor || '#000000'}
@@ -1015,7 +1063,7 @@ export default function Create() {
                                     const updated = design.elements.map(item => item.id === textEl.id ? { ...item, textBorderColor: val } : item);
                                     setDesign({ ...design, elements: updated });
                                   }}
-                                  className="h-6 w-6 rounded border border-stone-300 bg-white cursor-pointer shrink-0 p-0"
+                                  className="h-6 w-6 rounded border border-stone-300 bg-white cursor-pointer shrink-0 p-0 ml-auto"
                                   title="Border Color"
                                 />
                               </div>
@@ -1024,28 +1072,62 @@ export default function Create() {
                             {/* Drop Shadow */}
                             <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-200 space-y-1.5">
                               <div className="flex justify-between items-center text-[10px] font-bold text-stone-600 uppercase font-mono">
-                                <span>Drop Shadow Blur</span>
+                                <span>Drop Shadow</span>
                                 <span>{textEl.textShadowBlur || 0}px</span>
                               </div>
-                              <div className="flex items-center gap-2">
-                                <input
-                                  type="range"
-                                  min={0}
-                                  max={20}
-                                  value={textEl.textShadowBlur || 0}
-                                  onChange={(e) => {
-                                    const val = parseInt(e.target.value);
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const val = Math.max(0, (textEl.textShadowBlur || 0) - 1);
                                     const updated = design.elements.map(item => item.id === textEl.id ? { 
                                       ...item, 
                                       textShadowBlur: val, 
-                                      textShadowColor: item.textShadowColor || 'rgba(0,0,0,0.5)',
+                                      textShadowColor: item.textShadowColor || '#000000',
                                       textShadowOffsetX: 2,
                                       textShadowOffsetY: 2
                                     } : item);
                                     setDesign({ ...design, elements: updated });
                                   }}
-                                  className="w-full accent-amber-500 cursor-pointer"
+                                  className="w-6 h-6 rounded bg-white border border-stone-200 text-stone-700 font-bold flex items-center justify-center cursor-pointer shrink-0"
+                                >
+                                  <Minus size={11} />
+                                </button>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={30}
+                                  value={textEl.textShadowBlur || 0}
+                                  onChange={(e) => {
+                                    const val = parseInt(e.target.value) || 0;
+                                    const updated = design.elements.map(item => item.id === textEl.id ? { 
+                                      ...item, 
+                                      textShadowBlur: Math.max(0, Math.min(30, val)), 
+                                      textShadowColor: item.textShadowColor || '#000000',
+                                      textShadowOffsetX: 2,
+                                      textShadowOffsetY: 2
+                                    } : item);
+                                    setDesign({ ...design, elements: updated });
+                                  }}
+                                  className="w-12 rounded border border-stone-200 bg-white py-0.5 text-center text-xs font-bold text-stone-900"
                                 />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const val = Math.min(30, (textEl.textShadowBlur || 0) + 1);
+                                    const updated = design.elements.map(item => item.id === textEl.id ? { 
+                                      ...item, 
+                                      textShadowBlur: val, 
+                                      textShadowColor: item.textShadowColor || '#000000',
+                                      textShadowOffsetX: 2,
+                                      textShadowOffsetY: 2
+                                    } : item);
+                                    setDesign({ ...design, elements: updated });
+                                  }}
+                                  className="w-6 h-6 rounded bg-white border border-stone-200 text-stone-700 font-bold flex items-center justify-center cursor-pointer shrink-0"
+                                >
+                                  <Plus size={11} />
+                                </button>
                                 <input
                                   type="color"
                                   value={textEl.textShadowColor && textEl.textShadowColor.startsWith('#') ? textEl.textShadowColor : '#000000'}
@@ -1054,7 +1136,7 @@ export default function Create() {
                                     const updated = design.elements.map(item => item.id === textEl.id ? { ...item, textShadowColor: val } : item);
                                     setDesign({ ...design, elements: updated });
                                   }}
-                                  className="h-6 w-6 rounded border border-stone-300 bg-white cursor-pointer shrink-0 p-0"
+                                  className="h-6 w-6 rounded border border-stone-300 bg-white cursor-pointer shrink-0 p-0 ml-auto"
                                   title="Shadow Color"
                                 />
                               </div>
@@ -1066,14 +1148,11 @@ export default function Create() {
                                 <span>Glow Radius</span>
                                 <span>{textEl.textGlowRadius || 0}px</span>
                               </div>
-                              <div className="flex items-center gap-2">
-                                <input
-                                  type="range"
-                                  min={0}
-                                  max={25}
-                                  value={textEl.textGlowRadius || 0}
-                                  onChange={(e) => {
-                                    const val = parseInt(e.target.value);
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const val = Math.max(0, (textEl.textGlowRadius || 0) - 1);
                                     const updated = design.elements.map(item => item.id === textEl.id ? { 
                                       ...item, 
                                       textGlowRadius: val, 
@@ -1081,8 +1160,41 @@ export default function Create() {
                                     } : item);
                                     setDesign({ ...design, elements: updated });
                                   }}
-                                  className="w-full accent-amber-500 cursor-pointer"
+                                  className="w-6 h-6 rounded bg-white border border-stone-200 text-stone-700 font-bold flex items-center justify-center cursor-pointer shrink-0"
+                                >
+                                  <Minus size={11} />
+                                </button>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={35}
+                                  value={textEl.textGlowRadius || 0}
+                                  onChange={(e) => {
+                                    const val = parseInt(e.target.value) || 0;
+                                    const updated = design.elements.map(item => item.id === textEl.id ? { 
+                                      ...item, 
+                                      textGlowRadius: Math.max(0, Math.min(35, val)), 
+                                      textGlowColor: item.textGlowColor || '#f59e0b' 
+                                    } : item);
+                                    setDesign({ ...design, elements: updated });
+                                  }}
+                                  className="w-12 rounded border border-stone-200 bg-white py-0.5 text-center text-xs font-bold text-stone-900"
                                 />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const val = Math.min(35, (textEl.textGlowRadius || 0) + 1);
+                                    const updated = design.elements.map(item => item.id === textEl.id ? { 
+                                      ...item, 
+                                      textGlowRadius: val, 
+                                      textGlowColor: item.textGlowColor || '#f59e0b' 
+                                    } : item);
+                                    setDesign({ ...design, elements: updated });
+                                  }}
+                                  className="w-6 h-6 rounded bg-white border border-stone-200 text-stone-700 font-bold flex items-center justify-center cursor-pointer shrink-0"
+                                >
+                                  <Plus size={11} />
+                                </button>
                                 <input
                                   type="color"
                                   value={textEl.textGlowColor || '#f59e0b'}
@@ -1091,7 +1203,7 @@ export default function Create() {
                                     const updated = design.elements.map(item => item.id === textEl.id ? { ...item, textGlowColor: val } : item);
                                     setDesign({ ...design, elements: updated });
                                   }}
-                                  className="h-6 w-6 rounded border border-stone-300 bg-white cursor-pointer shrink-0 p-0"
+                                  className="h-6 w-6 rounded border border-stone-300 bg-white cursor-pointer shrink-0 p-0 ml-auto"
                                   title="Glow Color"
                                 />
                               </div>
