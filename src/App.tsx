@@ -50,6 +50,15 @@ export default function App() {
     let cardParam = searchParams.get('card');
     let viewParam = searchParams.get('view');
 
+    // Check if path is /c/xyz or /v/xyz
+    if (!shareId) {
+      const pathname = window.location.pathname;
+      const pathParts = pathname.split('/').filter(Boolean);
+      if ((pathParts[0] === 'c' || pathParts[0] === 'v') && pathParts[1]) {
+        shareId = pathParts[1];
+      }
+    }
+
     // Fallback to parsing hash fragment (prevents URI_TOO_LONG for large payloads)
     if (!shareId && !cardParam && window.location.hash) {
       const hashContent = window.location.hash.substring(1);

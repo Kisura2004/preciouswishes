@@ -6,7 +6,7 @@ import {
   Key,
   Layout,
   Palette,
-  Sparkles,
+  Smile,
   Plus,
   Trash2,
   Edit2,
@@ -1299,7 +1299,7 @@ export default function Admin() {
             { id: 'overview', label: 'System Overview', icon: Globe },
             { id: 'templates', label: 'Template Studio', icon: Layout },
             { id: 'branding', label: 'Logo & Favicon Branding', icon: Palette },
-            { id: 'elements', label: 'Elements & Stickers', icon: Sparkles },
+            { id: 'elements', label: 'Elements & Stickers', icon: Smile },
             { id: 'admins', label: 'Admin Accounts', icon: Users },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -1355,7 +1355,7 @@ export default function Admin() {
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-bold text-stone-500 uppercase tracking-wider">Custom Elements</span>
                   <div className="p-2 rounded-xl bg-emerald-100 text-emerald-800">
-                    <Sparkles size={18} />
+                    <Smile size={18} />
                   </div>
                 </div>
                 <div className="text-3xl font-serif font-bold text-stone-900">
@@ -2104,7 +2104,7 @@ export default function Admin() {
                   <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
                     <div className="flex items-center justify-between">
                       <h4 className="font-bold uppercase tracking-wider text-[11px] text-stone-700 flex items-center gap-1.5">
-                        <Sparkles size={14} className="text-amber-600" />
+                        <Smile size={14} className="text-amber-600" />
                         <span>Add Direct Stickers / Graphic Photos ({tplStickers.length})</span>
                       </h4>
                       <label className="px-3 py-1.5 rounded-xl bg-stone-900 text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs hover:bg-stone-800 transition">
@@ -2540,7 +2540,7 @@ export default function Admin() {
           <div className="w-full max-w-md bg-white border border-stone-200 rounded-3xl p-6 shadow-2xl space-y-4 animate-fadeIn">
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <h3 className="text-base font-serif font-bold text-stone-900 flex items-center gap-2">
-                <Sparkles size={18} className="text-amber-600" />
+                <Smile size={18} className="text-amber-600" />
                 <span>Add Custom Element / Sticker</span>
               </h3>
               <button

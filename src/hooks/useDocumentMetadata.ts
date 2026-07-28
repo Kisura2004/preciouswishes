@@ -47,10 +47,11 @@ export function useDocumentMetadata({
       canonical.setAttribute('rel', 'canonical');
       document.head.appendChild(canonical);
     }
-    const currentUrl = canonicalUrl || window.location.href.split('?')[0];
+    const cleanPath = window.location.pathname === '/' ? '' : window.location.pathname.replace(/\/+$/, '');
+    const currentUrl = canonicalUrl || `https://preciouswishes.com${cleanPath || '/'}`;
     canonical.setAttribute('href', currentUrl);
 
-    // 4. Set Open Graph (og:title, og:description, og:url, og:image)
+    // 4. Set Open Graph & Twitter URLs
     let ogTitle = document.querySelector('meta[property="og:title"]');
     if (!ogTitle) {
       ogTitle = document.createElement('meta');
@@ -73,7 +74,15 @@ export function useDocumentMetadata({
       ogUrl.setAttribute('property', 'og:url');
       document.head.appendChild(ogUrl);
     }
-    ogUrl.setAttribute('content', window.location.href);
+    ogUrl.setAttribute('content', currentUrl);
+
+    let twUrl = document.querySelector('meta[property="twitter:url"]');
+    if (!twUrl) {
+      twUrl = document.createElement('meta');
+      twUrl.setAttribute('property', 'twitter:url');
+      document.head.appendChild(twUrl);
+    }
+    twUrl.setAttribute('content', currentUrl);
 
     let ogImg = document.querySelector('meta[property="og:image"]');
     if (!ogImg) {

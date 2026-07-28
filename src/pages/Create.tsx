@@ -15,7 +15,7 @@ import {
   Music,
   ArrowRight,
   Search,
-  Sparkles,
+  Heart,
   Camera,
   Upload,
   ChevronDown
@@ -37,6 +37,7 @@ import {
 import { MELODIES } from '../utils/audioSynth';
 import CardWorkspace from '../components/CardWorkspace';
 import CardOpeningSimulation from '../components/CardOpeningSimulation';
+import { CameraSnapModal } from '../components/CameraSnapModal';
 import { serializeCard, compressImageBase64, safeHtml2Canvas } from '../utils';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';
 import { db, doc, setDoc } from '../lib/firebase';
@@ -63,6 +64,9 @@ export default function Create() {
   // Stock Photos Search & Filter
   const [stockSearchQuery, setStockSearchQuery] = useState<string>('');
   const [stockCategoryFilter, setStockCategoryFilter] = useState<string>('all');
+
+  // Camera Modal State
+  const [isCameraModalOpen, setIsCameraModalOpen] = useState<boolean>(false);
 
   // Sharing & Alert States
   const [shareConfig, setShareConfig] = useState<{ url: string; copied: boolean } | null>(null);
@@ -232,17 +236,41 @@ export default function Create() {
     reader.readAsDataURL(file);
   };
 
+  const handleCameraCapture = (dataUrl: string) => {
+    const imgId = 'img_cam_' + Math.random().toString(36).substring(2, 8);
+    const newImg: CardElement = {
+      id: imgId,
+      type: 'image',
+      x: 50,
+      y: 50,
+      rotation: 0,
+      zIndex: design.elements.length + 1,
+      src: dataUrl,
+      width: 140,
+      height: 110,
+      borderRadius: 12
+    };
+    setDesign({ ...design, elements: [...design.elements, newImg] });
+    setSelectedElementId(imgId);
+  };
+
   const generateShareableLink = async () => {
-    const cardId = 'c_' + Math.random().toString(36).substring(2, 8) + Date.now().toString(36);
+    // Generate clean, ultra-short 6-character random alphanumeric ID
+    let shortId = '';
+    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    for (let i = 0; i < 6; i++) {
+      shortId += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+
+    const shortUrl = `${window.location.origin}/c/${shortId}`;
 
     // 1. Save directly to Firebase Firestore collection shared_cards
     try {
-      await setDoc(doc(db, 'shared_cards', cardId), {
-        id: cardId,
+      await setDoc(doc(db, 'shared_cards', shortId), {
+        id: shortId,
         design,
         createdAt: new Date().toISOString()
       });
-      const shortUrl = `${window.location.origin}/?c=${cardId}`;
       await navigator.clipboard.writeText(shortUrl);
       setShareConfig({ url: shortUrl, copied: true });
       return;
@@ -261,9 +289,9 @@ export default function Create() {
       if (response.ok) {
         const data = await response.json();
         if (data && data.id) {
-          const shortUrl = `${window.location.origin}/?c=${data.id}`;
-          await navigator.clipboard.writeText(shortUrl);
-          setShareConfig({ url: shortUrl, copied: true });
+          const apiShortUrl = `${window.location.origin}/c/${data.id}`;
+          await navigator.clipboard.writeText(apiShortUrl);
+          setShareConfig({ url: apiShortUrl, copied: true });
           return;
         }
       }
@@ -271,8 +299,9 @@ export default function Create() {
       // Fallback
     }
 
+    // 3. Serialized parameter fallback
     const serialized = serializeCard(design);
-    const fallbackUrl = `${window.location.origin}/create#card=${serialized}`;
+    const fallbackUrl = `${window.location.origin}/?card=${serialized}`;
     try {
       await navigator.clipboard.writeText(fallbackUrl);
       setShareConfig({ url: fallbackUrl, copied: true });
@@ -366,54 +395,84 @@ export default function Create() {
         
         {/* MODE 1: QUICK BUILD */}
         {mode === 'quick' && (
-          <div className="space-y-6 animate-fadeIn max-w-4xl mx-auto w-full">
+          <div className="space-y-5 animate-fadeIn max-w-4xl mx-auto w-full">
             
-            {/* Header Info */}
-            <div className="bg-white border border-stone-200/80 rounded-3xl p-5 shadow-xs space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-xl font-serif font-bold text-stone-900 flex items-center gap-2">
-                    <Sparkles size={18} className="text-amber-500" />
-                    <span>Quick Wish Card Builder</span>
-                  </h2>
-                  <p className="text-xs text-stone-500 font-light mt-0.5">
-                    Type message text, pick text colors, and tap elements to assemble your card in seconds!
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
+            {/* Quick Presets Bar */}
+            <div className="bg-white border border-stone-200/80 rounded-2xl p-3.5 shadow-2xs flex items-center gap-3 overflow-x-auto scrollbar-none">
+              <span className="text-[11px] font-extrabold uppercase text-stone-400 font-mono shrink-0">Themes:</span>
+              <div className="flex gap-1.5 overflow-x-auto scrollbar-none">
+                {QUICK_BUILD_TEMPLATES.slice(0, 8).map((tpl) => (
                   <button
+                    key={tpl.id}
                     type="button"
-                    onClick={() => setMode('customize')}
-                    className="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border border-stone-200"
+                    onClick={() => setDesign(JSON.parse(JSON.stringify(tpl.design)))}
+                    className="px-3 py-1.5 rounded-xl border border-stone-200 hover:border-amber-400 bg-stone-50 hover:bg-white text-xs font-bold text-stone-700 transition shrink-0 cursor-pointer shadow-3xs flex items-center gap-1.5"
                   >
-                    <Sliders size={13} className="text-amber-600" />
-                    <span>Open Full Customize Studio</span>
+                    <span className="w-2.5 h-2.5 rounded-full border border-stone-300" style={{ background: tpl.design.backgroundGradient || tpl.design.backgroundColor }} />
+                    <span>{tpl.title}</span>
                   </button>
-                </div>
-              </div>
-
-              {/* Quick Preset Theme Base Picker */}
-              <div className="pt-2 border-t border-stone-100 space-y-2">
-                <span className="text-[10px] uppercase font-bold text-stone-400 font-mono tracking-wider block">
-                  Quick Base Theme Presets
-                </span>
-                <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-                  {QUICK_BUILD_TEMPLATES.slice(0, 8).map((tpl) => (
-                    <button
-                      key={tpl.id}
-                      type="button"
-                      onClick={() => setDesign(JSON.parse(JSON.stringify(tpl.design)))}
-                      className="px-3 py-1.5 rounded-xl border border-stone-200 hover:border-amber-400 bg-stone-50 hover:bg-white text-[11px] font-bold text-stone-700 transition shrink-0 cursor-pointer shadow-3xs flex items-center gap-1.5"
-                    >
-                      <span className="w-2.5 h-2.5 rounded-full border border-stone-300" style={{ background: tpl.design.backgroundGradient || tpl.design.backgroundColor }} />
-                      <span>{tpl.title}</span>
-                    </button>
-                  ))}
-                </div>
+                ))}
               </div>
             </div>
 
-            {/* LIVE CARD PREVIEW STAGE */}
+            {/* Primary Quick Build Toolbar */}
+            <div className="bg-white border border-stone-200/90 rounded-2xl p-3 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={handleAddNewText}
+                  className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-3xs active:scale-95"
+                >
+                  <Type size={14} />
+                  <span>Add Text</span>
+                </button>
+
+                <label className="px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 text-stone-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border border-stone-200 shadow-3xs active:scale-95">
+                  <Upload size={14} />
+                  <span>Add Image</span>
+                  <input type="file" accept="image/*" onChange={handlePictureUpload} className="hidden" />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => setIsCameraModalOpen(true)}
+                  className="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-3xs active:scale-95"
+                  title="Snap a photo using desktop webcam or mobile camera"
+                >
+                  <Camera size={14} className="text-amber-400" />
+                  <span>Snap Photo</span>
+                </button>
+
+                <div className="h-4 w-px bg-stone-200 hidden sm:block" />
+
+                {/* Soundtrack Select */}
+                <div className="flex items-center gap-1.5 bg-stone-50 px-2.5 py-1 rounded-xl border border-stone-200">
+                  <Music size={13} className="text-stone-400 shrink-0" />
+                  <select
+                    value={design.musicTrack || 'birthday'}
+                    onChange={(e) => setDesign({ ...design, musicTrack: e.target.value })}
+                    className="bg-transparent text-xs font-bold text-stone-800 focus:outline-none cursor-pointer"
+                  >
+                    {Object.entries(MELODIES).map(([trackKey, trackInfo]) => (
+                      <option key={trackKey} value={trackKey}>{trackInfo.title}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMode('customize')}
+                  className="px-3 py-1.5 rounded-xl text-stone-600 hover:text-stone-900 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                >
+                  <Sliders size={13} />
+                  <span>Full Studio</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Live Canvas Workspace */}
             <div className="border border-stone-200 bg-stone-100/60 rounded-3xl p-4 sm:p-6 shadow-sm flex flex-col items-center justify-center min-h-[380px] sm:min-h-[460px] relative">
               <CardWorkspace
                 design={design}
@@ -423,239 +482,251 @@ export default function Create() {
               />
             </div>
 
-            {/* QUICK CONTROL PANEL */}
-            <div className="bg-white border border-stone-200 rounded-3xl p-6 shadow-sm space-y-6">
-              
-              {/* SECTION 1: SELECT & EDIT MESSAGE TEXT */}
-              <div className="space-y-3">
-                <div className="flex justify-between items-center border-b border-stone-100 pb-2">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-stone-900 font-serif flex items-center gap-1.5">
-                    <Type size={14} className="text-amber-600" />
-                    <span>1. Select & Type Message Text</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleAddNewText}
-                    className="text-[11px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-3 py-1 rounded-xl transition flex items-center gap-1 cursor-pointer"
-                  >
-                    <Plus size={12} />
-                    <span>Add Extra Text Box</span>
-                  </button>
-                </div>
+            {/* Contextual Inspector Panel: Appears ONLY when an element is clicked */}
+            {selectedElementId ? (
+              (() => {
+                const selEl = design.elements.find(e => e.id === selectedElementId);
+                if (!selEl) return null;
 
-                {/* Quick Message Wish Suggestions */}
-                <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold text-stone-400 font-mono uppercase">Quick Wish Presets</span>
-                  <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                    {[
-                      "Happy Birthday! Wishing you joy & happiness! 🎉",
-                      "Congratulations on your special day! So proud of you! ✨",
-                      "Thank you for everything! You are truly appreciated ❤️",
-                      "Thinking of you today & sending big warm hugs! 🌸",
-                      "With all my love & best wishes always! 💖"
-                    ].map((msg) => (
-                      <button
-                        key={msg}
-                        type="button"
-                        onClick={() => {
-                          const updated = design.elements.map(el => el.type === 'text' ? { ...el, text: msg } : el);
-                          setDesign({ ...design, elements: updated });
-                        }}
-                        className="px-3 py-1.5 rounded-xl border border-stone-200 hover:border-amber-400 bg-stone-50 hover:bg-amber-50 text-[11px] text-stone-700 font-medium transition shrink-0 cursor-pointer text-left line-clamp-1"
-                      >
-                        {msg}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Text Box Editors */}
-                <div className="space-y-3 pt-1">
-                  {design.elements.filter(el => el.type === 'text').map((textEl, idx) => (
-                    <div key={textEl.id} className="p-3.5 border border-stone-200/90 rounded-2xl bg-stone-50/70 space-y-2">
-                      <div className="flex justify-between items-center">
-                        <span className="text-[10px] font-extrabold text-stone-500 font-mono uppercase">
-                          Message Box #{idx + 1}
+                if (selEl.type === 'text') {
+                  return (
+                    <div className="bg-white border-2 border-amber-400/80 rounded-3xl p-5 shadow-md space-y-4 animate-fadeIn">
+                      <div className="flex justify-between items-center border-b border-stone-100 pb-2">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-stone-900 font-serif flex items-center gap-1.5">
+                          <Type size={14} className="text-amber-600" />
+                          <span>Edit Selected Text Box</span>
                         </span>
                         <button
                           type="button"
-                          onClick={() => setDesign({ ...design, elements: design.elements.filter(item => item.id !== textEl.id) })}
-                          className="text-red-500 hover:text-red-700 text-xs font-bold"
-                          title="Delete message"
+                          onClick={() => {
+                            setDesign({ ...design, elements: design.elements.filter(item => item.id !== selEl.id) });
+                            setSelectedElementId(null);
+                          }}
+                          className="text-red-500 hover:text-red-700 text-xs font-bold flex items-center gap-1 cursor-pointer"
                         >
                           <Trash2 size={13} />
+                          <span>Delete Text</span>
                         </button>
                       </div>
+
+                      {/* Text Area */}
                       <textarea
                         rows={2}
-                        value={textEl.text || ''}
+                        value={selEl.text || ''}
                         onChange={(e) => {
-                          const updated = design.elements.map(item => item.id === textEl.id ? { ...item, text: e.target.value } : item);
+                          const updated = design.elements.map(item => item.id === selEl.id ? { ...item, text: e.target.value } : item);
                           setDesign({ ...design, elements: updated });
                         }}
-                        className="w-full rounded-xl border border-stone-200 bg-white p-3 text-xs text-stone-900 font-medium focus:outline-none focus:ring-2 focus:ring-amber-400 shadow-3xs"
-                        placeholder="Type message text..."
+                        className="w-full rounded-2xl border border-stone-200 bg-stone-50 p-3 text-xs text-stone-900 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400 shadow-3xs"
+                        placeholder="Type your message text..."
                       />
-                    </div>
-                  ))}
-                </div>
-              </div>
 
-              {/* SECTION 2: SELECT MESSAGE TEXT COLORS */}
-              <div className="space-y-3 pt-2 border-t border-stone-100">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-stone-900 font-serif flex items-center gap-1.5">
-                    <Palette size={14} className="text-amber-600" />
-                    <span>2. Select Message Text Colors</span>
-                  </span>
-                  <span className="text-[10px] text-stone-400 font-mono">Applies to card text</span>
-                </div>
+                      {/* Quick Wish Suggestions */}
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-bold text-stone-400 font-mono uppercase block">Quick Wishes:</span>
+                        <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+                          {[
+                            "Happy Birthday! Wishing you joy & happiness! 🎉",
+                            "Congratulations on your special day! So proud of you! ✨",
+                            "Thank you for everything! You are truly appreciated ❤️",
+                            "Thinking of you today & sending big warm hugs! 🌸",
+                            "With all my love & best wishes always! 💖"
+                          ].map((msg) => (
+                            <button
+                              key={msg}
+                              type="button"
+                              onClick={() => {
+                                const updated = design.elements.map(item => item.id === selEl.id ? { ...item, text: msg } : item);
+                                setDesign({ ...design, elements: updated });
+                              }}
+                              className="px-2.5 py-1 rounded-lg border border-stone-200 hover:border-amber-400 bg-stone-50 text-[11px] text-stone-700 transition shrink-0 cursor-pointer truncate max-w-xs"
+                            >
+                              {msg}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
 
-                <div className="flex items-center gap-2 flex-wrap bg-stone-50 p-3 rounded-2xl border border-stone-200/80">
-                  <span className="text-[10px] font-bold text-stone-500 uppercase font-mono mr-1">Text Swatches:</span>
-                  {[
-                    { name: 'Midnight', hex: '#1C1917' },
-                    { name: 'Royal Gold', hex: '#B45309' },
-                    { name: 'Crimson Red', hex: '#DC2626' },
-                    { name: 'Emerald', hex: '#047857' },
-                    { name: 'Sapphire', hex: '#1D4ED8' },
-                    { name: 'Violet', hex: '#6D28D9' },
-                    { name: 'Rose Pink', hex: '#BE185D' },
-                    { name: 'Pure White', hex: '#FFFFFF' }
-                  ].map((c) => (
-                    <button
-                      key={c.hex}
-                      type="button"
-                      onClick={() => {
-                        const updated = design.elements.map(el => el.type === 'text' ? { ...el, color: c.hex } : el);
-                        setDesign({ ...design, elements: updated });
-                      }}
-                      className="w-7 h-7 rounded-lg border border-stone-300 shadow-3xs transition hover:scale-110 cursor-pointer relative"
-                      style={{ backgroundColor: c.hex }}
-                      title={`Set message text color to ${c.name}`}
-                    />
-                  ))}
+                      {/* Text Properties Row */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                        {/* Font Style */}
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold text-stone-400 font-mono uppercase block">Font</label>
+                          <select
+                            value={selEl.fontFamily || 'font-sans'}
+                            onChange={(e) => {
+                              const updated = design.elements.map(item => item.id === selEl.id ? { ...item, fontFamily: e.target.value } : item);
+                              setDesign({ ...design, elements: updated });
+                            }}
+                            className="w-full rounded-xl border border-stone-200 bg-white p-2 text-xs font-bold text-stone-800"
+                          >
+                            {FONTS_LIST.map(f => (
+                              <option key={f.id} value={f.styleName}>{f.label}</option>
+                            ))}
+                          </select>
+                        </div>
 
-                  {/* Custom Color Wheel for Text */}
-                  <div className="flex items-center gap-1 pl-2 border-l border-stone-200">
-                    <input
-                      type="color"
-                      value={design.elements.find(el => el.type === 'text')?.color || '#1c1917'}
-                      onChange={(e) => {
-                        const newColor = e.target.value.toUpperCase();
-                        const updated = design.elements.map(el => el.type === 'text' ? { ...el, color: newColor } : el);
-                        setDesign({ ...design, elements: updated });
-                      }}
-                      className="w-7 h-7 rounded-lg cursor-pointer border border-stone-300 p-0.5"
-                      title="Pick custom text color wheel"
-                    />
-                    <span className="text-[10px] font-mono font-bold text-stone-500 uppercase">Custom Color</span>
-                  </div>
-                </div>
-              </div>
+                        {/* Font Size Slider */}
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold text-stone-400 font-mono uppercase flex justify-between">
+                            <span>Size</span>
+                            <span>{selEl.fontSize || 18}px</span>
+                          </label>
+                          <input
+                            type="range"
+                            min={10}
+                            max={64}
+                            value={selEl.fontSize || 18}
+                            onChange={(e) => {
+                              const val = parseInt(e.target.value);
+                              const updated = design.elements.map(item => item.id === selEl.id ? { ...item, fontSize: val } : item);
+                              setDesign({ ...design, elements: updated });
+                            }}
+                            className="w-full accent-amber-500 cursor-pointer"
+                          />
+                        </div>
 
-              {/* SECTION 3: ADD ELEMENTS (STICKERS, STAMPS, PHOTOS, SOUNDTRACK, ENVELOPE) */}
-              <div className="space-y-4 pt-2 border-t border-stone-100">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-stone-900 font-serif flex items-center gap-1.5 block">
-                  <Plus size={14} className="text-amber-600" />
-                  <span>3. Add Elements & Media</span>
-                </span>
-
-                {/* Sub-grid: Stickers, Photos, Music */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  
-                  {/* Quick Stickers & Stamps */}
-                  <div className="bg-stone-50 p-3.5 rounded-2xl border border-stone-200/80 space-y-2">
-                    <span className="text-[10px] font-bold text-stone-500 font-mono uppercase block">
-                      Tap Sticker to Add on Card
-                    </span>
-                    <div className="grid grid-cols-5 gap-1.5">
-                      {['🎂', '🎉', '🎁', '💖', '🌸', '✨', '🎈', '💐', '🍾', '🐾', '👑', '💌', '🌟', '🍰', '🥂'].map((emoji) => (
-                        <button
-                          key={emoji}
-                          type="button"
-                          onClick={() => handleAddSticker(emoji)}
-                          className="h-9 rounded-xl border border-stone-200 bg-white hover:bg-amber-50 hover:border-amber-300 text-xl flex items-center justify-center transition cursor-pointer shadow-3xs"
-                          title={`Add ${emoji}`}
-                        >
-                          {emoji}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Quick Photo Upload & Soundtrack */}
-                  <div className="bg-stone-50 p-3.5 rounded-2xl border border-stone-200/80 space-y-3 flex flex-col justify-between">
-                    <div className="space-y-2">
-                      <span className="text-[10px] font-bold text-stone-500 font-mono uppercase block">
-                        Add Photo / Snap Picture
-                      </span>
-                      <div className="flex gap-2">
-                        <label className="flex-1 py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-3xs">
-                          <Camera size={13} />
-                          <span>Snap Photo</span>
-                          <input type="file" accept="image/*" capture="environment" onChange={handlePictureUpload} className="hidden" />
-                        </label>
-                        <label className="flex-1 py-2 px-3 rounded-xl bg-white hover:bg-stone-100 text-stone-800 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border border-stone-200 shadow-3xs">
-                          <Upload size={13} />
-                          <span>Upload Photo</span>
-                          <input type="file" accept="image/*" onChange={handlePictureUpload} className="hidden" />
-                        </label>
+                        {/* Color Swatches */}
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold text-stone-400 font-mono uppercase block">Color</label>
+                          <div className="flex items-center gap-1.5">
+                            {['#1C1917', '#B45309', '#DC2626', '#047857', '#1D4ED8', '#6D28D9', '#FFFFFF'].map((hex) => (
+                              <button
+                                key={hex}
+                                type="button"
+                                onClick={() => {
+                                  const updated = design.elements.map(item => item.id === selEl.id ? { ...item, color: hex } : item);
+                                  setDesign({ ...design, elements: updated });
+                                }}
+                                className="w-6 h-6 rounded-md border border-stone-300 transition hover:scale-110 cursor-pointer"
+                                style={{ backgroundColor: hex }}
+                              />
+                            ))}
+                            <input
+                              type="color"
+                              value={selEl.color || '#1C1917'}
+                              onChange={(e) => {
+                                const val = e.target.value.toUpperCase();
+                                const updated = design.elements.map(item => item.id === selEl.id ? { ...item, color: val } : item);
+                                setDesign({ ...design, elements: updated });
+                              }}
+                              className="w-6 h-6 rounded-md cursor-pointer border border-stone-300 p-0"
+                            />
+                          </div>
+                        </div>
                       </div>
                     </div>
+                  );
+                }
 
-                    <div className="space-y-1.5 pt-2 border-t border-stone-200/60">
-                      <span className="text-[10px] font-bold text-stone-500 font-mono uppercase block">
-                        Background Music
-                      </span>
-                      <select
-                        value={design.musicTrack || 'birthday'}
-                        onChange={(e) => setDesign({ ...design, musicTrack: e.target.value })}
-                        className="w-full py-1.5 px-2.5 rounded-xl border border-stone-200 bg-white text-xs font-bold text-stone-800 focus:outline-none"
-                      >
-                        {Object.entries(MELODIES).map(([trackKey, trackInfo]) => (
-                          <option key={trackKey} value={trackKey}>{trackInfo.title}</option>
-                        ))}
-                      </select>
+                if (selEl.type === 'image' || selEl.type === 'sticker') {
+                  return (
+                    <div className="bg-white border-2 border-amber-400/80 rounded-3xl p-5 shadow-md space-y-4 animate-fadeIn">
+                      <div className="flex justify-between items-center border-b border-stone-100 pb-2">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-stone-900 font-serif flex items-center gap-1.5">
+                          <ImageIcon size={14} className="text-amber-600" />
+                          <span>Edit Selected Image / Sticker</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDesign({ ...design, elements: design.elements.filter(item => item.id !== selEl.id) });
+                            setSelectedElementId(null);
+                          }}
+                          className="text-red-500 hover:text-red-700 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Trash2 size={13} />
+                          <span>Delete Element</span>
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        {/* Scale / Size */}
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold text-stone-400 font-mono uppercase flex justify-between">
+                            <span>Size Scale</span>
+                            <span>{selEl.width || selEl.fontSize || 100}px</span>
+                          </label>
+                          <input
+                            type="range"
+                            min={30}
+                            max={300}
+                            value={selEl.width || selEl.fontSize || 100}
+                            onChange={(e) => {
+                              const val = parseInt(e.target.value);
+                              const updated = design.elements.map(item => {
+                                if (item.id === selEl.id) {
+                                  return item.type === 'sticker'
+                                    ? { ...item, fontSize: val }
+                                    : { ...item, width: val, height: Math.round(val * 0.8) };
+                                }
+                                return item;
+                              });
+                              setDesign({ ...design, elements: updated });
+                            }}
+                            className="w-full accent-amber-500 cursor-pointer"
+                          />
+                        </div>
+
+                        {/* Rotation */}
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold text-stone-400 font-mono uppercase flex justify-between">
+                            <span>Rotation</span>
+                            <span>{selEl.rotation || 0}°</span>
+                          </label>
+                          <input
+                            type="range"
+                            min={-180}
+                            max={180}
+                            value={selEl.rotation || 0}
+                            onChange={(e) => {
+                              const val = parseInt(e.target.value);
+                              const updated = design.elements.map(item => item.id === selEl.id ? { ...item, rotation: val } : item);
+                              setDesign({ ...design, elements: updated });
+                            }}
+                            className="w-full accent-amber-500 cursor-pointer"
+                          />
+                        </div>
+
+                        {/* Actions */}
+                        <div className="flex items-center gap-2 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => setIsCameraModalOpen(true)}
+                            className="flex-1 py-2 px-3 rounded-xl bg-stone-900 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-3xs"
+                          >
+                            <Camera size={13} className="text-amber-400" />
+                            <span>Snap New Photo</span>
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  );
+                }
 
+                return null;
+              })()
+            ) : (
+              /* Helper when no element is selected */
+              <div className="bg-white/80 border border-stone-200/80 rounded-2xl p-4 text-center space-y-2 shadow-2xs">
+                <p className="text-xs text-stone-600 font-medium">
+                  💡 <span className="font-bold text-stone-800">Quick Builder Tip:</span> Tap any text, image, or sticker on the card preview to edit properties or delete.
+                </p>
+                <div className="flex justify-center items-center gap-1.5 pt-1">
+                  <span className="text-[10px] font-bold text-stone-400 font-mono uppercase">Quick Stickers:</span>
+                  {['🎂', '🎉', '🎁', '💖', '🌸', '✨', '🎈', '💐'].map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => handleAddSticker(emoji)}
+                      className="w-7 h-7 rounded-lg border border-stone-200 bg-stone-50 hover:bg-amber-50 hover:border-amber-300 text-base flex items-center justify-center transition cursor-pointer"
+                    >
+                      {emoji}
+                    </button>
+                  ))}
                 </div>
               </div>
-
-              {/* ACTION FOOTER BAR */}
-              <div className="pt-4 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={executeDownloadImage}
-                  className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border border-stone-200"
-                >
-                  <Download size={14} />
-                  <span>Download Card PNG</span>
-                </button>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setMode('customize')}
-                    className="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Sliders size={14} />
-                    <span>Advanced Customize</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => generateShareableLink()}
-                    className="px-6 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm"
-                  >
-                    <Send size={14} />
-                    <span>Get Share Link</span>
-                  </button>
-                </div>
-              </div>
-
-            </div>
+            )}
 
           </div>
         )}
@@ -722,7 +793,12 @@ export default function Create() {
                   design={design}
                   onUpdateDesign={setDesign}
                   selectedElementId={selectedElementId}
-                  onSelectElement={setSelectedElementId}
+                  onSelectElement={(id) => {
+                    setSelectedElementId(id);
+                    if (id === null) {
+                      setActiveStudioTab('style');
+                    }
+                  }}
                 />
               ) : (
                 <CardOpeningSimulation design={design} onUpdateDesign={setDesign} />
@@ -732,11 +808,15 @@ export default function Create() {
             {/* CANVAS ACTIONS TOOLBAR */}
             <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-stone-200 p-4 rounded-2xl shadow-2xs">
               <div className="flex items-center gap-2">
-                <label className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-3xs active:scale-95" title="Take a photo with camera">
+                <button
+                  type="button"
+                  onClick={() => setIsCameraModalOpen(true)}
+                  className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-3xs active:scale-95"
+                  title="Snap photo with camera or webcam"
+                >
                   <Camera size={14} />
                   <span>Snap Photo</span>
-                  <input type="file" accept="image/*" capture="environment" onChange={handlePictureUpload} className="hidden" />
-                </label>
+                </button>
                 <span className="text-xs text-stone-500 font-light hidden sm:inline">
                   Click/tap any element on the card to edit, scale, rotate, or layer
                 </span>
@@ -940,11 +1020,15 @@ export default function Create() {
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <label className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-3xs active:scale-95" title="Take a picture using camera">
+                      <button
+                        type="button"
+                        onClick={() => setIsCameraModalOpen(true)}
+                        className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-3xs active:scale-95"
+                        title="Take a picture using webcam or mobile camera"
+                      >
                         <Camera size={13} />
                         <span>Snap Photo</span>
-                        <input type="file" accept="image/*" capture="environment" onChange={handlePictureUpload} className="hidden" />
-                      </label>
+                      </button>
                       <label className="px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 text-stone-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border border-stone-200 active:scale-95 shadow-3xs" title="Upload photo from gallery">
                         <Upload size={13} />
                         <span>Upload</span>
@@ -1210,6 +1294,13 @@ export default function Create() {
           </div>
         </div>
       )}
+
+      {/* CAMERA SNAP MODAL FOR DESKTOP & MOBILE */}
+      <CameraSnapModal
+        isOpen={isCameraModalOpen}
+        onClose={() => setIsCameraModalOpen(false)}
+        onCapture={handleCameraCapture}
+      />
 
     </div>
   );

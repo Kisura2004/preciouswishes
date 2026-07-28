@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pipette, Sparkles, Grid, Palette, Image as ImageIcon, Check, RefreshCw, Upload, Sun, Moon, Heart } from 'lucide-react';
+import { Pipette, Paintbrush, Grid, Palette, Image as ImageIcon, Check, RefreshCw, Upload, Sun, Moon, Heart } from 'lucide-react';
 import { CardDesign } from '../types';
 
 interface ColorAndStyleStudioProps {
@@ -136,7 +136,7 @@ export const ColorAndStyleStudio: React.FC<ColorAndStyleStudioProps> = ({
             activeTab === 'gradients' ? 'bg-white text-stone-900 shadow-3xs font-extrabold' : 'hover:text-stone-900'
           }`}
         >
-          <Sparkles size={13} className="text-amber-600" />
+          <Paintbrush size={13} className="text-amber-600" />
           <span>Gradients</span>
         </button>
         <button
@@ -361,7 +361,7 @@ export const ColorAndStyleStudio: React.FC<ColorAndStyleStudioProps> = ({
                 onClick={applyCustomGradient}
                 className="flex-1 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition cursor-pointer shadow-3xs flex items-center justify-center gap-1.5"
               >
-                <Sparkles size={13} className="text-amber-400" />
+                <Paintbrush size={13} className="text-amber-400" />
                 <span>Apply Custom Gradient</span>
               </button>
             </div>

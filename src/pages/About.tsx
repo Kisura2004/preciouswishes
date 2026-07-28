@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, Shield, Music, Compass, Sparkles } from 'lucide-react';
+import { Heart, Shield, Music, Compass, Star } from 'lucide-react';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';
 
 export default function About() {
@@ -80,7 +80,7 @@ export default function About() {
             to="/create"
             className="inline-flex items-center gap-1.5 rounded-full bg-stone-950 text-white hover:bg-stone-900 px-8 py-3.5 text-xs font-bold transition shadow-xs cursor-pointer active:scale-97"
           >
-            <Sparkles size={11} className="text-amber-300" />
+            <Star size={11} className="text-amber-300" />
             <span>Launch Card Studio</span>
           </Link>
         </div>

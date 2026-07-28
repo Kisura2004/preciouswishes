@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Sparkles, Calendar, Heart, GraduationCap, Gift, Smile, Award, Flame, Sun, AlertTriangle } from 'lucide-react';
+import { Star, Calendar, Heart, GraduationCap, Gift, Smile, Award, Flame, Sun, AlertTriangle } from 'lucide-react';
 import { OCCASIONS_LIST } from '../constants';
 import EmojiImage from '../components/EmojiImage';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';

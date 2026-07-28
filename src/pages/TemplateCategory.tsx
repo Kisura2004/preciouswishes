@@ -1,6 +1,6 @@
 import React from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Sparkles, Calendar, Heart, FileText, ArrowLeft, Copy, Check } from 'lucide-react';
+import { Star, Calendar, Heart, FileText, ArrowLeft, Copy, Check } from 'lucide-react';
 import { OCCASIONS_LIST, TEMPLATES_PRESETS } from '../constants';
 import EmojiImage from '../components/EmojiImage';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';

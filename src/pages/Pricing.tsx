@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Sparkles, AlertCircle, HelpCircle } from 'lucide-react';
+import { Check, Star, AlertCircle, HelpCircle } from 'lucide-react';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';
 
 export default function Pricing() {
@@ -120,7 +120,7 @@ export default function Pricing() {
                     : 'bg-stone-50 border border-stone-250 hover:bg-stone-100 text-stone-800'
                 }`}
               >
-                {tier.primary && <Sparkles size={11} className="text-amber-300" />}
+                {tier.primary && <Star size={11} className="text-amber-300" />}
                 <span>{tier.cta}</span>
               </Link>
             </div>

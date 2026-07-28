@@ -592,6 +592,139 @@ Requirements:
   }
 });
 
+// SEO & Protocol Redirect Middleware
+app.use((req, res, next) => {
+  // 1. HTTP to HTTPS redirect for production domains
+  if (req.headers['x-forwarded-proto'] === 'http' && req.headers.host && !req.headers.host.includes('localhost') && !req.headers.host.includes('127.0.0.1')) {
+    return res.redirect(301, `https://${req.headers.host}${req.url}`);
+  }
+
+  // 2. Trailing slash normalization for non-root paths (e.g. /about/ -> /about)
+  if (req.path.length > 1 && req.path.endsWith('/')) {
+    const query = req.url.slice(req.path.length);
+    const safePath = req.path.slice(0, -1);
+    return res.redirect(301, safePath + query);
+  }
+
+  next();
+});
+
+// Route SEO Metadata Map
+const ROUTE_SEO: Record<string, { title: string; description: string }> = {
+  "/": {
+    title: "E Cards & Wish Cards Maker | Free Digital Greeting Cards & E-Wish Cards",
+    description: "Create and send free e cards, wish cards, and custom digital greeting cards online. Choose from templates for birthdays, holidays, anniversaries, and weddings with music and instant link sharing."
+  },
+  "/create": {
+    title: "Create E-Card & Custom Wish Card Builder | PreciousWishes",
+    description: "Design your personalized digital wish card with custom text, 3D folding animation, stickers, music, and instant shareable link."
+  },
+  "/templates": {
+    title: "Free E-Card & Wish Card Templates Gallery | PreciousWishes",
+    description: "Browse curated digital greeting card templates for birthdays, weddings, anniversaries, holidays, thank you notes, and congratulations."
+  },
+  "/templates/birthday": {
+    title: "Free Birthday E-Cards & Wish Card Templates | PreciousWishes",
+    description: "Send beautiful personalized birthday wish cards online with music, custom messages, and interactive 3D envelope animation."
+  },
+  "/templates/wedding": {
+    title: "Wedding E-Cards & Custom Wish Cards Templates | PreciousWishes",
+    description: "Celebrate love with elegant digital wedding e-cards, customizable background music, and heartfelt congratulations wishes."
+  },
+  "/templates/anniversary": {
+    title: "Anniversary E-Cards & Wish Cards Templates | PreciousWishes",
+    description: "Send romantic digital anniversary cards with custom music, beautiful fonts, and interactive envelope animation."
+  },
+  "/templates/christmas": {
+    title: "Christmas & Holiday E-Cards Templates | PreciousWishes",
+    description: "Spread festive cheer with Christmas e-cards, holiday wish templates, ambient soundscapes, and digital envelopes."
+  },
+  "/templates/graduation": {
+    title: "Graduation E-Cards & Wish Card Templates | PreciousWishes",
+    description: "Celebrate academic milestones with digital graduation greeting cards, custom messages, and joyful music."
+  },
+  "/templates/get-well": {
+    title: "Get Well Soon Digital Wish Cards Templates | PreciousWishes",
+    description: "Send warm, comforting get-well e-cards with soothing soundscapes and heartfelt encouragement."
+  },
+  "/templates/thank-you": {
+    title: "Thank You E-Cards & Digital Wish Cards | PreciousWishes",
+    description: "Express sincere gratitude with custom thank you e-cards, elegant designs, and instant sharing links."
+  },
+  "/templates/congratulations": {
+    title: "Congratulations Digital Wish Cards | PreciousWishes",
+    description: "Congratulate friends and family on special achievements with animated digital greeting cards."
+  },
+  "/pricing": {
+    title: "Pricing & Features | 100% Free E-Card Maker | PreciousWishes",
+    description: "Create and share unlimited digital e-cards and wish cards completely free. Explore premium features and template options."
+  },
+  "/about": {
+    title: "About PreciousWishes | Free Digital E-Cards & Wish Cards",
+    description: "Learn about PreciousWishes, our mission to make online wish card creation fast, memorable, interactive, and 100% free."
+  },
+  "/contact": {
+    title: "Contact Us | PreciousWishes Customer Support",
+    description: "Have questions or feedback? Contact the PreciousWishes team for support with custom e-cards, templates, or account queries."
+  },
+  "/faq": {
+    title: "Frequently Asked Questions | PreciousWishes E-Cards",
+    description: "Find answers to common questions about creating, customizing, sending, and receiving digital wish cards on PreciousWishes."
+  },
+  "/privacy-policy": {
+    title: "Privacy Policy | PreciousWishes",
+    description: "Read the PreciousWishes privacy policy to understand how we protect user data and ensure secure digital card sharing."
+  },
+  "/terms-of-service": {
+    title: "Terms of Service | PreciousWishes",
+    description: "Review the terms and conditions for creating, sharing, and using digital wish cards on PreciousWishes."
+  },
+  "/blog": {
+    title: "Greeting Card Etiquette, Design & Audio Blog | PreciousWishes",
+    description: "Read insights on writing heartfelt birthday wishes, choosing ambient soundscapes, and designing digital e-cards."
+  },
+  "/blog/how-to-write-touching-birthday-wishes": {
+    title: "How to Write a Heartfelt Birthday Wish: Etiquette Guide | PreciousWishes",
+    description: "Expert tips on writing meaningful birthday messages for friends, family, and loved ones with templates and examples."
+  },
+  "/blog/the-art-of-modern-digital-greeting-cards": {
+    title: "The Art of Modern Digital Greeting Cards | PreciousWishes",
+    description: "Explore the design psychology behind 3D folding cards, ambient audio, and visual physics in digital e-cards."
+  },
+  "/blog/choosing-ambient-soundscapes-for-greetings": {
+    title: "Choosing Ambient Soundscapes for E-Cards | PreciousWishes",
+    description: "Learn how synthesized background music and audio loops enhance the emotional impact of online wish cards."
+  }
+};
+
+function renderHtmlWithSeo(reqPath: string, rawHtml: string): string {
+  const cleanPath = reqPath === "/" ? "" : reqPath.replace(/\/+$/, "");
+  const canonicalUrl = `https://preciouswishes.com${cleanPath || "/"}`;
+  const seo = ROUTE_SEO[cleanPath || "/"] || {
+    title: "E Cards & Wish Cards Maker | Free Digital Greeting Cards & E-Wish Cards",
+    description: "Create and send free e cards, wish cards, and custom digital greeting cards online with music and instant link sharing."
+  };
+
+  let html = rawHtml;
+
+  if (html.includes("<title>")) {
+    html = html.replace(/<title>.*?<\/title>/s, `<title>${seo.title}</title>`);
+  }
+
+  if (html.includes('name="description"')) {
+    html = html.replace(/<meta name="description" content=".*?" \/>/s, `<meta name="description" content="${seo.description}" />`);
+  }
+
+  const canonicalTag = `<link rel="canonical" href="${canonicalUrl}" />`;
+  const ogUrlTag = `<meta property="og:url" content="${canonicalUrl}" />`;
+  const twUrlTag = `<meta property="twitter:url" content="${canonicalUrl}" />`;
+
+  const headInjection = `\n    ${canonicalTag}\n    ${ogUrlTag}\n    ${twUrlTag}\n  </head>`;
+  html = html.replace("</head>", headInjection);
+
+  return html;
+}
+
 // Vite integration & Startup Command
 async function run() {
   if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
@@ -600,11 +733,31 @@ async function run() {
       appType: "spa",
     });
     app.use(vite.middlewares);
+    app.use("*", async (req, res, next) => {
+      if (req.originalUrl.startsWith("/api")) return next();
+      try {
+        const indexPath = path.join(process.cwd(), "index.html");
+        let template = fs.readFileSync(indexPath, "utf8");
+        template = await vite.transformIndexHtml(req.originalUrl, template);
+        const html = renderHtmlWithSeo(req.path, template);
+        res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(html);
+      } catch (e: any) {
+        vite.ssrFixStacktrace(e);
+        next(e);
+      }
+    });
   } else {
     const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
-    app.get("*", (req, res) => {
-      res.sendFile(path.join(distPath, "index.html"));
+    app.use(express.static(distPath, { index: false }));
+    app.get("*", (req, res, next) => {
+      if (req.path.startsWith("/api")) return next();
+      const indexPath = path.join(distPath, "index.html");
+      if (fs.existsSync(indexPath)) {
+        const template = fs.readFileSync(indexPath, "utf8");
+        const html = renderHtmlWithSeo(req.path, template);
+        return res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).end(html);
+      }
+      res.sendFile(indexPath);
     });
   }
 

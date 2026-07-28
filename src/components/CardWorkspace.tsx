@@ -6,7 +6,6 @@ import {
   Smile, 
   Scale 
 } from 'lucide-react';
-import { ColorAndStyleStudio } from './ColorAndStyleStudio';
 import { CardDesign, CardElement, CardOccasion } from '../types';
 import { FONTS_LIST, STICKERS_GALLERY, RATIO_PROFILES } from '../constants';
 import EmojiImage from './EmojiImage';
@@ -453,7 +452,7 @@ export default function CardWorkspace({
     <div className={readOnly ? "flex flex-col items-center justify-center w-full" : "grid gap-6 lg:grid-cols-12 items-start text-stone-800"} onMouseUp={readOnly ? undefined : handleDragEnd}>
       
       {/* LEFT: WORKSPACE CANVAS PREVIEW (8/12 divisions or full centered width) */}
-      <div className={readOnly ? "w-full max-w-xl flex flex-col items-center" : "lg:col-span-8 flex flex-col items-center"}>
+      <div className={readOnly ? "w-full max-w-xl flex flex-col items-center" : (activeElement ? "lg:col-span-8 flex flex-col items-center" : "lg:col-span-12 max-w-3xl mx-auto flex flex-col items-center w-full")}>
         
         {/* CARD RATIO SELECTOR - RIGHT ABOVE CANVAS */}
         {!readOnly && (
@@ -836,12 +835,11 @@ export default function CardWorkspace({
         </div>
       </div>
 
-      {/* RIGHT: ATTRIBUTES CONTROL PANEL (4/12 divisions) */}
-      {!readOnly && (
+      {/* RIGHT: ATTRIBUTES CONTROL PANEL (4/12 divisions when element selected) */}
+      {!readOnly && activeElement && (
         <div className="lg:col-span-4 space-y-4">
         
-        {activeElement ? (
-          /* Parameter configurator */
+          {/* Parameter configurator */}
           <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs space-y-5 animate-fadeIn text-stone-850">
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <div className="flex gap-2.5 items-center">
@@ -1034,29 +1032,7 @@ export default function CardWorkspace({
               </div>
             </div>
           </div>
-        ) : (
-          /* Neutral state - Card Canvas Theme & Background Studio */
-          <div className="rounded-3xl border border-stone-200 bg-white p-5 shadow-xs space-y-4 animate-fadeIn font-sans">
-            <div className="border-b border-stone-100 pb-2">
-              <p className="font-extrabold text-stone-900 text-xs font-serif">Canvas Theme & Background Studio</p>
-              <p className="text-[10px] text-stone-500 font-light mt-0.5">
-                Customize solid hex colors, gradients, grid lines, and pattern overlays for your card canvas.
-              </p>
-            </div>
-
-            {onUpdateDesign ? (
-              <ColorAndStyleStudio
-                design={design}
-                onChangeDesign={(updated) => onUpdateDesign({ ...design, ...updated })}
-              />
-            ) : (
-              <p className="text-[10px] text-stone-400 italic">
-                Click any text message or sticker to edit properties.
-              </p>
-            )}
-          </div>
-        )}
-      </div>
+        </div>
       )}
 
     </div>
