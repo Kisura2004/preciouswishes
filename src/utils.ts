@@ -1,4 +1,5 @@
-import { CardDesign } from './types';
+import React from 'react';
+import { CardDesign, CardElement } from './types';
 import LZString from 'lz-string';
 import html2canvas from 'html2canvas';
 
@@ -342,4 +343,40 @@ export async function safeHtml2Canvas(element: HTMLElement, options: any): Promi
       }
     }
   }
+}
+
+/**
+ * Builds CSS style properties for a text element including font size, color, alignment,
+ * gradient text, drop shadow, border outline, and glow effects.
+ */
+export function buildTextStyle(el: CardElement): React.CSSProperties {
+  const isGradient = !!el.textGradient && el.textGradient !== 'none';
+
+  // Text Shadow & Glow
+  const shadowParts: string[] = [];
+  if (el.textShadowColor && (el.textShadowBlur || el.textShadowOffsetX || el.textShadowOffsetY)) {
+    shadowParts.push(`${el.textShadowOffsetX || 2}px ${el.textShadowOffsetY || 2}px ${el.textShadowBlur || 4}px ${el.textShadowColor}`);
+  }
+  if (el.textGlowColor && el.textGlowRadius) {
+    shadowParts.push(`0 0 ${el.textGlowRadius}px ${el.textGlowColor}`);
+    shadowParts.push(`0 0 ${Math.round(el.textGlowRadius * 1.5)}px ${el.textGlowColor}`);
+  }
+
+  const textShadowCss = shadowParts.length > 0 ? shadowParts.join(', ') : undefined;
+
+  // Text Stroke / Outline
+  const webkitTextStroke = (el.textBorderWidth && el.textBorderWidth > 0 && el.textBorderColor)
+    ? `${el.textBorderWidth}px ${el.textBorderColor}`
+    : undefined;
+
+  return {
+    fontSize: `${el.fontSize || 16}px`,
+    color: isGradient ? 'transparent' : (el.color || '#373234'),
+    textAlign: el.align || 'center',
+    background: isGradient ? el.textGradient : undefined,
+    WebkitBackgroundClip: isGradient ? 'text' : undefined,
+    WebkitTextFillColor: isGradient ? 'transparent' : undefined,
+    textShadow: textShadowCss,
+    WebkitTextStroke: webkitTextStroke,
+  };
 }

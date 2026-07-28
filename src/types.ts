@@ -29,6 +29,17 @@ export interface CardElement {
   align?: 'left' | 'center' | 'right';
   bold?: boolean;
   italic?: boolean;
+
+  // Text Effects
+  textBorderColor?: string;
+  textBorderWidth?: number; // width in pixels
+  textShadowColor?: string;
+  textShadowBlur?: number; // blur radius in pixels
+  textShadowOffsetX?: number;
+  textShadowOffsetY?: number;
+  textGlowColor?: string;
+  textGlowRadius?: number; // glow radius in pixels
+  textGradient?: string; // CSS gradient string e.g. 'linear-gradient(45deg, #f43f5e, #fbbf24)'
   
   // Image / Sticker specific properties
   src?: string; // base64 payload or emoji icon string

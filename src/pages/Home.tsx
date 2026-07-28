@@ -12,6 +12,9 @@ import { useDocumentMetadata } from '../hooks/useDocumentMetadata';
 import { CatHeartLogo } from '../components/CatHeartLogo';
 import { OCCASIONS_LIST, QUICK_BUILD_TEMPLATES, QuickTemplate } from '../constants';
 import CardWorkspace from '../components/CardWorkspace';
+import StarryBackground3D from '../components/three/StarryBackground3D';
+import ScrollFade from '../components/common/ScrollFade';
+import Interactive3DTiltCard from '../components/common/Interactive3DTiltCard';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -67,40 +70,48 @@ export default function Home() {
   return (
     <div className="space-y-16 py-12 font-sans select-none overflow-x-hidden bg-paper-texture">
       
-      {/* HERO SECTION */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6 animate-fadeIn">
+      {/* HERO SECTION WITH 3D STARRY NIGHT BACKGROUND */}
+      <section className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center animate-fadeIn my-4">
         
-        {/* MINIMALIST LOGO DISPLAY */}
-        <div className="flex flex-col items-center justify-center">
-          <div className="relative group p-2">
-            <div className="absolute -inset-1 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-200 rounded-full blur-xl opacity-30 group-hover:opacity-60 transition duration-500"></div>
-            <CatHeartLogo size={96} className="relative transform hover:scale-105 transition duration-300" />
-          </div>
-        </div>
+        <div className="relative rounded-3xl overflow-hidden border border-amber-500/20 shadow-2xl p-8 sm:p-12 space-y-8 bg-stone-950">
+          {/* Three.js 3D Cosmic Background Layer */}
+          <StarryBackground3D className="rounded-3xl" intensity="full" />
 
-        <div className="space-y-4 max-w-3xl mx-auto pt-1">
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-serif text-stone-900 leading-[1.15] tracking-tight font-medium">
-            Create and send meaningful digital greeting cards with effortless elegance.
-          </h1>
-          <p className="text-sm sm:text-base text-stone-600 font-light max-w-xl mx-auto leading-relaxed">
-            Choose a template or craft your own personalized card with gentle ambient music.
-          </p>
-        </div>
-        
-        {/* Clear 2-Option Card Builder Action Buttons (NO EMOJIS, NO AI ICONS) */}
-        <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4 max-w-md mx-auto">
-          <a
-            href="#quick-build"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-stone-900 hover:bg-stone-800 text-stone-50 px-8 py-4 text-xs font-semibold tracking-wide transition active:scale-97 cursor-pointer shadow-sm border border-stone-800"
-          >
-            <span>Quick Build</span>
-          </a>
-          <Link
-            to="/create?mode=customize"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-white hover:bg-stone-100 text-stone-800 px-8 py-4 text-xs font-semibold transition active:scale-97 cursor-pointer border border-stone-300 shadow-3xs"
-          >
-            <span>Customize Studio</span>
-          </Link>
+          {/* Foreground Interactive Content Layer */}
+          <div className="relative z-10 space-y-6 max-w-4xl mx-auto">
+            {/* MINIMALIST LOGO DISPLAY */}
+            <div className="flex flex-col items-center justify-center">
+              <div className="relative group p-2">
+                <div className="absolute -inset-1 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-200 rounded-full blur-xl opacity-40 group-hover:opacity-70 transition duration-500"></div>
+                <CatHeartLogo size={96} className="relative transform hover:scale-105 transition duration-300" />
+              </div>
+            </div>
+
+            <div className="space-y-4 max-w-3xl mx-auto pt-1">
+              <h1 className="text-4xl sm:text-6xl lg:text-7xl font-serif text-white leading-[1.15] tracking-tight font-medium drop-shadow-md">
+                Create and send meaningful digital greeting cards with effortless elegance.
+              </h1>
+              <p className="text-sm sm:text-base text-stone-300 font-light max-w-xl mx-auto leading-relaxed">
+                Choose a template or craft your own personalized card with gentle ambient music against a live 3D cosmic background.
+              </p>
+            </div>
+            
+            {/* Clear 2-Option Card Builder Action Buttons */}
+            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4 max-w-md mx-auto">
+              <a
+                href="#quick-build"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-amber-400 hover:bg-amber-300 text-stone-950 px-8 py-4 text-xs font-extrabold uppercase tracking-wider transition active:scale-97 cursor-pointer shadow-lg hover:shadow-amber-400/20"
+              >
+                <span>Quick Build</span>
+              </a>
+              <Link
+                to="/create?mode=customize"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-md px-8 py-4 text-xs font-extrabold uppercase tracking-wider transition active:scale-97 cursor-pointer border border-white/20 shadow-md"
+              >
+                <span>Customize Studio</span>
+              </Link>
+            </div>
+          </div>
         </div>
 
       </section>
@@ -190,67 +201,64 @@ export default function Home() {
 
           </div>
 
-          {/* Templates Grid */}
+          {/* Templates Grid with Interactive 3D Card Physics & Scroll Fade */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-2">
             {displayedTemplates.map((template, index) => (
-              <motion.div
-                key={template.id}
-                initial={{ opacity: 0, y: 35 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.45, delay: (index % 3) * 0.1, ease: 'easeOut' }}
-                className="border border-stone-200 rounded-2xl bg-white p-5 flex flex-col justify-between hover:border-amber-400 hover:shadow-md transition duration-200 group relative"
-              >
-                <div className="space-y-3">
-                  <div className="flex justify-between items-start gap-2">
-                    <span className="inline-block px-2.5 py-0.5 rounded-md bg-stone-100 border border-stone-200 text-[10px] font-bold text-stone-700 uppercase tracking-wider">
-                      {template.tag}
-                    </span>
-                    <span className="text-xs text-stone-400 capitalize">
-                      {template.occasion}
-                    </span>
+              <ScrollFade key={template.id} delayMs={(index % 3) * 80}>
+                <Interactive3DTiltCard className="h-full">
+                  <div className="border border-stone-200 rounded-2xl bg-white p-5 flex flex-col justify-between hover:border-amber-400 transition duration-200 group relative h-full">
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-start gap-2">
+                        <span className="inline-block px-2.5 py-0.5 rounded-md bg-stone-100 border border-stone-200 text-[10px] font-bold text-stone-700 uppercase tracking-wider">
+                          {template.tag}
+                        </span>
+                        <span className="text-xs text-stone-400 capitalize">
+                          {template.occasion}
+                        </span>
+                      </div>
+
+                      {/* Mini Card Color Preview Thumbnail */}
+                      <div 
+                        onClick={() => setPreviewTemplate(template)}
+                        className="h-32 rounded-xl border border-stone-200 p-4 flex flex-col justify-center items-center text-center cursor-pointer relative overflow-hidden transition-transform group-hover:scale-[1.01] shadow-inner"
+                        style={{
+                          background: template.design.backgroundImage 
+                            ? `url('${template.design.backgroundImage}') center/cover` 
+                            : (template.design.backgroundGradient || template.design.backgroundColor)
+                        }}
+                      >
+                        <h4 className="text-xs font-serif font-bold text-stone-900 line-clamp-1 px-2.5 py-1 rounded-lg bg-white/85 backdrop-blur-xs border border-stone-200/60 shadow-2xs">
+                          {template.title}
+                        </h4>
+                      </div>
+
+                      <p className="text-xs text-stone-500 font-light leading-snug">
+                        {template.description}
+                      </p>
+                    </div>
+
+                    <div className="pt-4 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigate(`/create?template=${template.id}`);
+                        }}
+                        className="flex-1 rounded-xl bg-stone-900 hover:bg-stone-800 text-white py-2.5 px-3 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+                      >
+                        <span>Use Template</span>
+                        <ArrowRight size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewTemplate(template)}
+                        className="rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 py-2.5 px-3 text-xs font-bold text-stone-700 transition cursor-pointer"
+                      >
+                        Preview
+                      </button>
+                    </div>
                   </div>
-
-                  {/* Mini Card Color Preview Thumbnail */}
-                  <div 
-                    onClick={() => setPreviewTemplate(template)}
-                    className="h-32 rounded-xl border border-stone-200 p-4 flex flex-col justify-center items-center text-center cursor-pointer relative overflow-hidden transition-transform group-hover:scale-[1.01]"
-                    style={{
-                      background: template.design.backgroundImage 
-                        ? `url('${template.design.backgroundImage}') center/cover` 
-                        : (template.design.backgroundGradient || template.design.backgroundColor)
-                    }}
-                  >
-                    <h4 className="text-xs font-serif font-bold text-stone-900 line-clamp-1 px-2.5 py-1 rounded-lg bg-white/85 backdrop-blur-xs border border-stone-200/60 shadow-2xs">
-                      {template.title}
-                    </h4>
-                  </div>
-
-                  <p className="text-xs text-stone-500 font-light leading-snug">
-                    {template.description}
-                  </p>
-                </div>
-
-                <div className="pt-4 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigate(`/create?template=${template.id}`);
-                    }}
-                    className="flex-1 rounded-xl bg-stone-900 hover:bg-stone-800 text-white py-2.5 px-3 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
-                  >
-                    <span>Use Template</span>
-                    <ArrowRight size={12} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewTemplate(template)}
-                    className="rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 py-2.5 px-3 text-xs font-bold text-stone-700 transition cursor-pointer"
-                  >
-                    Preview
-                  </button>
-                </div>
-              </motion.div>
+                </Interactive3DTiltCard>
+              </ScrollFade>
             ))}
           </div>
 

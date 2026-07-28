@@ -1,14 +1,35 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { 
   Trash2, 
-  Layers, 
   Type, 
   Smile, 
-  Scale 
+  Image as ImageIcon,
+  Copy,
+  Layers,
+  RotateCw,
+  Maximize2,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  BringToFront,
+  SendToBack,
+  Palette,
+  Bold,
+  Italic,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  Sparkles,
+  Sliders,
+  Plus,
+  Minus
 } from 'lucide-react';
-import { CardDesign, CardElement, CardOccasion } from '../types';
-import { FONTS_LIST, STICKERS_GALLERY, RATIO_PROFILES } from '../constants';
+import { CardDesign, CardElement } from '../types';
+import { FONTS_LIST, TEXT_GRADIENTS, RATIO_PROFILES } from '../constants';
 import EmojiImage from './EmojiImage';
+import ColorSpectrumPicker from './ColorSpectrumPicker';
+import { buildTextStyle } from '../utils';
 
 interface CardWorkspaceProps {
   design: CardDesign;
@@ -28,6 +49,11 @@ export default function CardWorkspace({
   const cardRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState<number>(1);
+  const [clipboardElement, setClipboardElement] = useState<CardElement | null>(null);
+  const [openTextOptionsId, setOpenTextOptionsId] = useState<string | null>(null);
+  const [floatingTextTab, setFloatingTextTab] = useState<'font' | 'effects'>('font');
+
+  const activeTextEl = design.elements.find((e) => e.id === openTextOptionsId);
 
   const currentRatio = design.aspectRatio || 'landscape';
   const profile = RATIO_PROFILES[currentRatio] || RATIO_PROFILES.landscape;
@@ -38,7 +64,9 @@ export default function CardWorkspace({
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const containerWidth = entry.contentRect.width;
-        setScale(containerWidth / profile.editorWidth);
+        if (containerWidth > 0 && profile.editorWidth > 0) {
+          setScale(containerWidth / profile.editorWidth);
+        }
       }
     });
     observer.observe(containerRef.current);
@@ -53,9 +81,11 @@ export default function CardWorkspace({
     elX: 50,
     elY: 50
   });
-  const pinchStartRef = useRef<{
-    distance: number;
-    angle: number;
+
+  // Touch Pinch gesture state for phone pinch-in/pinch-out & rotate
+  const touchPinchRef = useRef<{
+    initialDist: number;
+    initialAngle: number;
     initialFontSize: number;
     initialWidth: number;
     initialHeight: number;
@@ -74,6 +104,90 @@ export default function CardWorkspace({
     initialFontSize: number;
     initialRotation: number;
   } | null>(null);
+
+  // Desktop Keyboard Shortcuts (Arrow keys to move, Cmd/Ctrl + C, Cmd/Ctrl + V, Cmd/Ctrl + D, Delete)
+  useEffect(() => {
+    if (readOnly || !onUpdateDesign) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ignore if user is typing inside an input or textarea elsewhere
+      const activeTag = document.activeElement?.tagName?.toLowerCase();
+      if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') {
+        return;
+      }
+
+      if (!selectedElementId) return;
+
+      const isCmdOrCtrl = e.metaKey || e.ctrlKey;
+      const targetEl = design.elements.find((el) => el.id === selectedElementId);
+
+      // Keyboard Arrow Movement
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        e.preventDefault();
+        const step = e.shiftKey ? 3 : 1; // Faster step with Shift
+        let dx = 0;
+        let dy = 0;
+        if (e.key === 'ArrowLeft') dx = -step;
+        if (e.key === 'ArrowRight') dx = step;
+        if (e.key === 'ArrowUp') dy = -step;
+        if (e.key === 'ArrowDown') dy = step;
+
+        const updatedElements = design.elements.map((el) => {
+          if (el.id !== selectedElementId) return el;
+          return {
+            ...el,
+            x: Math.max(0, Math.min(100, el.x + dx)),
+            y: Math.max(0, Math.min(100, el.y + dy))
+          };
+        });
+        onUpdateDesign({ ...design, elements: updatedElements });
+        return;
+      }
+
+      // Copy (Cmd/Ctrl + C)
+      if (isCmdOrCtrl && e.key.toLowerCase() === 'c' && targetEl) {
+        e.preventDefault();
+        setClipboardElement(targetEl);
+        return;
+      }
+
+      // Paste (Cmd/Ctrl + V)
+      if (isCmdOrCtrl && e.key.toLowerCase() === 'v' && clipboardElement) {
+        e.preventDefault();
+        const newId = `el-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+        const pasted: CardElement = {
+          ...clipboardElement,
+          id: newId,
+          x: Math.min(92, clipboardElement.x + 4),
+          y: Math.min(92, clipboardElement.y + 4),
+          zIndex: Math.max(...design.elements.map((el) => el.zIndex), 0) + 1,
+        };
+        onUpdateDesign({
+          ...design,
+          elements: [...design.elements, pasted],
+        });
+        onSelectElement?.(newId);
+        return;
+      }
+
+      // Duplicate (Cmd/Ctrl + D)
+      if (isCmdOrCtrl && e.key.toLowerCase() === 'd' && targetEl) {
+        e.preventDefault();
+        handleDuplicateElement(selectedElementId);
+        return;
+      }
+
+      // Delete / Backspace
+      if ((e.key === 'Delete' || e.key === 'Backspace') && targetEl) {
+        e.preventDefault();
+        handleDeleteElement(selectedElementId);
+        return;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedElementId, design, clipboardElement, readOnly]);
 
   const handleHandleStart = (
     e: React.MouseEvent | React.TouchEvent,
@@ -118,41 +232,77 @@ export default function CardWorkspace({
       initialAngle,
       initialWidth: el.width || 120,
       initialHeight: el.height || 100,
-      initialFontSize: el.fontSize || (el.type === 'sticker' ? 40 : 16),
+      initialFontSize: el.fontSize || (el.type === 'sticker' ? 40 : 18),
       initialRotation: el.rotation || 0
     };
     
-    setDraggingId(null);
-  };
-
-  // Native touch prevention for browser bouncing/kinetic viewport scroll
-  useEffect(() => {
-    const cardEl = cardRef.current;
-    if (!cardEl) return;
-
-    const handlePreventScroll = (e: TouchEvent) => {
-      if (draggingId || (e.touches.length === 2 && selectedElementId) || (interactionRef.current && interactionRef.current.mode)) {
-        if (e.cancelable) {
-          e.preventDefault();
-        }
+    const handleWindowMove = (moveEvt: MouseEvent | TouchEvent) => {
+      if (!interactionRef.current || !onUpdateDesign) return;
+      
+      let mX = 0;
+      let mY = 0;
+      if ('touches' in moveEvt) {
+        if (moveEvt.touches.length === 0) return;
+        mX = moveEvt.touches[0].clientX;
+        mY = moveEvt.touches[0].clientY;
+      } else {
+        mX = (moveEvt as MouseEvent).clientX;
+        mY = (moveEvt as MouseEvent).clientY;
+      }
+      
+      const { mode, elementId, centerX, centerY, initialDist, initialAngle, initialWidth, initialHeight, initialFontSize, initialRotation } = interactionRef.current;
+      
+      if (mode === 'resize') {
+        const currentDist = Math.hypot(mX - centerX, mY - centerY);
+        const ratio = currentDist / initialDist;
+        
+        const updatedElements = design.elements.map((item) => {
+          if (item.id !== elementId) return item;
+          if (item.type === 'text' || item.type === 'sticker') {
+            const newFS = Math.max(10, Math.min(160, Math.round(initialFontSize * ratio)));
+            return { ...item, fontSize: newFS };
+          } else {
+            const newW = Math.max(30, Math.min(600, Math.round(initialWidth * ratio)));
+            const newH = Math.max(30, Math.min(600, Math.round(initialHeight * ratio)));
+            return { ...item, width: newW, height: newH };
+          }
+        });
+        onUpdateDesign({ ...design, elements: updatedElements });
+      } else if (mode === 'rotate') {
+        const currentAngle = Math.atan2(mY - centerY, mX - centerX);
+        const angleDiffRad = currentAngle - initialAngle;
+        const angleDiffDeg = (angleDiffRad * 180) / Math.PI;
+        let newRot = Math.round((initialRotation + angleDiffDeg) % 360);
+        if (newRot < 0) newRot += 360;
+        
+        const updatedElements = design.elements.map((item) => {
+          if (item.id !== elementId) return item;
+          return { ...item, rotation: newRot };
+        });
+        onUpdateDesign({ ...design, elements: updatedElements });
       }
     };
-
-    // Use passive: false to allow e.preventDefault() to work during active drag
-    cardEl.addEventListener('touchmove', handlePreventScroll, { passive: false });
-    cardEl.addEventListener('touchstart', handlePreventScroll, { passive: false });
     
-    return () => {
-      cardEl.removeEventListener('touchmove', handlePreventScroll);
-      cardEl.removeEventListener('touchstart', handlePreventScroll);
+    const handleWindowEnd = () => {
+      interactionRef.current = null;
+      window.removeEventListener('mousemove', handleWindowMove);
+      window.removeEventListener('mouseup', handleWindowEnd);
+      window.removeEventListener('touchmove', handleWindowMove);
+      window.removeEventListener('touchend', handleWindowEnd);
     };
-  }, [draggingId, selectedElementId]);
-
-  // Handle drag mechanics
-  const handleElementMouseDown = (e: React.MouseEvent, el: CardElement) => {
-    e.stopPropagation(); // Avoid deselection
-    onSelectElement(el.id);
     
+    window.addEventListener('mousemove', handleWindowMove);
+    window.addEventListener('mouseup', handleWindowEnd);
+    window.addEventListener('touchmove', handleWindowMove, { passive: false });
+    window.addEventListener('touchend', handleWindowEnd);
+  };
+
+  const handleElementMouseDown = (e: React.MouseEvent, el: CardElement) => {
+    e.stopPropagation();
+    if (onSelectElement) {
+      onSelectElement(el.id);
+    }
+
     setDraggingId(el.id);
     dragStartRef.current = {
       clientX: e.clientX,
@@ -164,203 +314,156 @@ export default function CardWorkspace({
 
   const handleElementTouchStart = (e: React.TouchEvent, el: CardElement) => {
     e.stopPropagation();
-    onSelectElement(el.id);
-    
+    if (onSelectElement) {
+      onSelectElement(el.id);
+    }
+
     if (e.touches.length === 1) {
-      const touch = e.touches[0];
       setDraggingId(el.id);
       dragStartRef.current = {
-        clientX: touch.clientX,
-        clientY: touch.clientY,
+        clientX: e.touches[0].clientX,
+        clientY: e.touches[0].clientY,
         elX: el.x,
         elY: el.y
       };
-      pinchStartRef.current = null;
+      touchPinchRef.current = null;
     } else if (e.touches.length === 2) {
-      setDraggingId(null);
+      // Initialize multi-touch pinch-zoom / pinch-rotate
       const touch1 = e.touches[0];
       const touch2 = e.touches[1];
-      const initialDist = Math.hypot(touch2.clientX - touch1.clientX, touch2.clientY - touch1.clientY);
-      const initialAngle = Math.atan2(touch2.clientY - touch1.clientY, touch2.clientX - touch1.clientX) * (180 / Math.PI);
-      
-      pinchStartRef.current = {
-        distance: initialDist,
-        angle: initialAngle,
-        initialFontSize: el.fontSize || (el.type === 'sticker' ? 40 : 16),
+      const dist = Math.hypot(touch2.clientX - touch1.clientX, touch2.clientY - touch1.clientY);
+      const angle = (Math.atan2(touch2.clientY - touch1.clientY, touch2.clientX - touch1.clientX) * 180) / Math.PI;
+
+      setDraggingId(el.id);
+      touchPinchRef.current = {
+        initialDist: dist || 1,
+        initialAngle: angle,
+        initialFontSize: el.fontSize || (el.type === 'sticker' ? 40 : 18),
         initialWidth: el.width || 120,
         initialHeight: el.height || 100,
-        initialRotation: el.rotation || 0,
+        initialRotation: el.rotation || 0
       };
     }
   };
 
-  // Move element
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (interactionRef.current && interactionRef.current.mode) {
-      const { mode, elementId, centerX, centerY, initialDist, initialAngle, initialWidth, initialHeight, initialFontSize, initialRotation } = interactionRef.current;
-      const el = design.elements.find(item => item.id === elementId);
-      if (!el) return;
-      
-      if (mode === 'resize') {
-        const currentDist = Math.hypot(e.clientX - centerX, e.clientY - centerY);
-        const ratio = currentDist / initialDist;
-        
-        if (el.type === 'image') {
-          const newWidth = Math.max(30, Math.min(600, Math.round(initialWidth * ratio)));
-          const newHeight = Math.max(25, Math.min(600, Math.round(initialHeight * ratio)));
-          handleUpdateActiveElement({ width: newWidth, height: newHeight });
-        } else {
-          const newFontSize = Math.max(8, Math.min(120, Math.round(initialFontSize * ratio)));
-          handleUpdateActiveElement({ fontSize: newFontSize });
-        }
-      } else if (mode === 'rotate') {
-        const currentAngle = Math.atan2(e.clientY - centerY, e.clientX - centerX);
-        const deltaAngle = (currentAngle - initialAngle) * (180 / Math.PI);
-        let newRotation = Math.round((initialRotation + deltaAngle) % 360);
-        if (newRotation < 0) newRotation += 360;
-        handleUpdateActiveElement({ rotation: newRotation });
-      }
-      return;
-    }
+    if (!draggingId || !cardRef.current || !onUpdateDesign) return;
 
-    if (!draggingId || !cardRef.current) return;
-    
     const cardRect = cardRef.current.getBoundingClientRect();
-    const deltaXPixels = e.clientX - dragStartRef.current.clientX;
-    const deltaYPixels = e.clientY - dragStartRef.current.clientY;
+    if (cardRect.width === 0 || cardRect.height === 0) return;
 
-    // Convert pixel delta to percentage
-    const deltaXPercent = (deltaXPixels / cardRect.width) * 100;
-    const deltaYPercent = (deltaYPixels / cardRect.height) * 100;
+    const deltaX = e.clientX - dragStartRef.current.clientX;
+    const deltaY = e.clientY - dragStartRef.current.clientY;
 
-    let targetX = dragStartRef.current.elX + deltaXPercent;
-    let targetY = dragStartRef.current.elY + deltaYPercent;
+    const deltaXPercent = (deltaX / cardRect.width) * 100;
+    const deltaYPercent = (deltaY / cardRect.height) * 100;
 
-    // Bounds constraint (5 to 95 to keep item accessible with margin margin)
-    targetX = Math.max(5, Math.min(95, targetX));
-    targetY = Math.max(5, Math.min(95, targetY));
+    let newX = dragStartRef.current.elX + deltaXPercent;
+    let newY = dragStartRef.current.elY + deltaYPercent;
 
-    updateElementPosition(draggingId, targetX, targetY);
+    newX = Math.max(0, Math.min(100, newX));
+    newY = Math.max(0, Math.min(100, newY));
+
+    const updatedElements = design.elements.map((el) =>
+      el.id === draggingId ? { ...el, x: newX, y: newY } : el
+    );
+
+    onUpdateDesign({ ...design, elements: updatedElements });
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (interactionRef.current && interactionRef.current.mode) {
-      if (e.cancelable) {
-        e.preventDefault();
-      }
-      const { mode, elementId, centerX, centerY, initialDist, initialAngle, initialWidth, initialHeight, initialFontSize, initialRotation } = interactionRef.current;
-      const el = design.elements.find(item => item.id === elementId);
-      if (!el) return;
-      
-      const touch = e.touches[0];
-      if (mode === 'resize') {
-        const currentDist = Math.hypot(touch.clientX - centerX, touch.clientY - centerY);
-        const ratio = currentDist / initialDist;
-        
-        if (el.type === 'image') {
-          const newWidth = Math.max(30, Math.min(600, Math.round(initialWidth * ratio)));
-          const newHeight = Math.max(25, Math.min(600, Math.round(initialHeight * ratio)));
-          handleUpdateActiveElement({ width: newWidth, height: newHeight });
-        } else {
-          const newFontSize = Math.max(8, Math.min(120, Math.round(initialFontSize * ratio)));
-          handleUpdateActiveElement({ fontSize: newFontSize });
-        }
-      } else if (mode === 'rotate') {
-        const currentAngle = Math.atan2(touch.clientY - centerY, touch.clientX - centerX);
-        const deltaAngle = (currentAngle - initialAngle) * (180 / Math.PI);
-        let newRotation = Math.round((initialRotation + deltaAngle) % 360);
-        if (newRotation < 0) newRotation += 360;
-        handleUpdateActiveElement({ rotation: newRotation });
-      }
-      return;
-    }
+    if (!draggingId || !cardRef.current || !onUpdateDesign) return;
 
-    if (!selectedElementId || !cardRef.current) return;
-    const el = design.elements.find(item => item.id === selectedElementId);
-    if (!el) return;
-
-    if (e.touches.length === 1 && draggingId) {
-      if (e.cancelable) {
-        e.preventDefault();
-      }
-      
-      const touch = e.touches[0];
+    if (e.touches.length === 1 && !touchPinchRef.current) {
       const cardRect = cardRef.current.getBoundingClientRect();
-      const deltaXPixels = touch.clientX - dragStartRef.current.clientX;
-      const deltaYPixels = touch.clientY - dragStartRef.current.clientY;
+      if (cardRect.width === 0 || cardRect.height === 0) return;
 
-      const deltaXPercent = (deltaXPixels / cardRect.width) * 100;
-      const deltaYPercent = (deltaYPixels / cardRect.height) * 100;
+      const touch = e.touches[0];
+      const deltaX = touch.clientX - dragStartRef.current.clientX;
+      const deltaY = touch.clientY - dragStartRef.current.clientY;
 
-      let targetX = dragStartRef.current.elX + deltaXPercent;
-      let targetY = dragStartRef.current.elY + deltaYPercent;
+      const deltaXPercent = (deltaX / cardRect.width) * 100;
+      const deltaYPercent = (deltaY / cardRect.height) * 100;
 
-      targetX = Math.max(5, Math.min(95, targetX));
-      targetY = Math.max(5, Math.min(95, targetY));
+      let newX = dragStartRef.current.elX + deltaXPercent;
+      let newY = dragStartRef.current.elY + deltaYPercent;
 
-      updateElementPosition(draggingId, targetX, targetY);
-    } else if (e.touches.length === 2 && pinchStartRef.current) {
-      if (e.cancelable) {
-        e.preventDefault();
-      }
+      newX = Math.max(0, Math.min(100, newX));
+      newY = Math.max(0, Math.min(100, newY));
 
+      const updatedElements = design.elements.map((el) =>
+        el.id === draggingId ? { ...el, x: newX, y: newY } : el
+      );
+
+      onUpdateDesign({ ...design, elements: updatedElements });
+    } else if (e.touches.length === 2 && touchPinchRef.current) {
+      // Mobile Phone Pinch-In / Pinch-Out scaling and 2-finger rotation
       const touch1 = e.touches[0];
       const touch2 = e.touches[1];
       const currentDist = Math.hypot(touch2.clientX - touch1.clientX, touch2.clientY - touch1.clientY);
-      const currentAngle = Math.atan2(touch2.clientY - touch1.clientY, touch2.clientX - touch1.clientX) * (180 / Math.PI);
+      const currentAngle = (Math.atan2(touch2.clientY - touch1.clientY, touch2.clientX - touch1.clientX) * 180) / Math.PI;
 
-      const scaleRatio = currentDist / pinchStartRef.current.distance;
-      const angleDelta = currentAngle - pinchStartRef.current.angle;
+      const { initialDist, initialAngle, initialFontSize, initialWidth, initialHeight, initialRotation } = touchPinchRef.current;
+      const ratio = currentDist / initialDist;
+      const angleDiff = currentAngle - initialAngle;
 
-      // Update rotation
-      let targetRotation = Math.round((pinchStartRef.current.initialRotation + angleDelta) % 360);
-      if (targetRotation < 0) targetRotation += 360;
+      let newRot = Math.round((initialRotation + angleDiff) % 360);
+      if (newRot < 0) newRot += 360;
 
-      // Update dimensions
-      if (el.type === 'image') {
-        const targetWidth = Math.max(40, Math.min(500, Math.round(pinchStartRef.current.initialWidth * scaleRatio)));
-        const targetHeight = Math.max(30, Math.min(400, Math.round(pinchStartRef.current.initialHeight * scaleRatio)));
-        
-        handleUpdateActiveElement({
-          width: targetWidth,
-          height: targetHeight,
-          rotation: targetRotation
-        });
-      } else {
-        const targetFontSize = Math.max(8, Math.min(100, Math.round(pinchStartRef.current.initialFontSize * scaleRatio)));
-        handleUpdateActiveElement({
-          fontSize: targetFontSize,
-          rotation: targetRotation
-        });
-      }
+      const updatedElements = design.elements.map((el) => {
+        if (el.id !== draggingId) return el;
+        if (el.type === 'text' || el.type === 'sticker') {
+          const newFS = Math.max(8, Math.min(160, Math.round(initialFontSize * ratio)));
+          return { ...el, fontSize: newFS, rotation: newRot };
+        } else {
+          const newW = Math.max(30, Math.min(600, Math.round(initialWidth * ratio)));
+          const newH = Math.max(30, Math.min(600, Math.round(initialHeight * ratio)));
+          return { ...el, width: newW, height: newH, rotation: newRot };
+        }
+      });
+
+      onUpdateDesign({ ...design, elements: updatedElements });
     }
   };
 
   const handleDragEnd = () => {
     setDraggingId(null);
-    pinchStartRef.current = null;
-    interactionRef.current = null;
-  };
-
-  const updateElementPosition = (id: string, x: number, y: number) => {
-    const updatedElements = design.elements.map((el) =>
-      el.id === id ? { ...el, x, y } : el
-    );
-    if (onUpdateDesign) {
-      onUpdateDesign({ ...design, elements: updatedElements });
-    }
+    touchPinchRef.current = null;
   };
 
   // Element actions
   const handleDeleteElement = (id: string) => {
+    if (!onUpdateDesign) return;
     const updatedElements = design.elements.filter((el) => el.id !== id);
     onUpdateDesign({ ...design, elements: updatedElements });
-    if (selectedElementId === id) {
+    if (selectedElementId === id && onSelectElement) {
       onSelectElement(null);
     }
   };
 
+  const handleDuplicateElement = (id: string) => {
+    if (!onUpdateDesign) return;
+    const target = design.elements.find((el) => el.id === id);
+    if (!target) return;
+
+    const newId = `el-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+    const duplicate: CardElement = {
+      ...target,
+      id: newId,
+      x: Math.min(92, target.x + 4),
+      y: Math.min(92, target.y + 4),
+      zIndex: Math.max(...design.elements.map((el) => el.zIndex), 0) + 1,
+    };
+
+    onUpdateDesign({
+      ...design,
+      elements: [...design.elements, duplicate],
+    });
+    onSelectElement?.(newId);
+  };
+
   const handleBringToFront = (id: string) => {
+    if (!onUpdateDesign) return;
     const maxZ = Math.max(...design.elements.map((el) => el.zIndex), 0);
     const updatedElements = design.elements.map((el) =>
       el.id === id ? { ...el, zIndex: maxZ + 1 } : el
@@ -369,77 +472,27 @@ export default function CardWorkspace({
   };
 
   const handleSendToBack = (id: string) => {
+    if (!onUpdateDesign) return;
     const minZ = Math.min(...design.elements.map((el) => el.zIndex), 0);
     const updatedElements = design.elements.map((el) =>
       el.id === id ? { ...el, zIndex: Math.max(0, minZ - 1) } : el
     );
-    onUpdateDesign?.({ ...design, elements: updatedElements });
+    onUpdateDesign({ ...design, elements: updatedElements });
   };
 
-  // Nudge / adjust element position, size, rotation directly right next to canvas
-  const adjustElementPosition = (id: string, action: 'left' | 'right' | 'up' | 'down' | 'larger' | 'smaller' | 'rotateLeft' | 'rotateRight') => {
+  const moveElementByDir = (id: string, dir: 'left' | 'right' | 'up' | 'down') => {
     if (!onUpdateDesign) return;
+    const step = 2;
     const updatedElements = design.elements.map((el) => {
       if (el.id !== id) return el;
       let newX = el.x;
       let newY = el.y;
-      let newFontSize = el.fontSize || (el.type === 'sticker' ? 40 : 18);
-      let newWidth = el.width || 120;
-      let newHeight = el.height || 100;
-      let newRotation = el.rotation || 0;
-
-      const step = 3;
-      switch (action) {
-        case 'left': newX = Math.max(0, el.x - step); break;
-        case 'right': newX = Math.min(100, el.x + step); break;
-        case 'up': newY = Math.max(0, el.y - step); break;
-        case 'down': newY = Math.min(100, el.y + step); break;
-        case 'larger':
-          if (el.type === 'text' || el.type === 'sticker') {
-            newFontSize = Math.min(150, newFontSize + 4);
-          } else {
-            newWidth = Math.min(500, newWidth + 15);
-            newHeight = Math.min(500, newHeight + 12);
-          }
-          break;
-        case 'smaller':
-          if (el.type === 'text' || el.type === 'sticker') {
-            newFontSize = Math.max(8, newFontSize - 4);
-          } else {
-            newWidth = Math.max(25, newWidth - 15);
-            newHeight = Math.max(25, newHeight - 12);
-          }
-          break;
-        case 'rotateLeft':
-          newRotation = (newRotation - 15 + 360) % 360;
-          break;
-        case 'rotateRight':
-          newRotation = (newRotation + 15) % 360;
-          break;
-      }
-
-      return {
-        ...el,
-        x: newX,
-        y: newY,
-        fontSize: (el.type === 'text' || el.type === 'sticker') ? newFontSize : undefined,
-        width: el.type === 'image' ? newWidth : undefined,
-        height: el.type === 'image' ? newHeight : undefined,
-        rotation: newRotation
-      };
+      if (dir === 'left') newX = Math.max(0, el.x - step);
+      if (dir === 'right') newX = Math.min(100, el.x + step);
+      if (dir === 'up') newY = Math.max(0, el.y - step);
+      if (dir === 'down') newY = Math.min(100, el.y + step);
+      return { ...el, x: newX, y: newY };
     });
-    onUpdateDesign({ ...design, elements: updatedElements });
-  };
-
-  // Find currently selected element values
-  const activeElement = design.elements.find((el) => el.id === selectedElementId);
-
-  // Update properties
-  const handleUpdateActiveElement = (properties: Partial<CardElement>) => {
-    if (!selectedElementId || !onUpdateDesign) return;
-    const updatedElements = design.elements.map((el) =>
-      el.id === selectedElementId ? { ...el, ...properties } : el
-    );
     onUpdateDesign({ ...design, elements: updatedElements });
   };
 
@@ -449,591 +502,641 @@ export default function CardWorkspace({
   };
 
   return (
-    <div className={readOnly ? "flex flex-col items-center justify-center w-full" : "grid gap-6 lg:grid-cols-12 items-start text-stone-800"} onMouseUp={readOnly ? undefined : handleDragEnd}>
+    <div className="w-full flex flex-col items-center gap-3 text-stone-800" onMouseUp={readOnly ? undefined : handleDragEnd}>
       
-      {/* LEFT: WORKSPACE CANVAS PREVIEW (8/12 divisions or full centered width) */}
-      <div className={readOnly ? "w-full max-w-xl flex flex-col items-center" : (activeElement ? "lg:col-span-8 flex flex-col items-center" : "lg:col-span-12 max-w-3xl mx-auto flex flex-col items-center w-full")}>
-        
-        {/* CARD RATIO SELECTOR - RIGHT ABOVE CANVAS */}
-        {!readOnly && (
-          <div className="mb-2.5 w-full bg-stone-100/90 border border-stone-200/90 p-2 rounded-2xl flex flex-wrap items-center justify-between gap-2 shadow-2xs select-none">
-            <div className="flex items-center gap-1.5 pl-1">
-              <span className="text-sm">📐</span>
-              <span className="text-xs font-bold text-stone-700 tracking-wide">Card Aspect Ratio:</span>
-            </div>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {(['landscape', 'portrait', 'square'] as const).map((ratioKey) => {
-                const rProfile = RATIO_PROFILES[ratioKey];
-                const isActive = currentRatio === ratioKey;
-                return (
-                  <button
-                    key={ratioKey}
-                    type="button"
-                    onClick={() => onUpdateDesign?.({ ...design, aspectRatio: ratioKey })}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                      isActive
-                        ? 'bg-amber-400 text-stone-900 shadow-xs ring-2 ring-amber-500/40 scale-[1.02]'
-                        : 'bg-white hover:bg-stone-200/80 text-stone-700 border border-stone-200/80 shadow-3xs'
-                    }`}
-                    title={`Change card ratio to ${rProfile.name}`}
-                  >
-                    <span>{rProfile.icon}</span>
-                    <span>{rProfile.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+      {/* ASPECT RATIO SELECTOR BAR */}
+      {!readOnly && (
+        <div className="w-full bg-white border border-stone-200/90 p-2.5 rounded-2xl flex flex-wrap items-center justify-between gap-2 shadow-2xs select-none">
+          <div className="flex items-center gap-1.5 pl-1">
+            <span className="text-sm">📐</span>
+            <span className="text-xs font-bold text-stone-800 tracking-wide">Card Aspect Ratio:</span>
           </div>
-        )}
-
-        {/* Helper guide */}
-        {!readOnly && (
-          <div className="mb-2.5 w-full flex items-center justify-between text-[11px] text-stone-500 px-1 select-none">
-            <div className="flex items-center gap-1.5">
-              <span className="h-1 w-1 rounded-full bg-amber-400 animate-ping" />
-              <span>Click or drag any text, photo, or stamp to move it</span>
-            </div>
-            {selectedElementId && onSelectElement && (
-              <button
-                onClick={() => onSelectElement(null)}
-                className="text-stone-500 hover:text-stone-800 font-bold transition-colors cursor-pointer text-[10px] underline decoration-stone-300"
-              >
-                Deselect All
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* CANVAS AND POSITION CONTROLS DOCK ROW RIGHT NEXT TO CANVAS */}
-        <div className="flex flex-row items-start gap-2 sm:gap-3 w-full">
-          
-          {/* Scalable frame workspace block */}
-          <div className="flex-1 min-w-0">
-            <div 
-              ref={containerRef}
-              className={`relative w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#faf8f4] to-[#f5f0e6] select-none touch-none border border-stone-200/50 ${readOnly ? '' : 'shadow-inner'}`}
-              style={{ aspectRatio: `${profile.editorWidth} / ${profile.editorHeight}` }}
-            >
-              <div 
-                ref={cardRef}
-                id="preciouswishes-print-card"
-                className="absolute left-0 top-0 overflow-hidden rounded-xl shadow-md border-[14px] border-white select-none touch-none transition-shadow"
-                style={{
-                  width: `${profile.editorWidth}px`,
-                  height: `${profile.editorHeight}px`,
-                  background: design.backgroundColor,
-                  backgroundImage: design.backgroundImage 
-                    ? `url('${design.backgroundImage}')` 
-                    : (design.backgroundGradient ? design.backgroundGradient : undefined),
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                  transform: `scale(${scale})`,
-                  transformOrigin: 'top left',
-                }}
-                onMouseMove={readOnly ? undefined : handleMouseMove}
-                onTouchMove={readOnly ? undefined : handleTouchMove}
-                onMouseUp={readOnly ? undefined : handleDragEnd}
-                onTouchEnd={readOnly ? undefined : handleDragEnd}
-                onClick={readOnly ? undefined : () => onSelectElement?.(null)}
-              >
-                {/* Pattern layers on layout */}
-                {design.backgroundPattern === 'dots' && (
-                  <div className="pointer-events-none absolute inset-0 pattern-dots opacity-40" />
-                )}
-                {design.backgroundPattern === 'dots-white' && (
-                  <div className="pointer-events-none absolute inset-0 pattern-dots-white opacity-40" />
-                )}
-                {design.backgroundPattern === 'grid' && (
-                  <div className="pointer-events-none absolute inset-0 pattern-grid opacity-50" />
-                )}
-                {design.backgroundPattern === 'grid-white' && (
-                  <div className="pointer-events-none absolute inset-0 pattern-grid-white opacity-50" />
-                )}
-                {design.backgroundPattern === 'stripes' && (
-                  <div className="pointer-events-none absolute inset-0 pattern-stripes opacity-40" />
-                )}
-                {design.backgroundPattern === 'stripes-white' && (
-                  <div className="pointer-events-none absolute inset-0 pattern-stripes-white opacity-40" />
-                )}
-                {design.backgroundPattern === 'crosshatch' && (
-                  <div className="pointer-events-none absolute inset-0 pattern-crosshatch opacity-40" />
-                )}
-                {design.backgroundPattern === 'mesh' && (
-                  <div className="pointer-events-none absolute inset-0 pattern-mesh opacity-70" />
-                )}
-
-                {/* Elements render chain */}
-                {design.elements.map((el) => {
-                  const isSelected = !readOnly && el.id === selectedElementId;
-                  const fontClass = el.type === 'text' ? getFontFamilyClass(el.fontFamily || 'font-sans') : '';
-                  
-                  return (
-                    <div
-                      key={el.id}
-                      id={`el-container-${el.id}`}
-                      onMouseDown={readOnly ? undefined : (e) => handleElementMouseDown(e, el)}
-                      onTouchStart={readOnly ? undefined : (e) => handleElementTouchStart(e, el)}
-                      onClick={readOnly ? undefined : (e) => e.stopPropagation()}
-                      style={{
-                        left: `${el.x}%`,
-                        top: `${el.y}%`,
-                        zIndex: el.zIndex,
-                        transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
-                      }}
-                      className={`absolute p-2 select-none touch-none transition-shadow duration-75 ${
-                        readOnly ? '' : 'cursor-pointer'
-                      } ${
-                        isSelected 
-                          ? 'ring-2 ring-amber-400 ring-offset-2 rounded-lg bg-amber-50/10 backdrop-blur-[0.5px] shadow-sm' 
-                          : (!readOnly ? 'hover:ring-1 hover:ring-stone-300 rounded' : '')
-                      }`}
-                    >
-                      {el.type === 'text' ? (
-                        <p
-                           style={{
-                             fontSize: `${el.fontSize || 16}px`,
-                             color: el.color || '#373234',
-                             textAlign: el.align || 'center',
-                           }}
-                           className={`${fontClass} leading-relaxed whitespace-pre-wrap max-w-[280px] ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
-                        >
-                          {el.text || 'Type Message...'}
-                        </p>
-                      ) : el.type === 'sticker' ? (
-                        <div
-                          style={{
-                            width: `${el.fontSize || 40}px`,
-                            height: `${el.fontSize || 40}px`,
-                          }}
-                          className="flex items-center justify-center select-none"
-                        >
-                          <EmojiImage
-                            emoji={el.src}
-                            className="max-w-full max-h-full object-contain pointer-events-none select-none"
-                          />
-                        </div>
-                      ) : el.type === 'image' ? (
-                        <div
-                          style={{
-                            width: `${el.width || 120}px`,
-                            height: `${el.height || 100}px`,
-                            borderRadius: `${el.borderRadius || 0}px`
-                          }}
-                          className="overflow-hidden border border-stone-200/40 shadow-sm"
-                        >
-                          <img
-                            src={el.src}
-                            alt="Workspace preview photo uploaded"
-                            crossOrigin={el.src?.startsWith('data:') ? undefined : 'anonymous'}
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover pointer-events-none"
-                          />
-                        </div>
-                      ) : null}
-
-                      {isSelected && (
-                        <>
-                          {/* Outline bounding box */}
-                          <div className="absolute inset-0 border border-amber-500/75 pointer-events-none rounded" style={{ borderStyle: 'dashed' }} />
-                          
-                          {/* Corners resize handles */}
-                          <div 
-                            onMouseDown={(e) => handleHandleStart(e, el, 'resize')}
-                            onTouchStart={(e) => handleHandleStart(e, el, 'resize')}
-                            className="absolute -top-1.5 -left-1.5 h-3.5 w-3.5 bg-white border-2 border-stone-950 rounded-full cursor-nwse-resize z-30 shadow-xs" 
-                          />
-                          <div 
-                            onMouseDown={(e) => handleHandleStart(e, el, 'resize')}
-                            onTouchStart={(e) => handleHandleStart(e, el, 'resize')}
-                            className="absolute -bottom-1.5 -left-1.5 h-3.5 w-3.5 bg-white border-2 border-stone-950 rounded-full cursor-nesw-resize z-30 shadow-xs" 
-                          />
-                          <div 
-                            onMouseDown={(e) => handleHandleStart(e, el, 'resize')}
-                            onTouchStart={(e) => handleHandleStart(e, el, 'resize')}
-                            className="absolute -bottom-1.5 -right-1.5 h-3.5 w-3.5 bg-white border-2 border-stone-950 rounded-full cursor-nwse-resize z-30 shadow-xs" 
-                          />
-                          
-                          {/* Top-Right Rotate handle with a rotate icon */}
-                          <div 
-                            onMouseDown={(e) => handleHandleStart(e, el, 'rotate')}
-                            onTouchStart={(e) => handleHandleStart(e, el, 'rotate')}
-                            className="absolute -top-2.5 -right-2.5 h-6 w-6 bg-stone-950 text-white rounded-full flex items-center justify-center cursor-alias z-30 shadow-md hover:scale-110 active:scale-95 transition-transform animate-fadeIn"
-                            title="Drag to rotate"
-                          >
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="h-3 w-3 select-none pointer-events-none">
-                              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
-                            </svg>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* DEDICATED POSITION CONTROLS DOCK RIGHT NEXT TO THE CANVAS (NEVER BLOCKS CANVAS) */}
-          {!readOnly && (
-            <div className="flex-shrink-0 w-12 sm:w-16 md:w-44 bg-white border border-stone-200/90 shadow-sm rounded-2xl p-1 sm:p-2 md:p-2.5 flex flex-col items-center gap-1.5 select-none animate-fadeIn text-stone-800">
-              {activeElement ? (
-                <>
-                  {/* Selected element indicator header */}
-                  <div className="hidden md:flex items-center justify-between w-full border-b border-stone-100 pb-1 text-left">
-                    <span className="text-[10px] font-bold font-mono text-stone-700 uppercase tracking-wider">
-                      🎮 Position
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onSelectElement?.(null)}
-                      className="text-[9px] text-stone-400 hover:text-stone-700 font-bold cursor-pointer"
-                      title="Done"
-                    >
-                      ✕
-                    </button>
-                  </div>
-
-                  {/* Active Badge */}
-                  <div className="flex items-center justify-center bg-amber-50 border border-amber-200/60 rounded-xl p-1 w-full text-center">
-                    {activeElement.type === 'sticker' ? (
-                      <EmojiImage emoji={activeElement.src || '✨'} className="h-5 w-5" />
-                    ) : activeElement.type === 'image' ? (
-                      <img src={activeElement.src} className="h-5 w-5 object-cover rounded" referrerPolicy="no-referrer" />
-                    ) : (
-                      <span className="text-[10px] font-bold text-amber-900 truncate">✍️ {activeElement.text?.slice(0,6) || 'Text'}</span>
-                    )}
-                  </div>
-
-                  {/* Nudge Direction Pad */}
-                  <div className="flex flex-col items-center gap-1 w-full bg-stone-50 p-1 rounded-xl border border-stone-200/80">
-                    <span className="hidden md:block text-[8px] font-bold text-stone-400 uppercase tracking-wider">Move</span>
-                    
-                    {/* UP */}
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); adjustElementPosition(activeElement.id, 'up'); }}
-                      className="w-full h-8 sm:h-9 bg-white hover:bg-amber-100 border border-stone-200 active:scale-95 text-stone-800 rounded-lg flex items-center justify-center font-bold text-xs sm:text-sm shadow-2xs cursor-pointer transition-colors"
-                      title="Move Up"
-                    >
-                      ⬆️
-                    </button>
-
-                    {/* LEFT / RIGHT */}
-                    <div className="grid grid-cols-2 gap-1 w-full">
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); adjustElementPosition(activeElement.id, 'left'); }}
-                        className="w-full h-8 sm:h-9 bg-white hover:bg-amber-100 border border-stone-200 active:scale-95 text-stone-800 rounded-lg flex items-center justify-center font-bold text-xs sm:text-sm shadow-2xs cursor-pointer transition-colors"
-                        title="Move Left"
-                      >
-                        ⬅️
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); adjustElementPosition(activeElement.id, 'right'); }}
-                        className="w-full h-8 sm:h-9 bg-white hover:bg-amber-100 border border-stone-200 active:scale-95 text-stone-800 rounded-lg flex items-center justify-center font-bold text-xs sm:text-sm shadow-2xs cursor-pointer transition-colors"
-                        title="Move Right"
-                      >
-                        ➡️
-                      </button>
-                    </div>
-
-                    {/* DOWN */}
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); adjustElementPosition(activeElement.id, 'down'); }}
-                      className="w-full h-8 sm:h-9 bg-white hover:bg-amber-100 border border-stone-200 active:scale-95 text-stone-800 rounded-lg flex items-center justify-center font-bold text-xs sm:text-sm shadow-2xs cursor-pointer transition-colors"
-                      title="Move Down"
-                    >
-                      ⬇️
-                    </button>
-                  </div>
-
-                  {/* Size buttons */}
-                  <div className="grid grid-cols-2 gap-1 w-full">
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); adjustElementPosition(activeElement.id, 'larger'); }}
-                      className="w-full h-7 bg-stone-100 hover:bg-amber-100 border border-stone-200 active:scale-95 text-stone-800 rounded-lg flex items-center justify-center font-bold text-xs shadow-3xs cursor-pointer transition-colors"
-                      title="Make Larger"
-                    >
-                      ➕
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); adjustElementPosition(activeElement.id, 'smaller'); }}
-                      className="w-full h-7 bg-stone-100 hover:bg-amber-100 border border-stone-200 active:scale-95 text-stone-800 rounded-lg flex items-center justify-center font-bold text-xs shadow-3xs cursor-pointer transition-colors"
-                      title="Make Smaller"
-                    >
-                      ➖
-                    </button>
-                  </div>
-
-                  {/* Rotation buttons */}
-                  <div className="grid grid-cols-2 gap-1 w-full">
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); adjustElementPosition(activeElement.id, 'rotateLeft'); }}
-                      className="w-full h-7 bg-stone-100 hover:bg-amber-100 border border-stone-200 active:scale-95 text-stone-800 rounded-lg flex items-center justify-center font-bold text-xs shadow-3xs cursor-pointer transition-colors"
-                      title="Rotate Counter-Clockwise"
-                    >
-                      ↺
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); adjustElementPosition(activeElement.id, 'rotateRight'); }}
-                      className="w-full h-7 bg-stone-100 hover:bg-amber-100 border border-stone-200 active:scale-95 text-stone-800 rounded-lg flex items-center justify-center font-bold text-xs shadow-3xs cursor-pointer transition-colors"
-                      title="Rotate Clockwise"
-                    >
-                      ↻
-                    </button>
-                  </div>
-
-                  {/* Layering & Delete */}
-                  <div className="flex flex-col gap-1 w-full pt-1 border-t border-stone-100">
-                    <div className="grid grid-cols-2 gap-1 w-full">
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); handleBringToFront(activeElement.id); }}
-                        className="w-full h-6 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded text-[9px] font-bold flex items-center justify-center cursor-pointer"
-                        title="Bring to Front"
-                      >
-                        🔝
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); handleSendToBack(activeElement.id); }}
-                        className="w-full h-6 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded text-[9px] font-bold flex items-center justify-center cursor-pointer"
-                        title="Send to Back"
-                      >
-                        🔙
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); handleDeleteElement(activeElement.id); }}
-                      className="w-full h-7 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors mt-0.5"
-                      title="Delete Element"
-                    >
-                      <Trash2 size={11} />
-                      <span className="hidden md:inline">Delete</span>
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <div className="py-6 px-1 text-center text-stone-400 flex flex-col items-center justify-center h-full gap-1.5">
-                  <span className="text-base">👆</span>
-                  <span className="text-[9px] font-bold text-stone-500 leading-tight hidden md:block">
-                    Click item on card to adjust position
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-
-        </div>
-      </div>
-
-      {/* RIGHT: ATTRIBUTES CONTROL PANEL (4/12 divisions when element selected) */}
-      {!readOnly && activeElement && (
-        <div className="lg:col-span-4 space-y-4">
-        
-          {/* Parameter configurator */}
-          <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs space-y-5 animate-fadeIn text-stone-850">
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-              <div className="flex gap-2.5 items-center">
-                <span className="rounded-xl bg-stone-50 p-1.5 text-stone-700 border border-stone-200 font-mono">
-                  {activeElement.type === 'text' ? <Type size={12} /> : <Smile size={12} />}
-                </span>
-                <span className="text-[10px] font-bold font-mono uppercase tracking-wider text-stone-900">
-                  {activeElement.type} Properties
-                </span>
-              </div>
-              <button
-                onClick={() => handleDeleteElement(activeElement.id)}
-                className="rounded-xl p-2 text-stone-400 hover:bg-rose-50 hover:text-rose-600 transition duration-150 cursor-pointer"
-                title="Delete layer"
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-
-            {/* MESSAGE PROPERTIES */}
-            {activeElement.type === 'text' && (
-              <div className="space-y-3.5 text-xs font-sans text-stone-800">
-                {/* Text string */}
-                <div>
-                  <label className="block text-stone-500 mb-1 font-mono text-[9px] uppercase tracking-wide">Message Text</label>
-                  <textarea
-                    rows={2}
-                    value={activeElement.text || ''}
-                    onChange={(e) => handleUpdateActiveElement({ text: e.target.value })}
-                    className="w-full rounded-xl border border-stone-200 bg-white p-2 text-xs text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-300 resize-none shadow-inner"
-                    placeholder="Type wishes here..."
-                  />
-                </div>
-
-                {/* Font Style Selection */}
-                <div>
-                  <label className="block text-stone-500 mb-1.5 font-mono text-[9px] uppercase tracking-wide">Font Style</label>
-                  <select
-                    value={activeElement.fontFamily || 'font-sans'}
-                    onChange={(e) => handleUpdateActiveElement({ fontFamily: e.target.value })}
-                    className="w-full rounded-xl border border-stone-200 bg-white text-stone-900 p-2 text-xs focus:outline-none focus:ring-1 focus:ring-amber-300 transition"
-                  >
-                    {FONTS_LIST.map((font) => (
-                      <option key={font.id} value={font.styleName}>
-                        {font.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Alignment, Formatting, & Color row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-stone-100">
-                  {/* Align & Format */}
-                  <div>
-                    <label className="block text-stone-500 mb-1 font-mono text-[9px] uppercase tracking-wide">Format & Align</label>
-                    <div className="flex items-center gap-1.5">
-                      {/* Align buttons */}
-                      <div className="flex bg-stone-100 p-0.5 rounded-lg border border-stone-200">
-                        {['left', 'center', 'right'].map((al) => (
-                          <button
-                            key={al}
-                            onClick={() => handleUpdateActiveElement({ align: al as any })}
-                            className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase transition cursor-pointer ${
-                              activeElement.align === al
-                                ? 'bg-stone-950 text-white'
-                                : 'text-stone-500 hover:text-stone-900'
-                            }`}
-                            title={`Align ${al}`}
-                          >
-                            {al[0].toUpperCase()}
-                          </button>
-                        ))}
-                      </div>
-
-                      {/* Weight buttons */}
-                      <div className="flex bg-stone-100 p-0.5 rounded-lg border border-stone-200">
-                        <button
-                          onClick={() => handleUpdateActiveElement({ bold: !activeElement.bold })}
-                          className={`rounded px-2 py-0.5 text-[9px] font-bold transition cursor-pointer ${
-                            activeElement.bold
-                              ? 'bg-stone-950 text-white shadow-sm'
-                              : 'text-stone-500 hover:text-stone-900'
-                          }`}
-                          title="Toggle Bold"
-                        >
-                          B
-                        </button>
-                        <button
-                          onClick={() => handleUpdateActiveElement({ italic: !activeElement.italic })}
-                          className={`rounded px-2 py-0.5 text-[9px] font-bold italic transition cursor-pointer ${
-                            activeElement.italic
-                              ? 'bg-stone-950 text-white shadow-sm'
-                              : 'text-stone-500 hover:text-stone-900'
-                          }`}
-                          title="Toggle Italic"
-                        >
-                          I
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Color Picker */}
-                  <div>
-                    <label className="block text-stone-500 mb-1 font-mono text-[9px] uppercase tracking-wide">Text Color</label>
-                    <div className="flex gap-1.5 items-center">
-                      <input
-                        type="color"
-                        value={activeElement.color || '#334155'}
-                        onChange={(e) => handleUpdateActiveElement({ color: e.target.value })}
-                        className="h-6 w-6 cursor-pointer rounded-md border border-stone-200 bg-white p-0 overflow-hidden"
-                      />
-                      <input
-                        type="text"
-                        value={activeElement.color || '#334155'}
-                        onChange={(e) => handleUpdateActiveElement({ color: e.target.value })}
-                        className="flex-1 rounded-lg border border-stone-200 bg-white px-2 py-1 font-mono text-[10px] uppercase text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-300"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-            )}
-
-            {/* STICKER PROPERTIES */}
-            {activeElement.type === 'sticker' && (
-              <div className="text-[10px] text-stone-500 italic bg-stone-50/50 p-3 rounded-2xl border border-stone-200/40 font-sans text-center">
-                💡 Drag corners on the canvas to resize this sticker.
-              </div>
-            )}
-
-            {/* PHOTO CUSTOM PROPERTIES */}
-            {activeElement.type === 'image' && (
-              <div className="space-y-4 text-xs text-stone-800 font-sans">
-                <div>
-                  <button
-                    onClick={() => handleUpdateActiveElement({
-                      x: 50,
-                      y: 50,
-                      width: profile.editorWidth - 28,
-                      height: profile.editorHeight - 28,
-                      rotation: 0,
-                      borderRadius: 0
-                    })}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-stone-900 hover:bg-stone-850 text-white font-extrabold py-2.5 px-4 text-[10px] uppercase tracking-wider transition-all duration-150 active:scale-95 cursor-pointer shadow-sm"
-                  >
-                    <span>Fit to Canvas Full Size</span>
-                  </button>
-                  <p className="text-[9px] text-stone-400 mt-1 text-center font-sans">
-                    Stretches this image to occupy the full inside canvas.
-                  </p>
-                </div>
-
-                <div>
-                  <div className="flex justify-between font-bold text-stone-600 mb-1 font-mono text-[10px] uppercase">
-                    <span>Frame Radius (Corners)</span>
-                    <span>{activeElement.borderRadius || 0}px</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="0"
-                    max="150"
-                    value={activeElement.borderRadius || 0}
-                    onChange={(e) => handleUpdateActiveElement({ borderRadius: parseInt(e.target.value) })}
-                    className="w-full h-1 bg-stone-200 rounded accent-stone-900 cursor-pointer"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* LAYER ARRANGEMENT */}
-            <div className="space-y-3.5 border-t border-stone-200 pt-3.5 text-xs text-stone-850 font-sans">
-              <div>
-                <label className="block font-bold text-stone-600 mb-1.5 font-mono text-[10px] uppercase">Arrange order</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => handleBringToFront(activeElement.id)}
-                    className="rounded-xl border border-stone-200 bg-white hover:bg-stone-50 p-2 font-mono text-[10px] font-bold text-stone-800 transition cursor-pointer uppercase tracking-wider text-center"
-                  >
-                    Bring Forward
-                  </button>
-                  <button
-                    onClick={() => handleSendToBack(activeElement.id)}
-                    className="rounded-xl border border-stone-200 bg-white hover:bg-stone-50 p-2 font-mono text-[10px] font-bold text-stone-800 transition cursor-pointer uppercase tracking-wider text-center"
-                  >
-                    Send Backward
-                  </button>
-                </div>
-              </div>
-            </div>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {(['landscape', 'portrait', 'square'] as const).map((ratioKey) => {
+              const rProfile = RATIO_PROFILES[ratioKey];
+              const isActive = currentRatio === ratioKey;
+              return (
+                <button
+                  key={ratioKey}
+                  type="button"
+                  onClick={() => onUpdateDesign?.({ ...design, aspectRatio: ratioKey })}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                    isActive
+                      ? 'bg-amber-400 text-stone-950 shadow-xs ring-2 ring-amber-500/40 scale-[1.02]'
+                      : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200/80 shadow-3xs'
+                  }`}
+                  title={`Change card ratio to ${rProfile.name}`}
+                >
+                  <span>{rProfile.icon}</span>
+                  <span className="capitalize">{ratioKey}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
+
+      {/* FULL WIDTH CANVAS CONTAINER (FITS SCREEN, MAINTAINS EXACT RATIO) */}
+      <div className="w-full max-w-4xl mx-auto flex flex-col items-center">
+        <div 
+          ref={containerRef}
+          className={`relative w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#faf8f4] to-[#f5f0e6] select-none touch-none border border-stone-200/80 ${readOnly ? '' : 'shadow-inner'}`}
+          style={{ aspectRatio: `${profile.editorWidth} / ${profile.editorHeight}` }}
+        >
+          <div 
+            ref={cardRef}
+            id="preciouswishes-print-card"
+            className="absolute left-0 top-0 overflow-hidden rounded-xl shadow-md border-[14px] border-white select-none touch-none transition-shadow"
+            style={{
+              width: `${profile.editorWidth}px`,
+              height: `${profile.editorHeight}px`,
+              background: design.backgroundColor,
+              backgroundImage: design.backgroundImage 
+                ? `url('${design.backgroundImage}')` 
+                : (design.backgroundGradient ? design.backgroundGradient : undefined),
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              transform: `scale(${scale})`,
+              transformOrigin: 'top left',
+            }}
+            onMouseMove={readOnly ? undefined : handleMouseMove}
+            onTouchMove={readOnly ? undefined : handleTouchMove}
+            onMouseUp={readOnly ? undefined : handleDragEnd}
+            onTouchEnd={readOnly ? undefined : handleDragEnd}
+            onClick={readOnly ? undefined : () => {
+              onSelectElement?.(null);
+              setOpenTextOptionsId(null);
+            }}
+          >
+            {/* Pattern layers on layout */}
+            {design.backgroundPattern === 'dots' && (
+              <div className="pointer-events-none absolute inset-0 pattern-dots opacity-40" />
+            )}
+            {design.backgroundPattern === 'dots-white' && (
+              <div className="pointer-events-none absolute inset-0 pattern-dots-white opacity-40" />
+            )}
+            {design.backgroundPattern === 'grid' && (
+              <div className="pointer-events-none absolute inset-0 pattern-grid opacity-50" />
+            )}
+            {design.backgroundPattern === 'grid-white' && (
+              <div className="pointer-events-none absolute inset-0 pattern-grid-white opacity-50" />
+            )}
+            {design.backgroundPattern === 'stripes' && (
+              <div className="pointer-events-none absolute inset-0 pattern-stripes opacity-40" />
+            )}
+            {design.backgroundPattern === 'stripes-white' && (
+              <div className="pointer-events-none absolute inset-0 pattern-stripes-white opacity-40" />
+            )}
+            {design.backgroundPattern === 'crosshatch' && (
+              <div className="pointer-events-none absolute inset-0 pattern-crosshatch opacity-40" />
+            )}
+            {design.backgroundPattern === 'mesh' && (
+              <div className="pointer-events-none absolute inset-0 pattern-mesh opacity-70" />
+            )}
+
+            {/* Elements render chain */}
+            {design.elements.map((el) => {
+              const isSelected = !readOnly && el.id === selectedElementId;
+              const fontClass = el.type === 'text' ? getFontFamilyClass(el.fontFamily || 'font-sans') : '';
+              
+              return (
+                <div
+                  key={el.id}
+                  id={`el-container-${el.id}`}
+                  onMouseDown={readOnly ? undefined : (e) => handleElementMouseDown(e, el)}
+                  onTouchStart={readOnly ? undefined : (e) => handleElementTouchStart(e, el)}
+                  onClick={readOnly ? undefined : (e) => e.stopPropagation()}
+                  style={{
+                    left: `${el.x}%`,
+                    top: `${el.y}%`,
+                    zIndex: el.zIndex,
+                    transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
+                  }}
+                  className={`absolute p-2 select-none touch-none transition-shadow duration-75 ${
+                    readOnly ? '' : 'cursor-pointer'
+                  } ${
+                    isSelected 
+                      ? 'ring-2 ring-amber-400 ring-offset-2 rounded-lg bg-amber-50/10 backdrop-blur-[0.5px] shadow-sm' 
+                      : (!readOnly ? 'hover:ring-1 hover:ring-stone-300 rounded' : '')
+                  }`}
+                >
+                  {el.type === 'text' ? (
+                    <p
+                      style={buildTextStyle(el)}
+                      className={`${fontClass} leading-relaxed whitespace-pre-wrap max-w-[280px] ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
+                    >
+                      {el.text || 'Type Message...'}
+                    </p>
+                  ) : el.type === 'sticker' ? (
+                    <div
+                      style={{
+                        width: `${el.fontSize || 40}px`,
+                        height: `${el.fontSize || 40}px`,
+                      }}
+                      className="flex items-center justify-center select-none"
+                    >
+                      <EmojiImage
+                        emoji={el.src}
+                        className="max-w-full max-h-full object-contain pointer-events-none select-none"
+                      />
+                    </div>
+                  ) : el.type === 'image' ? (
+                    <div
+                      style={{
+                        width: `${el.width || 120}px`,
+                        height: `${el.height || 100}px`,
+                        borderRadius: `${el.borderRadius || 0}px`
+                      }}
+                      className="overflow-hidden border border-stone-200/40 shadow-sm"
+                    >
+                      <img
+                        src={el.src}
+                        alt="Workspace preview photo uploaded"
+                        crossOrigin={el.src?.startsWith('data:') ? undefined : 'anonymous'}
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover pointer-events-none"
+                      />
+                    </div>
+                  ) : null}
+
+                  {isSelected && (
+                    <>
+                      {/* Bounding box outline */}
+                      <div className="absolute inset-0 border border-amber-500/80 pointer-events-none rounded" style={{ borderStyle: 'dashed' }} />
+                      
+                      {/* 4 DIRECTION ARROWS ON THE SIDES (TOP, BOTTOM, LEFT, RIGHT CENTERS) */}
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'up'); }}
+                        className="absolute -top-3 left-1/2 transform -translate-x-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
+                        title="Move Up (or use Keyboard ↑ key)"
+                      >
+                        <ArrowUp size={11} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'down'); }}
+                        className="absolute -bottom-3 left-1/2 transform -translate-x-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
+                        title="Move Down (or use Keyboard ↓ key)"
+                      >
+                        <ArrowDown size={11} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'left'); }}
+                        className="absolute top-1/2 -left-3 transform -translate-y-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
+                        title="Move Left (or use Keyboard ← key)"
+                      >
+                        <ArrowLeft size={11} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'right'); }}
+                        className="absolute top-1/2 -right-3 transform -translate-y-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
+                        title="Move Right (or use Keyboard → key)"
+                      >
+                        <ArrowRight size={11} />
+                      </button>
+
+                      {/* Corner Resize Drag Handle (Click and Drag / Touch Scale) */}
+                      <div 
+                        onMouseDown={(e) => handleHandleStart(e, el, 'resize')}
+                        onTouchStart={(e) => handleHandleStart(e, el, 'resize')}
+                        className="absolute -bottom-2.5 -right-2.5 h-6 w-6 bg-amber-400 border-2 border-stone-950 text-stone-950 rounded-full flex items-center justify-center cursor-nwse-resize z-30 shadow-md hover:scale-110 active:scale-95 transition-transform"
+                        title="Click & Drag Corner to Resize (or Pinch on Mobile)"
+                      >
+                        <Maximize2 size={11} />
+                      </div>
+                      
+                      {/* Top Right Rotate Handle */}
+                      <div 
+                        onMouseDown={(e) => handleHandleStart(e, el, 'rotate')}
+                        onTouchStart={(e) => handleHandleStart(e, el, 'rotate')}
+                        className="absolute -top-3.5 -right-3.5 h-6 w-6 bg-stone-950 text-white rounded-full flex items-center justify-center cursor-alias z-30 shadow-md hover:scale-110 active:scale-95 transition-transform animate-fadeIn"
+                        title="Click & Drag to Rotate"
+                      >
+                        <RotateCw size={11} />
+                      </div>
+
+                      {/* QUICK LAYER & ACTION BAR WITH CLEAN LUCIDE ICONS */}
+                      <div className="absolute -bottom-11 left-1/2 transform -translate-x-1/2 bg-stone-900/95 backdrop-blur-md border border-stone-700/80 rounded-xl px-2.5 py-1 flex items-center gap-2 text-white z-40 shadow-xl whitespace-nowrap animate-fadeIn">
+                        {el.type === 'text' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenTextOptionsId(openTextOptionsId === el.id ? null : el.id);
+                              }}
+                              className="px-2 py-0.5 hover:bg-stone-700 rounded text-[10px] font-bold flex items-center gap-1.5 cursor-pointer text-stone-200 hover:text-white"
+                              title="Text Options, Font & Effects"
+                            >
+                              <Type size={11} className="text-amber-400" />
+                              <span>Text Options</span>
+                            </button>
+                            <div className="w-[1px] h-3 bg-stone-700" />
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); handleBringToFront(el.id); }}
+                          className="px-2 py-0.5 hover:bg-stone-700 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer text-stone-200 hover:text-white"
+                          title="Bring to Front"
+                        >
+                          <BringToFront size={11} className="text-amber-400" />
+                          <span>Front</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); handleSendToBack(el.id); }}
+                          className="px-2 py-0.5 hover:bg-stone-700 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer text-stone-200 hover:text-white"
+                          title="Send to Back"
+                        >
+                          <SendToBack size={11} className="text-amber-400" />
+                          <span>Back</span>
+                        </button>
+                        <div className="w-[1px] h-3 bg-stone-700" />
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); handleDuplicateElement(el.id); }}
+                          className="px-2 py-0.5 hover:bg-stone-700 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer text-stone-200 hover:text-white"
+                          title="Duplicate (Cmd/Ctrl + C / V or Cmd/Ctrl + D)"
+                        >
+                          <Copy size={11} />
+                          <span>Duplicate</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); handleDeleteElement(el.id); }}
+                          className="px-2 py-0.5 bg-rose-600/80 hover:bg-rose-600 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer text-white"
+                          title="Delete Element (Delete key)"
+                        >
+                          <Trash2 size={11} />
+                          <span>Delete</span>
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+
+            {/* FLOATING TEXT OPTIONS & EFFECTS POPOVER - UPRIGHT OVER EVERYTHING, PLACED SMARTLY NEXT TO SELECTED ELEMENT */}
+            {activeTextEl && selectedElementId === activeTextEl.id && !readOnly && (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                onTouchStart={(e) => e.stopPropagation()}
+                style={{
+                  position: 'absolute',
+                  left: `${Math.max(22, Math.min(78, activeTextEl.x))}%`,
+                  top: activeTextEl.y > 52 ? undefined : `calc(${activeTextEl.y}% + 42px)`,
+                  bottom: activeTextEl.y > 52 ? `calc(${100 - activeTextEl.y}% + 42px)` : undefined,
+                  transform: 'translateX(-50%)',
+                }}
+                className="z-[999] bg-white/98 backdrop-blur-xl border border-stone-200/90 rounded-2xl p-3.5 shadow-2xl w-[310px] sm:w-[340px] max-w-[calc(100vw-32px)] animate-fadeIn text-stone-900 pointer-events-auto max-h-[460px] overflow-y-auto scrollbar-thin"
+              >
+                {/* Popover Header */}
+                <div className="flex justify-between items-center pb-2 border-b border-stone-200/80 mb-2">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-stone-800 font-serif">
+                    <Type size={13} className="text-amber-600" />
+                    <span>Text Options & Effects</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpenTextOptionsId(null);
+                    }}
+                    className="text-stone-400 hover:text-stone-700 text-xs font-bold px-1.5 py-0.5 rounded hover:bg-stone-100 cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {/* Sub-tab switcher: Font & Style vs Text Effects */}
+                <div className="flex bg-stone-100 p-1 rounded-xl mb-3 border border-stone-200 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setFloatingTextTab('font')}
+                    className={`flex-1 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                      floatingTextTab === 'font' ? 'bg-white text-stone-900 shadow-3xs' : 'text-stone-500 hover:text-stone-800'
+                    }`}
+                  >
+                    Font & Style
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFloatingTextTab('effects')}
+                    className={`flex-1 py-1 rounded-lg text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
+                      floatingTextTab === 'effects' ? 'bg-white text-stone-900 shadow-3xs' : 'text-stone-500 hover:text-stone-800'
+                    }`}
+                  >
+                    <Sparkles size={11} className="text-amber-500" />
+                    <span>Effects</span>
+                  </button>
+                </div>
+
+                {floatingTextTab === 'font' ? (
+                  <div className="space-y-3">
+                    {/* Font Family Dropdown */}
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-stone-400 font-mono uppercase block">Font Family</label>
+                      <select
+                        value={activeTextEl.fontFamily || 'font-sans'}
+                        onChange={(e) => {
+                          if (!onUpdateDesign) return;
+                          const val = e.target.value;
+                          const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, fontFamily: val } : item);
+                          onUpdateDesign({ ...design, elements: updated });
+                        }}
+                        className="w-full rounded-xl border border-stone-200 bg-stone-50 p-1.5 text-xs font-bold text-stone-800 focus:bg-white focus:outline-none cursor-pointer"
+                      >
+                        {FONTS_LIST.map((f) => (
+                          <option key={f.id} value={f.styleName}>{f.label}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Font Size */}
+                    <div className="space-y-1">
+                      <div className="flex justify-between items-center text-[10px] font-bold text-stone-400 font-mono uppercase">
+                        <span>Font Size</span>
+                        <span className="text-stone-800">{activeTextEl.fontSize || 18}px</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!onUpdateDesign) return;
+                            const newSize = Math.max(10, (activeTextEl.fontSize || 18) - 2);
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, fontSize: newSize } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className="p-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 cursor-pointer"
+                        >
+                          <Minus size={12} />
+                        </button>
+                        <input
+                          type="range"
+                          min={10}
+                          max={96}
+                          value={activeTextEl.fontSize || 18}
+                          onChange={(e) => {
+                            if (!onUpdateDesign) return;
+                            const val = parseInt(e.target.value);
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, fontSize: val } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className="w-full accent-amber-500 cursor-pointer"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!onUpdateDesign) return;
+                            const newSize = Math.min(120, (activeTextEl.fontSize || 18) + 2);
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, fontSize: newSize } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className="p-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 cursor-pointer"
+                        >
+                          <Plus size={12} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Formatting Toggles: Bold, Italic, Alignment */}
+                    <div className="flex items-center justify-between gap-1 pt-1">
+                      <div className="flex items-center gap-1 bg-stone-100 p-0.5 rounded-lg border border-stone-200">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!onUpdateDesign) return;
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, bold: !item.bold } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className={`p-1.5 rounded text-xs font-bold transition cursor-pointer ${
+                            activeTextEl.bold ? 'bg-amber-400 text-stone-950 shadow-3xs' : 'text-stone-600 hover:text-stone-900'
+                          }`}
+                          title="Toggle Bold"
+                        >
+                          <Bold size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!onUpdateDesign) return;
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, italic: !item.italic } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className={`p-1.5 rounded text-xs font-bold transition cursor-pointer ${
+                            activeTextEl.italic ? 'bg-amber-400 text-stone-950 shadow-3xs' : 'text-stone-600 hover:text-stone-900'
+                          }`}
+                          title="Toggle Italic"
+                        >
+                          <Italic size={12} />
+                        </button>
+                      </div>
+
+                      {/* Alignment */}
+                      <div className="flex items-center gap-1 bg-stone-100 p-0.5 rounded-lg border border-stone-200">
+                        {(['left', 'center', 'right'] as const).map((alignDir) => (
+                          <button
+                            key={alignDir}
+                            type="button"
+                            onClick={() => {
+                              if (!onUpdateDesign) return;
+                              const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, align: alignDir } : item);
+                              onUpdateDesign({ ...design, elements: updated });
+                            }}
+                            className={`p-1.5 rounded text-xs font-bold transition cursor-pointer ${
+                              (activeTextEl.align || 'center') === alignDir ? 'bg-amber-400 text-stone-950 shadow-3xs' : 'text-stone-600 hover:text-stone-900'
+                            }`}
+                            title={`Align ${alignDir}`}
+                          >
+                            {alignDir === 'left' && <AlignLeft size={12} />}
+                            {alignDir === 'center' && <AlignCenter size={12} />}
+                            {alignDir === 'right' && <AlignRight size={12} />}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Color Spectrum Picker */}
+                    <div className="pt-2 border-t border-stone-100 space-y-1">
+                      <label className="text-[10px] font-bold text-stone-400 font-mono uppercase block">Solid Color Spectrum</label>
+                      <ColorSpectrumPicker
+                        label="Color"
+                        color={activeTextEl.color || '#1C1917'}
+                        onChange={(newHex) => {
+                          if (!onUpdateDesign) return;
+                          const updated = design.elements.map((item) =>
+                            item.id === activeTextEl.id ? { ...item, color: newHex, textGradient: undefined } : item
+                          );
+                          onUpdateDesign({ ...design, elements: updated });
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  /* EFFECTS TAB */
+                  <div className="space-y-3.5 animate-fadeIn">
+                    
+                    {/* TEXT BORDER / STROKE */}
+                    <div className="space-y-1.5 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
+                      <div className="flex justify-between items-center text-[10px] font-bold text-stone-600 uppercase font-mono">
+                        <span>Border / Outline</span>
+                        <span className="text-stone-800">{activeTextEl.textBorderWidth || 0}px</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="range"
+                          min={0}
+                          max={8}
+                          value={activeTextEl.textBorderWidth || 0}
+                          onChange={(e) => {
+                            if (!onUpdateDesign) return;
+                            const val = parseInt(e.target.value);
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, textBorderWidth: val, textBorderColor: item.textBorderColor || '#000000' } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className="w-full accent-amber-500 cursor-pointer"
+                        />
+                        <input
+                          type="color"
+                          value={activeTextEl.textBorderColor || '#000000'}
+                          onChange={(e) => {
+                            if (!onUpdateDesign) return;
+                            const val = e.target.value;
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, textBorderColor: val } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className="h-6 w-6 rounded border border-stone-300 bg-white cursor-pointer p-0 shrink-0"
+                          title="Border Color"
+                        />
+                      </div>
+                    </div>
+
+                    {/* DROP SHADOW */}
+                    <div className="space-y-1.5 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
+                      <div className="flex justify-between items-center text-[10px] font-bold text-stone-600 uppercase font-mono">
+                        <span>Drop Shadow</span>
+                        <span className="text-stone-800">{activeTextEl.textShadowBlur || 0}px Blur</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="range"
+                          min={0}
+                          max={20}
+                          value={activeTextEl.textShadowBlur || 0}
+                          onChange={(e) => {
+                            if (!onUpdateDesign) return;
+                            const val = parseInt(e.target.value);
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { 
+                              ...item, 
+                              textShadowBlur: val, 
+                              textShadowColor: item.textShadowColor || 'rgba(0,0,0,0.5)',
+                              textShadowOffsetX: item.textShadowOffsetX || 2,
+                              textShadowOffsetY: item.textShadowOffsetY || 2
+                            } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className="w-full accent-amber-500 cursor-pointer"
+                        />
+                        <input
+                          type="color"
+                          value={activeTextEl.textShadowColor && activeTextEl.textShadowColor.startsWith('#') ? activeTextEl.textShadowColor : '#000000'}
+                          onChange={(e) => {
+                            if (!onUpdateDesign) return;
+                            const val = e.target.value;
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, textShadowColor: val } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className="h-6 w-6 rounded border border-stone-300 bg-white cursor-pointer p-0 shrink-0"
+                          title="Shadow Color"
+                        />
+                      </div>
+                    </div>
+
+                    {/* GLOW EFFECT */}
+                    <div className="space-y-1.5 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
+                      <div className="flex justify-between items-center text-[10px] font-bold text-stone-600 uppercase font-mono">
+                        <span>Glow Effect</span>
+                        <span className="text-stone-800">{activeTextEl.textGlowRadius || 0}px Radius</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="range"
+                          min={0}
+                          max={25}
+                          value={activeTextEl.textGlowRadius || 0}
+                          onChange={(e) => {
+                            if (!onUpdateDesign) return;
+                            const val = parseInt(e.target.value);
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { 
+                              ...item, 
+                              textGlowRadius: val, 
+                              textGlowColor: item.textGlowColor || '#f59e0b' 
+                            } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className="w-full accent-amber-500 cursor-pointer"
+                        />
+                        <input
+                          type="color"
+                          value={activeTextEl.textGlowColor || '#f59e0b'}
+                          onChange={(e) => {
+                            if (!onUpdateDesign) return;
+                            const val = e.target.value;
+                            const updated = design.elements.map(item => item.id === activeTextEl.id ? { ...item, textGlowColor: val } : item);
+                            onUpdateDesign({ ...design, elements: updated });
+                          }}
+                          className="h-6 w-6 rounded border border-stone-300 bg-white cursor-pointer p-0 shrink-0"
+                          title="Glow Color"
+                        />
+                      </div>
+                    </div>
+
+                    {/* GRADIENT TEXT PRESETS */}
+                    <div className="space-y-1.5 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
+                      <label className="text-[10px] font-bold text-stone-600 uppercase font-mono block">Text Gradient Presets</label>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {TEXT_GRADIENTS.map((grad) => {
+                          const isActive = (activeTextEl.textGradient || 'none') === grad.value;
+                          return (
+                            <button
+                              key={grad.name}
+                              type="button"
+                              onClick={() => {
+                                if (!onUpdateDesign) return;
+                                const updated = design.elements.map(item => item.id === activeTextEl.id ? { 
+                                  ...item, 
+                                  textGradient: grad.value === 'none' ? undefined : grad.value 
+                                } : item);
+                                onUpdateDesign({ ...design, elements: updated });
+                              }}
+                              className={`px-2 py-1 rounded-lg text-[10px] font-bold transition flex items-center gap-1.5 border cursor-pointer ${
+                                isActive ? 'border-amber-500 ring-2 ring-amber-400/30 bg-white' : 'border-stone-200 bg-white hover:border-amber-300'
+                              }`}
+                            >
+                              <span
+                                className="w-3.5 h-3.5 rounded-full border border-stone-300 shrink-0"
+                                style={{ background: grad.value === 'none' ? '#1c1917' : grad.value }}
+                              />
+                              <span className="truncate text-stone-800">{grad.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
 
     </div>
   );

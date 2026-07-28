@@ -20,7 +20,7 @@ import { CardDesign } from '../types';
 import { RATIO_PROFILES, FONTS_LIST } from '../constants';
 import { globalSynth, MELODIES, SynthInstrument } from '../utils/audioSynth';
 import EmojiImage from './EmojiImage';
-import { compressImageBase64, safeHtml2Canvas } from '../utils';
+import { compressImageBase64, safeHtml2Canvas, buildTextStyle } from '../utils';
 
 interface CardOpeningSimulationProps {
   design: CardDesign;
@@ -618,11 +618,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                       >
                         {el.type === 'text' ? (
                           <p
-                            style={{
-                              fontSize: `${el.fontSize || 16}px`,
-                              color: el.color || '#372d30',
-                              textAlign: el.align || 'center',
-                            }}
+                            style={buildTextStyle(el)}
                             className={`${fontClass} leading-relaxed whitespace-pre-wrap max-w-[280px] ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
                           >
                             {el.text}

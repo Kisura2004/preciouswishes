@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { Heart, Layout, Mail } from 'lucide-react';
 import { CatHeartLogo } from './components/CatHeartLogo';
 import { SiteConfigProvider } from './context/SiteConfigContext';
 
@@ -25,7 +24,7 @@ import Admin from './pages/Admin';
 import NotFound from './pages/NotFound';
 
 // Core types & utilities
-import { CardDesign, CardOccasion } from './types';
+import { CardDesign } from './types';
 import { deserializeCard } from './utils';
 import CardWorkspace from './components/CardWorkspace';
 import CardOpeningSimulation from './components/CardOpeningSimulation';

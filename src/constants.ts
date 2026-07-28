@@ -90,6 +90,16 @@ export const PRESET_GRADIENTS = [
   { name: 'Pure White', value: '#ffffff' }
 ];
 
+export const TEXT_GRADIENTS = [
+  { name: 'Solid Color (None)', value: 'none' },
+  { name: 'Gold Luxury', value: 'linear-gradient(135deg, #b45309, #f59e0b, #fef08a)' },
+  { name: 'Rose Sunset', value: 'linear-gradient(135deg, #e11d48, #f43f5e, #fbbf24)' },
+  { name: 'Ocean Wave', value: 'linear-gradient(135deg, #0369a1, #38bdf8, #818cf8)' },
+  { name: 'Purple Glow', value: 'linear-gradient(135deg, #6b21a8, #c084fc, #f43f5e)' },
+  { name: 'Emerald Spark', value: 'linear-gradient(135deg, #047857, #34d399, #facc15)' },
+  { name: 'Chic Rainbow', value: 'linear-gradient(90deg, #ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6)' }
+];
+
 export const PRESET_BACKGROUND_IMAGES = [
   {
     name: 'Floral Romance',

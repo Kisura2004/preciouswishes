@@ -1,13 +1,13 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { Star, Calendar, Heart, GraduationCap, Gift, Smile, Award, Flame, Sun, AlertTriangle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Gift } from 'lucide-react';
 import { OCCASIONS_LIST } from '../constants';
 import EmojiImage from '../components/EmojiImage';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';
+import ScrollFade from '../components/common/ScrollFade';
+import Interactive3DTiltCard from '../components/common/Interactive3DTiltCard';
 
 export default function Templates() {
-  const navigate = useNavigate();
 
   useDocumentMetadata({
     title: "Browse Greeting Card Templates By Occasion",
@@ -31,76 +31,74 @@ export default function Templates() {
         </p>
       </div>
 
-      {/* GRID LAYOUT */}
+      {/* GRID LAYOUT WITH SCROLL FADE AND 3D TILT */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-4">
         {OCCASIONS_LIST.map((occ, index) => {
-          // Skip general 'custom' template card if needed or render it as "Blank canvas"
           const isCustom = occ.id === 'custom';
           return (
-            <motion.div
-              key={occ.id}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-30px" }}
-              transition={{ duration: 0.4, delay: (index % 3) * 0.1 }}
-              className="group border border-stone-150 rounded-3xl bg-white p-6 flex flex-col justify-between items-start transition-all duration-200 hover:border-stone-300 hover:shadow-[0_12px_30px_rgba(0,0,0,0.02)] h-64 relative overflow-hidden"
-            >
-              <div className="space-y-4">
-                <div className="h-12 w-12 rounded-2xl bg-stone-50 border border-stone-100 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-                  <EmojiImage
-                    emoji={occ.icon}
-                    className="h-6 w-6 pointer-events-none select-none"
-                  />
-                </div>
-                
-                <div className="space-y-1.5">
-                  <h3 className="text-base font-bold text-stone-950 flex items-center gap-2">
-                    <span className="capitalize">{occ.label}</span>
-                    {isCustom && <span className="text-[9px] font-mono bg-stone-100 border border-stone-200 px-2 py-0.5 rounded-full text-stone-500 font-normal uppercase">Blank</span>}
-                  </h3>
-                  <p className="text-xs text-stone-500 font-light leading-relaxed">
-                    {isCustom 
-                      ? "Start with a clean slate. Paint any custom background color, insert dozens of stamps, and write your own beautiful wishes."
-                      : `Beautifully aligned designs and typography configurations curated specifically for celebrating ${occ.label} milestones.`
-                    }
-                  </p>
-                </div>
-              </div>
+            <ScrollFade key={occ.id} delayMs={(index % 3) * 80}>
+              <Interactive3DTiltCard maxTiltDeg={12} className="h-full">
+                <div className="group border border-stone-150 rounded-3xl bg-white p-6 flex flex-col justify-between items-start transition-all duration-200 hover:border-stone-300 hover:shadow-xl h-full relative overflow-hidden">
+                  <div className="space-y-4 w-full">
+                    <div className="h-12 w-12 rounded-2xl bg-stone-50 border border-stone-100 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+                      <EmojiImage
+                        emoji={occ.icon}
+                        className="h-6 w-6 pointer-events-none select-none"
+                      />
+                    </div>
+                    
+                    <div className="space-y-1.5">
+                      <h3 className="text-base font-bold text-stone-950 flex items-center gap-2">
+                        <span className="capitalize">{occ.label}</span>
+                        {isCustom && <span className="text-[9px] font-mono bg-stone-100 border border-stone-200 px-2 py-0.5 rounded-full text-stone-500 font-normal uppercase">Blank</span>}
+                      </h3>
+                      <p className="text-xs text-stone-500 font-light leading-relaxed">
+                        {isCustom 
+                          ? "Start with a clean slate. Paint any custom background color, insert dozens of stamps, and write your own beautiful wishes."
+                          : `Beautifully aligned designs and typography configurations curated specifically for celebrating ${occ.label} milestones.`
+                        }
+                      </p>
+                    </div>
+                  </div>
 
-              <div className="pt-4 flex gap-2 w-full z-10">
-                <Link
-                  to={isCustom ? `/create?occasion=custom` : `/templates/${occ.id}`}
-                  className="rounded-xl border border-stone-200 hover:border-stone-300 text-stone-750 px-4 py-2 text-[11px] font-bold transition flex-1 text-center bg-[#fdfdfd]"
-                >
-                  View Page
-                </Link>
-                <Link
-                  to={`/create?occasion=${occ.id}`}
-                  className="rounded-xl bg-stone-900 text-white hover:bg-stone-850 px-4 py-2 text-[11px] font-bold transition flex-1 text-center shadow-xs inline-flex items-center justify-center gap-1"
-                >
-                  <span>Design Now</span>
-                </Link>
-              </div>
-            </motion.div>
+                  <div className="pt-6 flex gap-2 w-full z-10">
+                    <Link
+                      to={isCustom ? `/create?occasion=custom` : `/templates/${occ.id}`}
+                      className="rounded-xl border border-stone-200 hover:border-stone-300 text-stone-750 px-4 py-2 text-[11px] font-bold transition flex-1 text-center bg-[#fdfdfd]"
+                    >
+                      View Page
+                    </Link>
+                    <Link
+                      to={`/create?occasion=${occ.id}`}
+                      className="rounded-xl bg-stone-900 text-white hover:bg-stone-850 px-4 py-2 text-[11px] font-bold transition flex-1 text-center shadow-xs inline-flex items-center justify-center gap-1"
+                    >
+                      <span>Design Now</span>
+                    </Link>
+                  </div>
+                </div>
+              </Interactive3DTiltCard>
+            </ScrollFade>
           );
         })}
       </div>
 
-      {/* INNER FOOTNOTE ADVICE */}
-      <div className="bg-stone-50 border border-stone-200/50 rounded-3xl p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-        <div className="space-y-1 text-left max-w-xl">
-          <h4 className="text-xs font-bold text-stone-900 uppercase tracking-wide font-mono">Need a bespoke aesthetic?</h4>
-          <p className="text-xs text-stone-500 font-light leading-relaxed">
-            Every template inside our Studio remains 100% customizable. You can load a birthday layout and change it to graduation, swap colors, adjust ratios, delete elements, or reset to defaults in one tap.
-          </p>
+      {/* INNER FOOTNOTE ADVICE WITH SCROLL FADE */}
+      <ScrollFade>
+        <div className="bg-stone-50 border border-stone-200/50 rounded-3xl p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div className="space-y-1 text-left max-w-xl">
+            <h4 className="text-xs font-bold text-stone-900 uppercase tracking-wide font-mono">Need a bespoke aesthetic?</h4>
+            <p className="text-xs text-stone-500 font-light leading-relaxed">
+              Every template inside our Studio remains 100% customizable. You can load a birthday layout and change it to graduation, swap colors, adjust ratios, delete elements, or reset to defaults in one tap.
+            </p>
+          </div>
+          <Link
+            to="/create"
+            className="inline-flex items-center gap-1.5 rounded-full bg-stone-950 text-white hover:bg-stone-900 px-6 py-3.5 text-xs font-bold cursor-pointer transition active:scale-95 shadow-md shrink-0"
+          >
+            <span>Launch Blank Designer</span>
+          </Link>
         </div>
-        <Link
-          to="/create"
-          className="inline-flex items-center gap-1.5 rounded-full bg-stone-950 text-white hover:bg-stone-900 px-6 py-3.5 text-xs font-bold cursor-pointer transition active:scale-95 shadow-md shrink-0"
-        >
-          <span>Launch Blank Designer</span>
-        </Link>
-      </div>
+      </ScrollFade>
 
     </div>
   );
