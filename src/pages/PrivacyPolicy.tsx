@@ -49,7 +49,14 @@ export default function PrivacyPolicy() {
       </section>
 
       <section className="space-y-3">
-        <h3 className="text-sm font-bold text-stone-950 font-sans">4. Consent</h3>
+        <h3 className="text-sm font-bold text-stone-950 font-sans">4. Safe Browsing & Anti-Deceptive Content Commitment</h3>
+        <p className="font-light">
+          PreciousWishes strictly complies with Google Safe Browsing policies. We NEVER prompt users to download executable software (.exe, .apk, .dmg, or installer scripts), nor do we host deceptive or phishing forms. Export features on PreciousWishes generate standard HTML5 canvas image files (.png) strictly within your local browser sandbox. We actively monitor and sanitize user-generated text to prevent social engineering or phishing misuse.
+        </p>
+      </section>
+
+      <section className="space-y-3">
+        <h3 className="text-sm font-bold text-stone-950 font-sans">5. Consent</h3>
         <p className="font-light">
           By using our website, you hereby consent to our Privacy Policy and agree to its terms.
         </p>

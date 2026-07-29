@@ -45,7 +45,7 @@ export default function TermsOfService() {
       <section className="space-y-3">
         <h3 className="text-sm font-bold text-stone-950 font-sans">2. User Content & Prohibited Messages</h3>
         <p className="font-light">
-          Because cards are encoded locally and shared via browser URL strings, you agree to not compose cards containing hate speech, threats, harassment, vulgarity, or unauthorized pornography. PreciousWishes retains the right to implement automatic filtering layers or block references to URLs hosting inappropriate material at our sole discretion.
+          Because cards are encoded locally and shared via browser URL strings, you agree to not compose cards containing hate speech, threats, harassment, vulgarity, unauthorized pornography, or deceptive social engineering (such as phishing links, fake account verification prompts, or credential harvesting attempts). PreciousWishes retains the right to implement automatic filtering layers or block references to URLs hosting inappropriate material at our sole discretion.
         </p>
       </section>
 

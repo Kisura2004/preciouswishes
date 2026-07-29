@@ -885,13 +885,14 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                 <button
                   onClick={handleDownloadCardImage}
                   disabled={isDownloadingImage}
+                  aria-label="Save greeting card as PNG image"
                   className="w-full relative inline-flex items-center justify-center gap-2 rounded-xl border border-stone-900 bg-[#fde047] text-stone-950 px-5 py-2.5 text-xs font-bold shadow-[3px_3px_0px_0px_rgba(28,25,23,1)] hover:shadow-[1px_1px_0px_0px_rgba(28,25,23,1)] hover:translate-x-[1px] hover:translate-y-[1px] active:shadow-[0px_0px_0px_0px_rgba(28,25,23,1)] active:translate-x-[2px] active:translate-y-[2px] transition-all cursor-pointer tracking-wide duration-100 disabled:opacity-50 disabled:pointer-events-none"
                 >
                   <Download size={13} className="text-stone-950" />
-                  <span>{isDownloadingImage ? 'Generating Image...' : 'Download Card Image'}</span>
+                  <span>{isDownloadingImage ? 'Generating Image...' : 'Save Card Image (PNG)'}</span>
                 </button>
                 <p className="text-[9px] text-stone-500 text-center font-sans">
-                  Compiles a high-definition image of your custom card design!
+                  Saves a high-definition PNG image of your custom e-card design to your device.
                 </p>
               </div>
 

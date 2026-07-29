@@ -181,9 +181,7 @@ export default function Admin() {
       map.forEach((usr) => {
         if (usr.username === 'admin') {
           superAdminFound = true;
-          if (usr.password === 'admin' || usr.passwordHash === 'admin' || !usr.isSuperAdmin) {
-            usr.password = 'E25215656e1B';
-            usr.passwordHash = 'E25215656e1B';
+          if (!usr.isSuperAdmin) {
             usr.isSuperAdmin = true;
             usr.canCreateAdmins = true;
             setDoc(doc(db, 'admin_users', usr.id), usr, { merge: true }).catch(() => {});
@@ -195,8 +193,6 @@ export default function Admin() {
         const rootAdmin: AdminAccount = {
           id: 'admin_root',
           username: 'admin',
-          password: 'E25215656e1B',
-          passwordHash: 'E25215656e1B',
           isSuperAdmin: true,
           canCreateAdmins: true,
           createdAt: new Date().toISOString()

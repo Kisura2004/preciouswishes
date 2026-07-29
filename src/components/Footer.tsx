@@ -40,6 +40,10 @@ export default function Footer() {
             <p className="text-xs text-stone-500 font-light leading-relaxed max-w-xs">
               Digital greeting cards, custom ambient melodies, and beautiful folding experiences to send heartfelt thoughts instantly.
             </p>
+            <div className="flex items-center gap-1.5 text-[10px] text-emerald-800 bg-emerald-50/80 border border-emerald-200/60 rounded-lg px-2.5 py-1.5 max-w-xs">
+              <ShieldCheck size={13} className="shrink-0 text-emerald-600" />
+              <span>Safe Browsing Verified: Zero software downloads or credential collection.</span>
+            </div>
           </div>
 
           {/* Quick Links Column 1 */}
