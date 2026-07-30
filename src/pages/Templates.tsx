@@ -32,10 +32,6 @@ export default function Templates() {
       
       {/* HEADER PAGE SECTION */}
       <div className="text-center space-y-3 max-w-2xl mx-auto">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100/80 px-3.5 py-1 text-[10px] font-mono font-bold uppercase tracking-widest text-amber-900 border border-amber-200/60">
-          <Sparkles size={11} className="text-amber-600" />
-          <span>Ready-to-Use E-Card Presets</span>
-        </div>
         <h1 className="text-4xl sm:text-5xl font-extralight tracking-tight text-stone-900 leading-tight">
           Greeting Card <span className="font-serif italic text-stone-950 font-light">Templates</span>
         </h1>

@@ -30,6 +30,7 @@ import {
   Minus
 } from 'lucide-react';
 import { ColorAndStyleStudio } from '../components/ColorAndStyleStudio';
+import { RatioIcon } from '../components/RatioIcon';
 import { CardDesign, CardElement, CardOccasion } from '../types';
 import { 
   OCCASIONS_LIST, 
@@ -437,7 +438,6 @@ export default function Create() {
               onClick={() => navigate('/templates')}
               className="px-4 py-1.5 rounded-full text-xs font-bold text-stone-700 hover:text-stone-950 hover:bg-stone-200/60 transition cursor-pointer flex items-center gap-1.5"
             >
-              <Sparkles size={13} className="text-amber-500" />
               <span>Browse Templates</span>
             </button>
 
@@ -504,24 +504,6 @@ export default function Create() {
         {mode === 'quick' && (
           <div className="space-y-5 animate-fadeIn max-w-4xl mx-auto w-full">
             
-            {/* Quick Presets Bar */}
-            <div className="bg-white border border-stone-200/80 rounded-2xl p-3.5 shadow-2xs flex items-center gap-3 overflow-x-auto scrollbar-none">
-              <span className="text-[11px] font-extrabold uppercase text-stone-400 font-mono shrink-0">Themes:</span>
-              <div className="flex gap-1.5 overflow-x-auto scrollbar-none">
-                {QUICK_BUILD_TEMPLATES.slice(0, 8).map((tpl) => (
-                  <button
-                    key={tpl.id}
-                    type="button"
-                    onClick={() => setDesign(JSON.parse(JSON.stringify(tpl.design)))}
-                    className="px-3 py-1.5 rounded-xl border border-stone-200 hover:border-amber-400 bg-stone-50 hover:bg-white text-xs font-bold text-stone-700 transition shrink-0 cursor-pointer shadow-3xs flex items-center gap-1.5"
-                  >
-                    <span className="w-2.5 h-2.5 rounded-full border border-stone-300" style={{ background: tpl.design.backgroundGradient || tpl.design.backgroundColor }} />
-                    <span>{tpl.title}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
             {/* Primary Quick Build Toolbar */}
             <div className="bg-white border border-stone-200/90 rounded-2xl p-3 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex items-center gap-2 flex-wrap">
@@ -653,10 +635,10 @@ export default function Create() {
 
         {/* MODE 2: CUSTOMIZE STUDIO */}
         {mode === 'customize' && (
-          <div className="space-y-6 animate-fadeIn max-w-5xl mx-auto w-full">
+          <div className="space-y-4 animate-fadeIn max-w-5xl mx-auto w-full">
             
-            {/* VIEW MODE & RATIO HEADER TOOLBAR */}
-            <div className="bg-white border border-stone-200/80 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+            {/* VIEW MODE TOOLBAR */}
+            <div className="bg-white border border-stone-200/80 rounded-2xl p-3 flex items-center justify-between gap-3 shadow-2xs">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-stone-800 font-serif">View Mode:</span>
                 <div className="flex gap-1">
@@ -679,44 +661,6 @@ export default function Create() {
                     3D Envelope Simulation
                   </button>
                 </div>
-              </div>
-
-              {/* Aspect Ratio Selector & Share Link Button */}
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-stone-800 font-serif hidden sm:inline">Ratio:</span>
-                  <div className="flex gap-1">
-                    {(['landscape', 'portrait', 'square'] as const).map((ratioKey) => {
-                      const prof = RATIO_PROFILES[ratioKey];
-                      const isActive = (design.aspectRatio || 'landscape') === ratioKey;
-                      return (
-                        <button
-                          key={ratioKey}
-                          type="button"
-                          onClick={() => setDesign({ ...design, aspectRatio: ratioKey })}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer flex items-center gap-1 ${
-                            isActive ? 'bg-amber-400 text-stone-950 shadow-3xs' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
-                          }`}
-                        >
-                          <span>{prof.icon}</span>
-                          <span className="capitalize">{ratioKey}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Highly noticeable Share Link Button right next to Aspect Ratio */}
-                <button
-                  type="button"
-                  onClick={() => generateShareableLink()}
-                  className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 text-stone-950 text-xs font-black tracking-wide transition-all duration-200 flex items-center gap-1.5 cursor-pointer shadow-md hover:shadow-lg hover:shadow-amber-400/30 active:scale-95 border border-amber-300/80 ring-2 ring-amber-400/30"
-                  title="Generate short link to send your card"
-                >
-                  <Sparkles size={14} className="text-amber-800" />
-                  <Send size={13} className="text-stone-950" />
-                  <span>Share Link</span>
-                </button>
               </div>
             </div>
 
@@ -804,7 +748,6 @@ export default function Create() {
                   className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 text-stone-950 text-xs font-black tracking-wide transition-all duration-200 flex items-center gap-2 cursor-pointer shadow-md hover:shadow-xl hover:shadow-amber-400/40 active:scale-95 border border-amber-300/80 ring-2 ring-amber-400/40"
                   title="Generate short link to send your card"
                 >
-                  <Sparkles size={15} className="text-amber-800" />
                   <Send size={14} className="text-stone-950" />
                   <span>Get Share Link</span>
                 </button>
@@ -1492,7 +1435,7 @@ export default function Create() {
                               : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
                           }`}
                         >
-                          <span className="text-2xl">{prof.icon}</span>
+                          <RatioIcon ratio={ratioKey} className="w-8 h-8 text-stone-800" />
                           <span className="text-xs">{prof.label}</span>
                         </button>
                       );

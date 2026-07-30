@@ -30,6 +30,7 @@ import { FONTS_LIST, TEXT_GRADIENTS, RATIO_PROFILES } from '../constants';
 import EmojiImage from './EmojiImage';
 import ColorSpectrumPicker from './ColorSpectrumPicker';
 import { buildTextStyle } from '../utils';
+import { RatioIcon } from './RatioIcon';
 
 interface CardWorkspaceProps {
   design: CardDesign;
@@ -591,7 +592,7 @@ export default function CardWorkspace({
                   }`}
                   title={`Change card ratio to ${rProfile.name}`}
                 >
-                  <span>{rProfile.icon}</span>
+                  <RatioIcon ratio={ratioKey} className="w-4 h-4" />
                   <span className="capitalize">{ratioKey}</span>
                 </button>
               );
