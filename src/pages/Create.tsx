@@ -57,8 +57,8 @@ export default function Create() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  // Mode: 'quick' or 'customize'
-  const initialMode = searchParams.get('mode') === 'customize' ? 'customize' : 'quick';
+  // Mode: defaulted to 'customize' so template selection loads canvas directly
+  const initialMode = searchParams.get('mode') === 'quick' ? 'quick' : 'customize';
   const [mode, setMode] = useState<'quick' | 'customize'>(initialMode);
 
   // Quick build filter & search
@@ -433,21 +433,22 @@ export default function Create() {
           {/* Clean 2-Mode Switcher */}
           <div className="flex bg-stone-100 p-1 rounded-full border border-stone-200">
             <button
-              onClick={() => setMode('quick')}
-              className={`px-5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
-                mode === 'quick' ? 'bg-stone-900 text-white shadow-xs' : 'text-stone-600 hover:text-stone-900'
-              }`}
+              type="button"
+              onClick={() => navigate('/templates')}
+              className="px-4 py-1.5 rounded-full text-xs font-bold text-stone-700 hover:text-stone-950 hover:bg-stone-200/60 transition cursor-pointer flex items-center gap-1.5"
             >
-              <span>Quick Build</span>
+              <Sparkles size={13} className="text-amber-500" />
+              <span>Browse Templates</span>
             </button>
 
             <button
+              type="button"
               onClick={() => setMode('customize')}
-              className={`px-5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+              className={`px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
                 mode === 'customize' ? 'bg-stone-900 text-white shadow-xs' : 'text-stone-600 hover:text-stone-900'
               }`}
             >
-              <span>Customize Studio</span>
+              <span>Canvas Studio</span>
             </button>
           </div>
 
@@ -483,10 +484,12 @@ export default function Create() {
             </div>
 
             <button
+              type="button"
               onClick={() => generateShareableLink()}
-              className="inline-flex items-center gap-1.5 bg-stone-900 hover:bg-stone-800 text-white px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer shadow-xs"
+              className="inline-flex items-center gap-2 bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 text-stone-950 px-5 py-2 rounded-full text-xs font-black transition-all duration-200 cursor-pointer shadow-md hover:shadow-lg hover:shadow-amber-400/30 border border-amber-300/80 ring-2 ring-amber-400/40 active:scale-95"
+              title="Generate link to share your card"
             >
-              <Send size={12} />
+              <Send size={13} className="text-stone-950" />
               <span>Share Link</span>
             </button>
           </div>
@@ -678,28 +681,42 @@ export default function Create() {
                 </div>
               </div>
 
-              {/* Aspect Ratio Selector */}
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-stone-800 font-serif hidden sm:inline">Ratio:</span>
-                <div className="flex gap-1">
-                  {(['landscape', 'portrait', 'square'] as const).map((ratioKey) => {
-                    const prof = RATIO_PROFILES[ratioKey];
-                    const isActive = (design.aspectRatio || 'landscape') === ratioKey;
-                    return (
-                      <button
-                        key={ratioKey}
-                        type="button"
-                        onClick={() => setDesign({ ...design, aspectRatio: ratioKey })}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer flex items-center gap-1 ${
-                          isActive ? 'bg-amber-400 text-stone-950 shadow-3xs' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
-                        }`}
-                      >
-                        <span>{prof.icon}</span>
-                        <span className="capitalize">{ratioKey}</span>
-                      </button>
-                    );
-                  })}
+              {/* Aspect Ratio Selector & Share Link Button */}
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-stone-800 font-serif hidden sm:inline">Ratio:</span>
+                  <div className="flex gap-1">
+                    {(['landscape', 'portrait', 'square'] as const).map((ratioKey) => {
+                      const prof = RATIO_PROFILES[ratioKey];
+                      const isActive = (design.aspectRatio || 'landscape') === ratioKey;
+                      return (
+                        <button
+                          key={ratioKey}
+                          type="button"
+                          onClick={() => setDesign({ ...design, aspectRatio: ratioKey })}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer flex items-center gap-1 ${
+                            isActive ? 'bg-amber-400 text-stone-950 shadow-3xs' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                          }`}
+                        >
+                          <span>{prof.icon}</span>
+                          <span className="capitalize">{ratioKey}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
+                {/* Highly noticeable Share Link Button right next to Aspect Ratio */}
+                <button
+                  type="button"
+                  onClick={() => generateShareableLink()}
+                  className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 text-stone-950 text-xs font-black tracking-wide transition-all duration-200 flex items-center gap-1.5 cursor-pointer shadow-md hover:shadow-lg hover:shadow-amber-400/30 active:scale-95 border border-amber-300/80 ring-2 ring-amber-400/30"
+                  title="Generate short link to send your card"
+                >
+                  <Sparkles size={14} className="text-amber-800" />
+                  <Send size={13} className="text-stone-950" />
+                  <span>Share Link</span>
+                </button>
               </div>
             </div>
 
@@ -784,9 +801,11 @@ export default function Create() {
                 <button
                   type="button"
                   onClick={() => generateShareableLink()}
-                  className="px-5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 text-stone-950 text-xs font-black tracking-wide transition-all duration-200 flex items-center gap-2 cursor-pointer shadow-md hover:shadow-xl hover:shadow-amber-400/40 active:scale-95 border border-amber-300/80 ring-2 ring-amber-400/40"
+                  title="Generate short link to send your card"
                 >
-                  <Send size={14} />
+                  <Sparkles size={15} className="text-amber-800" />
+                  <Send size={14} className="text-stone-950" />
                   <span>Get Share Link</span>
                 </button>
               </div>

@@ -31,6 +31,31 @@ import CardOpeningSimulation from './components/CardOpeningSimulation';
 import { db, doc, getDoc } from './lib/firebase';
 
 export default function App() {
+  // Synchronous initial check to see if landing on a shared card URL
+  const [isLoadingCard, setIsLoadingCard] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const searchParams = new URLSearchParams(window.location.search);
+    let shareId = searchParams.get('c');
+    let cardParam = searchParams.get('card');
+
+    if (!shareId) {
+      const pathname = window.location.pathname;
+      const pathParts = pathname.split('/').filter(Boolean);
+      if ((pathParts[0] === 'c' || pathParts[0] === 'v') && pathParts[1]) {
+        shareId = pathParts[1];
+      }
+    }
+
+    if (!shareId && !cardParam && window.location.hash) {
+      const hashContent = window.location.hash.substring(1);
+      const hashParams = new URLSearchParams(hashContent);
+      shareId = hashParams.get('c');
+      cardParam = hashParams.get('card');
+    }
+
+    return Boolean(shareId || cardParam);
+  });
+
   // Receiver Mode Detection (When landing on generated URL link)
   const [isReceiverMode, setIsReceiverMode] = useState<boolean>(false);
   const [canvasOption, setCanvasOption] = useState<'flat' | '3D'>('3D');
@@ -79,11 +104,8 @@ export default function App() {
             }
             return;
           }
-          throw new Error('Not in Firestore, trying API fallback');
-        })
-        .catch(() => {
           // 2. Fallback to express server endpoint
-          fetch(`/api/share/${shareId}`)
+          return fetch(`/api/share/${shareId}`)
             .then((res) => {
               if (!res.ok) throw new Error("Shared card not found");
               return res.json();
@@ -95,15 +117,21 @@ export default function App() {
                 if (viewParam === 'flat' || viewParam === '3D') {
                   setCanvasOption(viewParam as 'flat' | '3D');
                 }
+              } else {
+                throw new Error("Invalid card payload");
               }
-            })
-            .catch((err) => {
-              console.error("Failed to load shared card:", err);
-              setCustomAlert({
-                title: "Greeting Card Not Found",
-                message: "We were unable to retrieve your customized card. The link might be expired or incomplete."
-              });
             });
+        })
+        .catch((err) => {
+          console.error("Failed to load shared card:", err);
+          setIsReceiverMode(true);
+          setCustomAlert({
+            title: "Greeting Card Not Found",
+            message: "We were unable to retrieve your customized card. The link might be expired or incomplete."
+          });
+        })
+        .finally(() => {
+          setIsLoadingCard(false);
         });
     } else if (cardParam) {
       const decoded = deserializeCard(cardParam);
@@ -114,9 +142,52 @@ export default function App() {
         if (viewParam === 'flat' || viewParam === '3D') {
           setCanvasOption(viewParam as 'flat' | '3D');
         }
+      } else {
+        setIsReceiverMode(true);
+        setCustomAlert({
+          title: "Invalid Card Link",
+          message: "The card link appears to be corrupted or incomplete."
+        });
       }
+      setIsLoadingCard(false);
+    } else {
+      setIsLoadingCard(false);
     }
   }, []);
+
+  // Display opening/loading animation while fetching shared card data
+  if (isLoadingCard) {
+    return (
+      <div className="min-h-screen bg-[#fffdfa] flex flex-col items-center justify-center p-6 text-center select-none relative overflow-hidden">
+        {/* Subtle ambient radial glow background */}
+        <div className="absolute inset-0 bg-gradient-to-b from-amber-50/70 via-rose-50/30 to-stone-50/90 pointer-events-none" />
+        
+        <div className="relative z-10 max-w-sm mx-auto flex flex-col items-center gap-6 animate-fadeIn">
+          {/* Pulsing seal icon */}
+          <div className="relative">
+            <div className="absolute -inset-4 rounded-full bg-gradient-to-r from-amber-300 via-rose-300 to-amber-400 opacity-50 blur-md animate-pulse" />
+            <div className="relative bg-white border border-stone-200/80 p-5 rounded-3xl shadow-xl flex items-center justify-center">
+              <CatHeartLogo size={52} />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-xl font-serif font-bold text-stone-900 tracking-tight">
+              Unfolding Your E-Card...
+            </h2>
+            <p className="text-xs text-stone-500 font-light max-w-xs mx-auto leading-relaxed">
+              Retrieving your custom greeting message, music, and envelope animation...
+            </p>
+          </div>
+
+          {/* Shimmer loading progress line */}
+          <div className="w-48 h-1.5 bg-stone-100 rounded-full overflow-hidden border border-stone-200/80 shadow-inner">
+            <div className="h-full bg-gradient-to-r from-amber-400 via-rose-400 to-amber-500 rounded-full animate-pulse w-full" />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Recipient Receiver Mode Layout
   if (isReceiverMode) {
@@ -180,6 +251,8 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/create" element={<Create />} />
+              <Route path="/c/:shareId" element={<Create />} />
+              <Route path="/v/:shareId" element={<Create />} />
               <Route path="/templates" element={<Templates />} />
               <Route path="/templates/:category" element={<TemplateCategory />} />
               <Route path="/pricing" element={<Pricing />} />

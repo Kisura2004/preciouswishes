@@ -99,7 +99,7 @@ export default function Home() {
             {/* Clear 2-Option Card Builder Action Buttons */}
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4 max-w-md mx-auto">
               <Link
-                to="/create?mode=quick"
+                to="/templates"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-amber-400 hover:bg-amber-300 text-stone-950 px-8 py-4 text-xs font-extrabold uppercase tracking-wider transition active:scale-97 cursor-pointer shadow-lg hover:shadow-amber-400/20"
               >
                 <span>Quick Build</span>
