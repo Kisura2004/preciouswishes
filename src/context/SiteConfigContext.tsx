@@ -34,6 +34,7 @@ interface SiteConfigContextType {
   siteConfig: SiteConfigState;
   loading: boolean;
   refreshSiteConfig: () => Promise<void>;
+  updateFavicon: (faviconContent: string) => void;
 }
 
 const DEFAULT_BRANDING: SiteBranding = {
@@ -71,6 +72,7 @@ const SiteConfigContext = createContext<SiteConfigContextType>({
   siteConfig: getInitialSiteConfig(),
   loading: false,
   refreshSiteConfig: async () => {},
+  updateFavicon: () => {},
 });
 
 export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -79,19 +81,48 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const updateFavicon = (faviconContent: string) => {
     try {
-      let iconUrl = faviconContent;
-      if (faviconContent.startsWith('<svg')) {
-        const encoded = encodeURIComponent(faviconContent);
-        iconUrl = `data:image/svg+xml,${encoded}`;
+      if (typeof document === 'undefined') return;
+
+      let iconUrl = '';
+      let type = 'image/svg+xml';
+
+      const trimmed = (faviconContent || '').trim();
+
+      if (!trimmed) {
+        iconUrl = '/favicon.svg';
+        type = 'image/svg+xml';
+      } else if (trimmed.startsWith('<') || trimmed.includes('<svg')) {
+        const encoded = encodeURIComponent(trimmed);
+        iconUrl = `data:image/svg+xml;charset=utf-8,${encoded}`;
+        type = 'image/svg+xml';
+      } else if (trimmed.startsWith('data:')) {
+        iconUrl = trimmed;
+        if (trimmed.startsWith('data:image/png')) type = 'image/png';
+        else if (trimmed.startsWith('data:image/jpeg') || trimmed.startsWith('data:image/jpg')) type = 'image/jpeg';
+        else if (trimmed.startsWith('data:image/svg+xml')) type = 'image/svg+xml';
+        else type = 'image/png';
+      } else {
+        iconUrl = trimmed;
+        if (trimmed.endsWith('.png')) type = 'image/png';
+        else if (trimmed.endsWith('.jpg') || trimmed.endsWith('.jpeg')) type = 'image/jpeg';
+        else type = 'image/svg+xml';
       }
 
-      let faviconLink = document.querySelector("link[rel='icon']") as HTMLLinkElement;
-      if (!faviconLink) {
-        faviconLink = document.createElement('link');
-        faviconLink.rel = 'icon';
-        document.head.appendChild(faviconLink);
-      }
-      faviconLink.href = iconUrl;
+      // Remove ALL existing favicon links to override static index.html icons completely
+      const existingIcons = document.querySelectorAll("link[rel*='icon']");
+      existingIcons.forEach((el) => el.remove());
+
+      // Create new clean favicon link tag
+      const link = document.createElement('link');
+      link.rel = 'icon';
+      link.type = type;
+      link.href = iconUrl;
+      document.head.appendChild(link);
+
+      const shortcutLink = document.createElement('link');
+      shortcutLink.rel = 'shortcut icon';
+      shortcutLink.href = iconUrl;
+      document.head.appendChild(shortcutLink);
     } catch (e) {
       console.warn('Could not update favicon element:', e);
     }
@@ -279,7 +310,7 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, []);
 
   return (
-    <SiteConfigContext.Provider value={{ siteConfig, loading, refreshSiteConfig: fetchConfig }}>
+    <SiteConfigContext.Provider value={{ siteConfig, loading, refreshSiteConfig: fetchConfig, updateFavicon }}>
       {children}
     </SiteConfigContext.Provider>
   );

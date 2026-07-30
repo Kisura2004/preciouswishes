@@ -36,7 +36,7 @@ import { ColorAndStyleStudio } from '../components/ColorAndStyleStudio';
 import { CatHeartLogo } from '../components/CatHeartLogo';
 import { OCCASIONS_LIST, PRESET_GRADIENTS } from '../constants';
 import { db, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot } from '../lib/firebase';
-import { compressImageBase64 } from '../utils';
+import { compressImageBase64, compressFaviconBase64 } from '../utils';
 
 const AUDIO_TRACKS = [
   { id: 'birthday', title: 'Happy Birthday Melody', category: 'Birthday' },
@@ -59,7 +59,7 @@ export interface AdminAccount {
 }
 
 export default function Admin() {
-  const { siteConfig, refreshSiteConfig } = useSiteConfig();
+  const { siteConfig, refreshSiteConfig, updateFavicon } = useSiteConfig();
 
   // Auth State (Clean login without public credential disclosures)
   const [token, setToken] = useState<string>(() => localStorage.getItem('preciouswishes_admin_token') || '');
@@ -439,6 +439,7 @@ export default function Admin() {
     };
     localStorage.setItem('preciouswishes_site_config', JSON.stringify(updatedLocal));
     await refreshSiteConfig();
+    updateFavicon(faviconSvgInput);
 
     setBrandingStatus({
       type: 'success',
@@ -1119,7 +1120,7 @@ export default function Admin() {
       reader.onload = async (event) => {
         if (event.target?.result) {
           try {
-            const compressed = await compressImageBase64(event.target.result as string, 128);
+            const compressed = await compressFaviconBase64(event.target.result as string, 128);
             setFaviconSvgInput(compressed);
           } catch (_) {
             setFaviconSvgInput(event.target.result as string);
