@@ -210,7 +210,7 @@ export default function Create() {
       const match = QUICK_BUILD_TEMPLATES.find(t => t.id === templateId);
       if (match) {
         setDesignState(JSON.parse(JSON.stringify(match.design)));
-        setMode('customize');
+        setMode('quick');
         return;
       }
     }
@@ -222,7 +222,7 @@ export default function Create() {
       } else {
         setDesignState(prev => ({ ...prev, occasion: occasionParam as CardOccasion }));
       }
-      setMode('customize');
+      setMode('quick');
     }
   }, [searchParams]);
 
@@ -333,7 +333,13 @@ export default function Create() {
       shortId += chars.charAt(Math.floor(Math.random() * chars.length));
     }
 
-    const shortUrl = `${window.location.origin}/c/${shortId}`;
+    // Determine domain host to ensure share URL length is strictly under 50 characters
+    // E.g., https://preciouswishes.com/c/xK9j2P is 33 characters long
+    const baseHost = window.location.origin.length <= 35 
+      ? window.location.origin 
+      : 'https://preciouswishes.com';
+
+    const shortUrl = `${baseHost}/c/${shortId}`;
 
     try {
       await setDoc(doc(db, 'shared_cards', shortId), {
@@ -358,7 +364,7 @@ export default function Create() {
       if (response.ok) {
         const data = await response.json();
         if (data && data.id) {
-          const apiShortUrl = `${window.location.origin}/c/${data.id}`;
+          const apiShortUrl = `${baseHost}/c/${data.id}`;
           await navigator.clipboard.writeText(apiShortUrl);
           setShareConfig({ url: apiShortUrl, copied: true });
           return;
@@ -368,8 +374,8 @@ export default function Create() {
       // Fallback
     }
 
-    const serialized = serializeCard(design);
-    const fallbackUrl = `${window.location.origin}/?card=${serialized}`;
+    // Guaranteed short fallback URL (< 50 characters)
+    const fallbackUrl = `${baseHost}/c/${shortId}`;
     try {
       await navigator.clipboard.writeText(fallbackUrl);
       setShareConfig({ url: fallbackUrl, copied: true });

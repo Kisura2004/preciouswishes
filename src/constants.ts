@@ -2,6 +2,7 @@ import { CardDesign, CardOccasion } from './types';
 
 export const OCCASIONS_LIST = [
   { id: 'birthday', label: 'Birthday', icon: '🎂', description: 'Warm birthday wishes for loved ones' },
+  { id: 'mothersday', label: "Mother's Day", icon: '🌸', description: "Honor mom with loving Mother's Day wishes" },
   { id: 'anniversary', label: 'Anniversary', icon: '❤️', description: 'Celebrate love and lasting milestones' },
   { id: 'thankyou', label: 'Thank You', icon: '🙏', description: 'Express heartfelt gratitude & appreciation' },
   { id: 'christmas', label: 'Holidays & Christmas', icon: '🎄', description: 'Festive blessings & seasonal joy' },
@@ -1107,11 +1108,32 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
         { id: 'rt2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Congratulations on a stellar career! Wishing you endless relaxing days, joyous hobbies, and well-deserved adventures.', fontFamily: 'font-sans', fontSize: 15, color: '#fef08a', align: 'center' }
       ]
     }
+  },
+  {
+    id: 'mothers-day-blooms',
+    title: "Happy Mother's Day",
+    occasion: 'mothersday',
+    tag: "Mother's Day",
+    description: "Floral watercolor design with loving wishes for Mom.",
+    keywords: ['mothers day', 'mom', 'mother', 'flower', 'free e wish', 'free e card generator'],
+    design: {
+      occasion: 'mothersday',
+      backgroundColor: '#fff5f5',
+      backgroundImage: 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'acoustic',
+      elements: [
+        { id: 'md1', type: 'text', x: 50, y: 30, rotation: 0, zIndex: 1, text: "Happy Mother's Day!", fontFamily: 'font-vibes', fontSize: 42, color: '#881337', align: 'center', bold: true },
+        { id: 'md2', type: 'text', x: 50, y: 68, rotation: 0, zIndex: 2, text: "Thank you for your endless love, patience, and warmth. You mean the world to me!", fontFamily: 'font-serif', fontSize: 16, color: '#4c0519', align: 'center' },
+        { id: 'md3', type: 'sticker', x: 50, y: 15, rotation: 0, zIndex: 3, src: '🌸' }
+      ]
+    }
   }
 ];
 
 export const TEMPLATES_PRESETS: Record<string, CardDesign[]> = {
   birthday: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'birthday').map(t => t.design),
+  mothersday: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'mothersday').map(t => t.design),
   anniversary: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'anniversary').map(t => t.design),
   thankyou: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'thankyou').map(t => t.design),
   christmas: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'christmas').map(t => t.design),

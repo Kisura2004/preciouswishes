@@ -37,7 +37,7 @@ export function useDocumentMetadata({
       metaKeywords.setAttribute('name', 'keywords');
       document.head.appendChild(metaKeywords);
     }
-    const defaultKeywords = "E cars, E cards, free ecards, wishes, online wishes, free online wishes, e card maker, e wish maker, birthday wishes, wedding wishes, digital greeting cards, 3D greeting cards, custom greeting cards, precious wishes, preciouswishes, e-cards, electronic cards, virtual cards, 3D envelopes, virtual envelope";
+    const defaultKeywords = "free E card generator, free wish sender, free e card, free e wish, birthday wishes, mothers day, free e-cards, ecard maker, birthday wishes e-card, free online e-card maker, digital greeting card generator, send free e-card, e-wish card, free birthday e-cards, custom greeting cards with music";
     metaKeywords.setAttribute('content', keywords || defaultKeywords);
 
     // 3. Set canonical link

@@ -49,21 +49,21 @@ export default function Home() {
   // SEO Structured Schema
   const homeSchema = {
     "@context": "https://schema.org",
-    "@type": "WebPage",
-    "name": "E Cards & Wish Cards Maker | PreciousWishes",
-    "description": "Create and send meaningful digital greeting cards with effortless elegance.",
+    "@type": "WebApplication",
+    "name": "PreciousWishes - Free E-Card Generator & Free Wish Sender",
+    "description": "Create and send free e-cards, free e-wishes, birthday wishes, and Mother's Day e-cards online with gentle ambient soundtrack music.",
     "url": window.location.origin,
     "potentialAction": {
       "@type": "CreateAction",
-      "name": "Create an E-Card",
+      "name": "Create a Free E-Card",
       "target": `${window.location.origin}/create`
     }
   };
 
   useDocumentMetadata({
-    title: "E Cards & Wish Cards Maker | Digital Greeting Cards",
-    description: "Create and send e-cards, wish cards, and custom digital greeting cards online with music and instant link sharing.",
-    keywords: "e cards, wish cards, ecard maker, birthday wish cards, custom greeting card maker",
+    title: "Free E-Card Generator & Wish Sender | Free E-Cards, Birthday Wishes & Mother's Day",
+    description: "The top free e-card generator and free wish sender. Send birthday wishes, Mother's Day cards, anniversaries, and holidays with custom music and instant short link sharing.",
+    keywords: "free E card generator, free wish sender, free e card, free e wish, birthday wishes, mothers day, free e-cards, ecard maker, birthday wishes e-card, free online e-card maker, send free e-card",
     structuredData: homeSchema
   });
 
@@ -98,12 +98,12 @@ export default function Home() {
             
             {/* Clear 2-Option Card Builder Action Buttons */}
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4 max-w-md mx-auto">
-              <a
-                href="#quick-build"
+              <Link
+                to="/create?mode=quick"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-amber-400 hover:bg-amber-300 text-stone-950 px-8 py-4 text-xs font-extrabold uppercase tracking-wider transition active:scale-97 cursor-pointer shadow-lg hover:shadow-amber-400/20"
               >
                 <span>Quick Build</span>
-              </a>
+              </Link>
               <Link
                 to="/create?mode=customize"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-md px-8 py-4 text-xs font-extrabold uppercase tracking-wider transition active:scale-97 cursor-pointer border border-white/20 shadow-md"
@@ -386,6 +386,46 @@ export default function Home() {
               Generate a lightweight share link. Your recipient opens an elegant card on any device.
             </p>
           </motion.div>
+        </div>
+      </section>
+
+      {/* SEO KEYWORD FEATURE SECTION FOR SEARCH ENGINE INDEXING */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+        <div className="border border-stone-200/60 bg-stone-50/80 rounded-3xl p-8 space-y-6">
+          <div className="text-center space-y-2 max-w-2xl mx-auto">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-800 bg-amber-100/80 px-3 py-1 rounded-full border border-amber-200">
+              #1 Free E-Card Generator & Wish Sender
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-serif text-stone-900">
+              Send Free E-Cards & Birthday Wishes Instantly
+            </h2>
+            <p className="text-xs text-stone-600 font-light leading-relaxed">
+              PreciousWishes is the ultimate free e-card generator designed to make sending digital greetings, birthday wishes, and Mother's Day cards simple, fast, and completely free.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+            <div className="p-5 bg-white rounded-2xl border border-stone-200 space-y-2">
+              <h3 className="text-sm font-bold text-stone-900 font-serif">🎂 Birthday Wishes E-Cards</h3>
+              <p className="text-xs text-stone-500 font-light leading-relaxed">
+                Create touching birthday wishes for friends, family, and loved ones. Choose from dozens of free e-card designs with customizable music and personalized text.
+              </p>
+            </div>
+
+            <div className="p-5 bg-white rounded-2xl border border-stone-200 space-y-2">
+              <h3 className="text-sm font-bold text-stone-900 font-serif">🌸 Mother's Day E-Cards</h3>
+              <p className="text-xs text-stone-500 font-light leading-relaxed">
+                Send beautiful Mother's Day cards and heartfelt e-wishes. Express gratitude with elegant floral designs, custom wax seals, and ambient background melodies.
+              </p>
+            </div>
+
+            <div className="p-5 bg-white rounded-2xl border border-stone-200 space-y-2">
+              <h3 className="text-sm font-bold text-stone-900 font-serif">💌 Free Wish Sender & Short Links</h3>
+              <p className="text-xs text-stone-500 font-light leading-relaxed">
+                Every card generates a clean, ultra-short link under 50 characters for seamless sharing across WhatsApp, iMessage, SMS, and email with zero ad clutter.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
