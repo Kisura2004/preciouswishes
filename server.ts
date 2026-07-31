@@ -697,6 +697,41 @@ const ROUTE_SEO: Record<string, { title: string; description: string }> = {
   }
 };
 
+// SERVE FAVICON ENDPOINTS FOR SEARCH ENGINE CRAWLERS (Google, Bing, DuckDuckGo)
+app.get(["/favicon.ico", "/favicon.svg", "/favicon.png", "/apple-touch-icon.png"], (req, res) => {
+  const customFavicon = siteConfig?.branding?.faviconSvg?.trim();
+
+  if (customFavicon) {
+    if (customFavicon.startsWith("<") || customFavicon.includes("<svg")) {
+      return res.type("image/svg+xml").set({ "Cache-Control": "public, max-age=86400" }).send(customFavicon);
+    }
+    if (customFavicon.startsWith("data:image/")) {
+      const matches = customFavicon.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/);
+      if (matches) {
+        const mimeType = matches[1];
+        const buffer = Buffer.from(matches[2], "base64");
+        return res.type(mimeType).set({ "Cache-Control": "public, max-age=86400" }).send(buffer);
+      }
+    }
+  }
+
+  const reqFile = req.path.replace(/^\//, "");
+  let targetPath = path.join(process.cwd(), "public", reqFile);
+  if (!fs.existsSync(targetPath)) {
+    targetPath = path.join(process.cwd(), "public", "favicon.svg");
+  }
+
+  if (fs.existsSync(targetPath)) {
+    const ext = path.extname(targetPath).toLowerCase();
+    let contentType = "image/svg+xml";
+    if (ext === ".png") contentType = "image/png";
+    else if (ext === ".ico") contentType = "image/x-icon";
+    return res.type(contentType).set({ "Cache-Control": "public, max-age=86400" }).sendFile(targetPath);
+  }
+
+  return res.status(404).end();
+});
+
 function renderHtmlWithSeo(reqPath: string, rawHtml: string): string {
   const cleanPath = reqPath === "/" ? "" : reqPath.replace(/\/+$/, "");
   const canonicalUrl = `https://preciouswishes.com${cleanPath || "/"}`;
@@ -715,11 +750,37 @@ function renderHtmlWithSeo(reqPath: string, rawHtml: string): string {
     html = html.replace(/<meta name="description" content=".*?" \/>/s, `<meta name="description" content="${seo.description}" />`);
   }
 
+  const customFav = siteConfig?.branding?.faviconSvg?.trim();
+  let faviconHtml = `
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/android-chrome-512x512.png" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  `;
+
+  if (customFav) {
+    if (customFav.startsWith("<") || customFav.includes("<svg")) {
+      const encoded = encodeURIComponent(customFav);
+      const dataUri = `data:image/svg+xml;charset=utf-8,${encoded}`;
+      faviconHtml = `
+        <link rel="icon" type="image/svg+xml" href="${dataUri}" />
+        <link rel="shortcut icon" href="/favicon.ico" />
+      `;
+    } else if (customFav.startsWith("data:")) {
+      faviconHtml = `
+        <link rel="icon" href="${customFav}" />
+        <link rel="shortcut icon" href="/favicon.ico" />
+      `;
+    }
+  }
+
   const canonicalTag = `<link rel="canonical" href="${canonicalUrl}" />`;
   const ogUrlTag = `<meta property="og:url" content="${canonicalUrl}" />`;
   const twUrlTag = `<meta property="twitter:url" content="${canonicalUrl}" />`;
 
-  const headInjection = `\n    ${canonicalTag}\n    ${ogUrlTag}\n    ${twUrlTag}\n  </head>`;
+  const headInjection = `\n    ${faviconHtml}\n    ${canonicalTag}\n    ${ogUrlTag}\n    ${twUrlTag}\n  </head>`;
   html = html.replace("</head>", headInjection);
 
   return html;

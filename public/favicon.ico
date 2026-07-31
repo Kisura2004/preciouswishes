@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="favBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stopColor="#e11d48" />
+      <stop offset="50%" stopColor="#be123c" />
+      <stop offset="100%" stopColor="#881337" />
+    </linearGradient>
+    <linearGradient id="favGold" x1="12" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stopColor="#fef08a" />
+      <stop offset="40%" stopColor="#facc15" />
+      <stop offset="75%" stopColor="#ca8a04" />
+      <stop offset="100%" stopColor="#854d0e" />
+    </linearGradient>
+    <filter id="favDrop" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="2" stdDeviation="1.5" floodColor="#000000" floodOpacity="0.4" />
+    </filter>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#favBg)" stroke="#fecdd3" stroke-width="1.5" />
+  <rect x="5" y="5" width="54" height="54" rx="13" fill="none" stroke="url(#favGold)" stroke-width="1.2" opacity="0.85" />
+  <g filter="url(#favDrop)">
+    <path d="M 12 22 C 12 20 13.5 18.5 15.5 18.5 L 48.5 18.5 C 50.5 18.5 52 20 52 22 L 52 42 C 52 44 50.5 45.5 48.5 45.5 L 15.5 45.5 C 13.5 45.5 12 44 12 42 Z" fill="#9f1239" stroke="url(#favGold)" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M 12 20 L 32 34 L 52 20" fill="none" stroke="url(#favGold)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M 12 43.5 L 25 31" fill="none" stroke="url(#favGold)" stroke-width="1.2" opacity="0.8" />
+    <path d="M 52 43.5 L 39 31" fill="none" stroke="url(#favGold)" stroke-width="1.2" opacity="0.8" />
+    <path
+      d="M 32 38.5 
+         C 26 33, 23 29.5, 23 26.5 
+         C 23 23.5, 25.5 21.5, 28.5 21.5 
+         C 30.5 21.5, 31.5 22.5, 32 23.8 
+         C 32.5 22.5, 33.5 21.5, 35.5 21.5 
+         C 38.5 21.5, 41 23.5, 41 26.5 
+         C 41 29.5, 38 33, 32 38.5 Z"
+      fill="url(#favGold)"
+      stroke="#ffffff"
+      stroke-width="1"
+    />
+  </g>
+</svg>
