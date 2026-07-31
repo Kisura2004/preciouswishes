@@ -1128,6 +1128,132 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
         { id: 'md3', type: 'sticker', x: 50, y: 15, rotation: 0, zIndex: 3, src: '🌸' }
       ]
     }
+  },
+
+  // NATURAL LOOKING TEMPLATE 1: SUNFLOWERS & NATURE JOY (GET WELL / THINKING OF YOU / FRIENDSHIP)
+  {
+    id: 'nat_sunflower_field',
+    title: 'Sunlit Meadow & Golden Sunflowers',
+    occasion: 'getwell',
+    tag: 'Nature & Sunshine',
+    keywords: ['sunflower', 'field', 'nature', 'meadow', 'sunshine', 'golden hour', 'natural', 'warm', 'get well', 'thinking of you', 'friendship', 'cheer', 'bright'],
+    description: 'Natural sunlit sunflower meadow photography framed with gentle encouraging wishes',
+    design: {
+      occasion: 'getwell',
+      backgroundColor: '#fefce8',
+      backgroundImage: 'https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'acoustic',
+      elements: [
+        { id: 'nsf1', type: 'text', x: 50, y: 28, rotation: 0, zIndex: 1, text: 'SENDING YOU SUNSHINE', fontFamily: 'font-serif', fontSize: 32, color: '#78350f', align: 'center', bold: true },
+        { id: 'nsf2', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'May your day be as bright, warm, and uplifting as a meadow in full bloom.', fontFamily: 'font-sans', fontSize: 15, color: '#451a03', align: 'center' }
+      ]
+    }
+  },
+
+  // NATURAL LOOKING TEMPLATE 2: CHERRY BLOSSOMS & SPRINGTIME (BIRTHDAY / MOTHERS DAY)
+  {
+    id: 'nat_cherry_blossom',
+    title: 'Springtime Cherry Blossom',
+    occasion: 'birthday',
+    tag: 'Spring Floral Nature',
+    keywords: ['cherry blossom', 'sakura', 'spring', 'flowers', 'pink', 'soft', 'nature', 'floral', 'natural', 'peaceful', 'japan', 'calm'],
+    description: 'Soft pink sakura blossom branches basking in natural morning light',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#fff1f2',
+      backgroundImage: 'https://images.unsplash.com/photo-1522383225653-ed111181a951?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'peaceful',
+      elements: [
+        { id: 'ncb1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'Wishing You Joy & Renewal', fontFamily: 'font-vibes', fontSize: 38, color: '#881337', align: 'center' },
+        { id: 'ncb2', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'May this new season of your life bring gentle blooms, laughter, and serene happiness.', fontFamily: 'font-sans', fontSize: 15, color: '#4c0519', align: 'center' }
+      ]
+    }
+  },
+
+  // NATURAL LOOKING TEMPLATE 3: MOUNTAIN ALPS & ADVENTURE (CONGRATULATIONS / MILESTONE)
+  {
+    id: 'nat_mountain_adventure',
+    title: 'Serene Alpine Horizon',
+    occasion: 'congratulations',
+    tag: 'Mountain & Adventure',
+    keywords: ['mountain', 'alpine', 'peak', 'hiking', 'adventure', 'nature', 'landscape', 'horizon', 'sky', 'freedom', 'achievement', 'success', 'outdoors'],
+    description: 'Majestic sunlit mountain peaks above misty valleys for heroic milestones',
+    design: {
+      occasion: 'congratulations',
+      backgroundColor: '#f0f9ff',
+      backgroundImage: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'congratulations',
+      elements: [
+        { id: 'nma1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'NO MOUNTAIN TOO HIGH', fontFamily: 'font-cinzel', fontSize: 30, color: '#ffffff', align: 'center', bold: true },
+        { id: 'nma2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'So proud of your incredible dedication and perseverance. Keep climbing higher and inspiring us all!', fontFamily: 'font-sans', fontSize: 15, color: '#f0f9ff', align: 'center' }
+      ]
+    }
+  },
+
+  // NATURAL LOOKING TEMPLATE 4: COZY COFFEE & BOOK (THANK YOU / FRIENDS / APPRECIATION)
+  {
+    id: 'nat_cozy_coffee',
+    title: 'Cozy Coffee & Gratitude',
+    occasion: 'thankyou',
+    tag: 'Cozy Life & Coffee',
+    keywords: ['coffee', 'latte', 'cozy', 'warmth', 'autumn', 'rustic', 'book', 'wood', 'natural', 'home', 'friends', 'thanks', 'gratitude'],
+    description: 'Warm steaming coffee mug on rustic wooden table with soft morning lighting',
+    design: {
+      occasion: 'thankyou',
+      backgroundColor: '#fef3c7',
+      backgroundImage: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'thankyou',
+      elements: [
+        { id: 'ncc1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'WARM THANKS TO YOU', fontFamily: 'font-serif', fontSize: 32, color: '#451a03', align: 'center', bold: true },
+        { id: 'ncc2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'For your comforting presence, warm heart, and quiet support. Truly grateful for you!', fontFamily: 'font-sans', fontSize: 15, color: '#78350f', align: 'center' }
+      ]
+    }
+  },
+
+  // NATURAL LOOKING TEMPLATE 5: OCEAN WAVE & TROPICAL SUNSET (ANNIVERSARY / BIRTHDAY / ROMANCE)
+  {
+    id: 'nat_ocean_sunset',
+    title: 'Ocean Sunset Horizon',
+    occasion: 'anniversary',
+    tag: 'Coastal & Ocean Nature',
+    keywords: ['ocean', 'sea', 'beach', 'sunset', 'waves', 'water', 'coastal', 'nature', 'peaceful', 'calm', 'romantic', 'golden hour'],
+    description: 'Breathtaking golden ocean horizon with gentle incoming surf waves',
+    design: {
+      occasion: 'anniversary',
+      backgroundColor: '#0f172a',
+      backgroundImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'anniversary',
+      elements: [
+        { id: 'nos1', type: 'text', x: 50, y: 28, rotation: 0, zIndex: 1, text: 'Forever & Always', fontFamily: 'font-vibes', fontSize: 44, color: '#ffffff', align: 'center' },
+        { id: 'nos2', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'Like the constant ocean tide, my love for you grows deeper with every passing day.', fontFamily: 'font-sans', fontSize: 15, color: '#f8fafc', align: 'center' }
+      ]
+    }
+  },
+
+  // NATURAL LOOKING TEMPLATE 6: PINE FOREST & MIST (GET WELL / PEACE / THINKING OF YOU)
+  {
+    id: 'nat_pine_forest',
+    title: 'Misty Pine Forest Serenity',
+    occasion: 'getwell',
+    tag: 'Forest & Woodland',
+    keywords: ['forest', 'pine trees', 'mist', 'woods', 'evergreen', 'nature', 'green', 'peaceful', 'quiet', 'calm', 'rest', 'healing', 'wilderness'],
+    description: 'Tranquil misty evergreen forest path filled with fresh mountain air',
+    design: {
+      occasion: 'getwell',
+      backgroundColor: '#f0fdf4',
+      backgroundImage: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'peaceful',
+      elements: [
+        { id: 'npf1', type: 'text', x: 50, y: 28, rotation: 0, zIndex: 1, text: 'PEACE & RESTFUL HEALING', fontFamily: 'font-serif', fontSize: 30, color: '#064e3b', align: 'center', bold: true },
+        { id: 'npf2', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'Take all the quiet time you need to rest, recharge, and heal. Thinking of you fondly.', fontFamily: 'font-sans', fontSize: 15, color: '#047857', align: 'center' }
+      ]
+    }
   }
 ];
 

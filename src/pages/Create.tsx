@@ -387,8 +387,14 @@ export default function Create() {
 
   const executeDownloadImage = async () => {
     setSelectedElementId(null);
-    const targetId = canvasOption === '3D' ? 'preciouswishes-fold-printable-card' : 'preciouswishes-flat-printable-card';
-    const element = document.getElementById(targetId);
+    let targetId = 'preciouswishes-print-card';
+    if (canvasOption === '3D') {
+      targetId = 'preciouswishes-fold-printable-card';
+    }
+    let element = document.getElementById(targetId);
+    if (!element) {
+      element = document.getElementById('preciouswishes-flat-printable-card') || document.getElementById('preciouswishes-simulation-flat-reference');
+    }
     if (!element) return;
 
     await new Promise(r => setTimeout(r, 120));
@@ -584,6 +590,18 @@ export default function Create() {
               </div>
 
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={executeDownloadImage}
+                  aria-label="Save card design as PNG image"
+                  className="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-900 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border border-stone-200 shadow-3xs active:scale-95"
+                  title="Download HD PNG card image"
+                >
+                  <Download size={14} className="text-stone-700" />
+                  <span className="hidden sm:inline">Download Card (PNG)</span>
+                  <span className="sm:hidden">Download</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => setMode('customize')}

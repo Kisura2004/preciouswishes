@@ -71,7 +71,7 @@ export default function Templates() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search templates (e.g. floral birthday, wedding, sunset romance, christmas)..."
+              placeholder="Search by keywords (e.g. sunflower, dog, cherry blossom, coffee, mountain, wedding)..."
               className="w-full pl-10 pr-10 py-3 bg-stone-50 border border-stone-200 rounded-2xl text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-1 focus:ring-stone-400 focus:bg-white transition"
             />
             {searchQuery && (
@@ -114,6 +114,36 @@ export default function Templates() {
                 }`}
               >
                 <span>{occ.label}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Quick search tag shortcuts */}
+          <div className="flex items-center gap-1.5 flex-wrap pt-1">
+            <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider font-mono mr-1">Trending Tags:</span>
+            {[
+              { tag: 'sunflower', label: '🌻 Sunflowers' },
+              { tag: 'cherry blossom', label: '🌸 Sakura' },
+              { tag: 'dog', label: '🐶 Dogs' },
+              { tag: 'cat', label: '🐱 Cats' },
+              { tag: 'coffee', label: '☕ Cozy Coffee' },
+              { tag: 'mountain', label: '🏔️ Mountains' },
+              { tag: 'ocean', label: '🌊 Ocean Sunset' },
+              { tag: 'forest', label: '🌲 Evergreen Forest' },
+              { tag: 'mom', label: '❤️ Mom' },
+              { tag: 'dad', label: '💙 Dad' }
+            ].map(({ tag, label }) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => setSearchQuery(tag)}
+                className={`text-[11px] px-2.5 py-1 rounded-lg border transition cursor-pointer ${
+                  searchQuery.toLowerCase() === tag
+                    ? 'bg-amber-100 border-amber-400 text-amber-950 font-bold'
+                    : 'bg-stone-50 hover:bg-stone-100 border-stone-200 text-stone-600'
+                }`}
+              >
+                {label}
               </button>
             ))}
           </div>
