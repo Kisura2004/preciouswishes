@@ -174,6 +174,57 @@ const CATEGORY_MAP: Record<string, CategoryDetails> = {
       "Sending you positive energy, quiet confidence, and warmest hopes for your interview today. You've got this!",
       "An exciting new adventure awaits! May this leap of faith bring you everything you've been dreaming of. Best of luck!"
     ]
+  },
+  girlfriend: {
+    title: "National Girlfriend's Day E-Cards",
+    tagline: "Celebrate National Girlfriend's Day on August 1st with Aesthetic Canva Styles",
+    description: "Create and send free National Girlfriend's Day digital e-cards today. Aesthetic Canva-inspired layouts, Studio Ghibli anime sunset art, Y2K retro pop, cottagecore wildflowers, and romantic music.",
+    intro: "August 1st is National Girlfriend's Day! Express your gratitude and endless love to your favorite person with custom 3D opening e-cards.",
+    writingTips: [
+      "Mention a specific moment or favorite memory you cherish together.",
+      "Tell her how much warmth, laughter, and joy she brings into your life every day.",
+      "Express your excitement for all the beautiful adventures ahead in your journey."
+    ],
+    wishesTemplates: [
+      "Happy National Girlfriend's Day to my absolute favorite human! Living life by your side feels like stepping straight into a magical fairytale. I love you endlessly! 💕",
+      "Out of 8 billion people on this planet, my heart will always choose you. Thank you for making every ordinary moment feel extraordinary. Happy Girlfriend's Day! 💖",
+      "To the girl who holds my heart and brightens my world — Happy Girlfriend's Day, gorgeous! So grateful for your smile, your warmth, and your love. ✨",
+      "Happy Girlfriend's Day to my best friend, soulmate, and constant favorite plot twist. Love you to the moon and back!"
+    ]
+  },
+  "girlfriends-day": {
+    title: "National Girlfriend's Day E-Cards",
+    tagline: "Celebrate National Girlfriend's Day on August 1st with Aesthetic Canva Styles",
+    description: "Create and send free National Girlfriend's Day digital e-cards today. Aesthetic Canva-inspired layouts, Studio Ghibli anime sunset art, Y2K retro pop, cottagecore wildflowers, and romantic music.",
+    intro: "August 1st is National Girlfriend's Day! Express your gratitude and endless love to your favorite person with custom 3D opening e-cards.",
+    writingTips: [
+      "Mention a specific moment or favorite memory you cherish together.",
+      "Tell her how much warmth, laughter, and joy she brings into your life every day.",
+      "Express your excitement for all the beautiful adventures ahead in your journey."
+    ],
+    wishesTemplates: [
+      "Happy National Girlfriend's Day to my absolute favorite human! Living life by your side feels like stepping straight into a magical fairytale. I love you endlessly! 💕",
+      "Out of 8 billion people on this planet, my heart will always choose you. Thank you for making every ordinary moment feel extraordinary. Happy Girlfriend's Day! 💖",
+      "To the girl who holds my heart and brightens my world — Happy Girlfriend's Day, gorgeous! So grateful for your smile, your warmth, and your love. ✨",
+      "Happy Girlfriend's Day to my best friend, soulmate, and constant favorite plot twist. Love you to the moon and back!"
+    ]
+  },
+  "girlfriend-day": {
+    title: "National Girlfriend's Day E-Cards",
+    tagline: "Celebrate National Girlfriend's Day on August 1st with Aesthetic Canva Styles",
+    description: "Create and send free National Girlfriend's Day digital e-cards today. Aesthetic Canva-inspired layouts, Studio Ghibli anime sunset art, Y2K retro pop, cottagecore wildflowers, and romantic music.",
+    intro: "August 1st is National Girlfriend's Day! Express your gratitude and endless love to your favorite person with custom 3D opening e-cards.",
+    writingTips: [
+      "Mention a specific moment or favorite memory you cherish together.",
+      "Tell her how much warmth, laughter, and joy she brings into your life every day.",
+      "Express your excitement for all the beautiful adventures ahead in your journey."
+    ],
+    wishesTemplates: [
+      "Happy National Girlfriend's Day to my absolute favorite human! Living life by your side feels like stepping straight into a magical fairytale. I love you endlessly! 💕",
+      "Out of 8 billion people on this planet, my heart will always choose you. Thank you for making every ordinary moment feel extraordinary. Happy Girlfriend's Day! 💖",
+      "To the girl who holds my heart and brightens my world — Happy Girlfriend's Day, gorgeous! So grateful for your smile, your warmth, and your love. ✨",
+      "Happy Girlfriend's Day to my best friend, soulmate, and constant favorite plot twist. Love you to the moon and back!"
+    ]
   }
 };
 

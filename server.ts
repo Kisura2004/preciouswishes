@@ -621,7 +621,19 @@ const ROUTE_SEO: Record<string, { title: string; description: string }> = {
   },
   "/templates": {
     title: "Free E-Card & Wish Card Templates Gallery | PreciousWishes",
-    description: "Browse curated digital greeting card templates for birthdays, weddings, anniversaries, holidays, thank you notes, and congratulations."
+    description: "Browse curated digital greeting card templates for National Girlfriend's Day, birthdays, weddings, anniversaries, holidays, thank you notes, and congratulations."
+  },
+  "/templates/girlfriend": {
+    title: "National Girlfriend's Day Cards | Free Aesthetic E-Cards | PreciousWishes",
+    description: "Send beautiful National Girlfriend's Day digital e-cards today! Free Canva-inspired layouts, Studio Ghibli anime sunset watercolor art, Y2K retro pop, cottagecore, and romantic music."
+  },
+  "/templates/girlfriends-day": {
+    title: "National Girlfriend's Day Cards | Free Aesthetic E-Cards | PreciousWishes",
+    description: "Send beautiful National Girlfriend's Day digital e-cards today! Free Canva-inspired layouts, Studio Ghibli anime sunset watercolor art, Y2K retro pop, cottagecore, and romantic music."
+  },
+  "/templates/girlfriend-day": {
+    title: "National Girlfriend's Day Cards | Free Aesthetic E-Cards | PreciousWishes",
+    description: "Send beautiful National Girlfriend's Day digital e-cards today! Free Canva-inspired layouts, Studio Ghibli anime sunset watercolor art, Y2K retro pop, cottagecore, and romantic music."
   },
   "/templates/birthday": {
     title: "Free Birthday E-Cards & Wish Card Templates | PreciousWishes",
@@ -698,7 +710,7 @@ const ROUTE_SEO: Record<string, { title: string; description: string }> = {
 };
 
 // SERVE FAVICON ENDPOINTS FOR SEARCH ENGINE CRAWLERS (Google, Bing, DuckDuckGo)
-app.get(["/favicon.ico", "/favicon.svg", "/favicon.png", "/apple-touch-icon.png"], (req, res) => {
+app.get(["/favicon.ico", "/favicon.svg", "/favicon.png", "/apple-touch-icon.png", "/android-chrome-192x192.png", "/android-chrome-512x512.png", "/favicon-32x32.png", "/favicon-16x16.png"], (req, res) => {
   const customFavicon = siteConfig?.branding?.faviconSvg?.trim();
 
   if (customFavicon) {
@@ -750,31 +762,15 @@ function renderHtmlWithSeo(reqPath: string, rawHtml: string): string {
     html = html.replace(/<meta name="description" content=".*?" \/>/s, `<meta name="description" content="${seo.description}" />`);
   }
 
-  const customFav = siteConfig?.branding?.faviconSvg?.trim();
-  let faviconHtml = `
+  const faviconHtml = `
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="/android-chrome-512x512.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   `;
-
-  if (customFav) {
-    if (customFav.startsWith("<") || customFav.includes("<svg")) {
-      const encoded = encodeURIComponent(customFav);
-      const dataUri = `data:image/svg+xml;charset=utf-8,${encoded}`;
-      faviconHtml = `
-        <link rel="icon" type="image/svg+xml" href="${dataUri}" />
-        <link rel="shortcut icon" href="/favicon.ico" />
-      `;
-    } else if (customFav.startsWith("data:")) {
-      faviconHtml = `
-        <link rel="icon" href="${customFav}" />
-        <link rel="shortcut icon" href="/favicon.ico" />
-      `;
-    }
-  }
 
   const canonicalTag = `<link rel="canonical" href="${canonicalUrl}" />`;
   const ogUrlTag = `<meta property="og:url" content="${canonicalUrl}" />`;

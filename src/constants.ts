@@ -369,6 +369,137 @@ export interface QuickTemplate {
 }
 
 export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
+  // ==========================================
+  // DAILY SPECIAL: NATIONAL GIRLFRIEND'S DAY (AUG 1)
+  // ==========================================
+  {
+    id: 'gf_ghibli_dream',
+    title: 'Studio Ghibli Sunset Meadow',
+    occasion: 'anniversary',
+    tag: 'Daily Special • Ghibli Style',
+    keywords: ['girlfriend', 'girlfriends day', 'ghibli', 'anime', 'sunset', 'dreamy', 'pastel', 'meadow', 'clouds', 'romantic', 'love', 'canva'],
+    description: 'Dreamy Ghibli-inspired watercolor sunset meadow with soft glowing hand-script typography',
+    design: {
+      occasion: 'anniversary',
+      backgroundColor: '#fdf2f8',
+      backgroundImage: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'anniversary',
+      elements: [
+        { id: 'gfd1', type: 'text', x: 50, y: 22, rotation: 0, zIndex: 1, text: 'HAPPY GIRLFRIEND\'S DAY', fontFamily: 'font-dancing', fontSize: 36, color: '#ffffff', align: 'center', bold: true, textShadowColor: '#be123c', textShadowBlur: 8 },
+        { id: 'gfd2', type: 'text', x: 50, y: 48, rotation: 0, zIndex: 2, text: 'You are my favorite dream come true 💕', fontFamily: 'font-vibes', fontSize: 28, color: '#fef08a', align: 'center', textGlowColor: '#facc15', textGlowRadius: 10 },
+        { id: 'gfd3', type: 'text', x: 50, y: 76, rotation: 0, zIndex: 3, text: 'Living life with you feels like stepping straight into a magical Studio Ghibli fairytale. I love you endlessly!', fontFamily: 'font-sans', fontSize: 14, color: '#ffffff', align: 'center' },
+        { id: 'gfd4', type: 'sticker', x: 12, y: 15, rotation: -10, zIndex: 4, src: '🌸' },
+        { id: 'gfd5', type: 'sticker', x: 88, y: 15, rotation: 10, zIndex: 5, src: '✨' }
+      ]
+    }
+  },
+  {
+    id: 'gf_canva_editorial',
+    title: 'Canva Terracotta & Gold Luxury',
+    occasion: 'anniversary',
+    tag: 'Daily Special • Canva Editorial',
+    keywords: ['girlfriend', 'girlfriends day', 'canva', 'minimalist', 'editorial', 'terracotta', 'rose gold', 'modern', 'aesthetic', 'chic', 'romantic'],
+    description: 'Sophisticated magazine-style Canva layout with terracotta frame & gold leaf accents',
+    design: {
+      occasion: 'anniversary',
+      backgroundColor: '#fef3c7',
+      backgroundImage: 'https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'anniversary',
+      elements: [
+        { id: 'gfe1', type: 'text', x: 50, y: 18, rotation: 0, zIndex: 1, text: 'TO MY FAVORITE PERSON', fontFamily: 'font-cinzel', fontSize: 26, color: '#881337', align: 'center', bold: true },
+        { id: 'gfe2', type: 'text', x: 50, y: 38, rotation: 0, zIndex: 2, text: 'HAPPY GIRLFRIEND\'S DAY', fontFamily: 'font-serif', fontSize: 34, color: '#9f1239', align: 'center', bold: true, italic: true },
+        { id: 'gfe3', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 3, text: 'Thank you for filling my ordinary days with extraordinary magic, endless warmth, and boundless joy.', fontFamily: 'font-sans', fontSize: 15, color: '#4c0519', align: 'center' },
+        { id: 'gfe4', type: 'sticker', x: 50, y: 55, rotation: 0, zIndex: 4, src: '💌' }
+      ]
+    }
+  },
+  {
+    id: 'gf_retro_sweetheart',
+    title: 'Y2K Retro Bubblegum Sweetheart',
+    occasion: 'anniversary',
+    tag: 'Daily Special • Retro Y2K Pop',
+    keywords: ['girlfriend', 'girlfriends day', 'y2k', 'retro', 'pop', 'pink', 'magenta', 'bubblegum', 'hearts', 'funny', 'cute', 'sweet'],
+    description: 'Vibrant Y2K aesthetic with neon bubblegum gradient, heart stickers, and playful typography',
+    design: {
+      occasion: 'anniversary',
+      backgroundColor: '#f43f5e',
+      backgroundImage: 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'anniversary',
+      elements: [
+        { id: 'gfr1', type: 'text', x: 50, y: 22, rotation: -2, zIndex: 1, text: 'MY FAVORITE PLOT TWIST 💖', fontFamily: 'font-pacifico', fontSize: 32, color: '#ffffff', align: 'center', textShadowColor: '#be123c', textShadowBlur: 6 },
+        { id: 'gfr2', type: 'text', x: 50, y: 52, rotation: 0, zIndex: 2, text: 'Happy Girlfriend\'s Day, Gorgeous!', fontFamily: 'font-dancing', fontSize: 36, color: '#fef08a', align: 'center', bold: true, textGlowColor: '#facc15', textGlowRadius: 8 },
+        { id: 'gfr3', type: 'text', x: 50, y: 78, rotation: 0, zIndex: 3, text: 'Out of 8 billion people on this planet, you are my absolute favorite human. Love you to the moon and back!', fontFamily: 'font-sans', fontSize: 14, color: '#ffffff', align: 'center', bold: true },
+        { id: 'gfr4', type: 'sticker', x: 15, y: 20, rotation: -15, zIndex: 4, src: '🎀' },
+        { id: 'gfr5', type: 'sticker', x: 85, y: 20, rotation: 15, zIndex: 5, src: '💖' }
+      ]
+    }
+  },
+  {
+    id: 'gf_cottagecore_warmth',
+    title: 'Cottagecore Wildflower Haven',
+    occasion: 'anniversary',
+    tag: 'Daily Special • Cottagecore Warmth',
+    keywords: ['girlfriend', 'girlfriends day', 'cottagecore', 'flowers', 'wildflowers', 'golden hour', 'sunlight', 'warm', 'cozy', 'romantic'],
+    description: 'Golden sun-dappled wildflower fields with warm amber tones and intimate handwriting',
+    design: {
+      occasion: 'anniversary',
+      backgroundColor: '#fffbe3',
+      backgroundImage: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'anniversary',
+      elements: [
+        { id: 'gfc1', type: 'text', x: 50, y: 25, rotation: 0, zIndex: 1, text: 'Home Is Wherever You Are', fontFamily: 'font-caveat', fontSize: 42, color: '#451a03', align: 'center', bold: true },
+        { id: 'gfc2', type: 'text', x: 50, y: 52, rotation: 0, zIndex: 2, text: 'HAPPY GIRLFRIEND\'S DAY', fontFamily: 'font-josefin', fontSize: 22, color: '#78350f', align: 'center', bold: true },
+        { id: 'gfc3', type: 'text', x: 50, y: 76, rotation: 0, zIndex: 3, text: 'Loving you is as natural as breathing and as warm as a gentle summer afternoon. Thank you for being my world.', fontFamily: 'font-sans', fontSize: 15, color: '#271003', align: 'center' }
+      ]
+    }
+  },
+  {
+    id: 'gf_midnight_velvet',
+    title: 'Midnight Velvet & Rose Gold',
+    occasion: 'anniversary',
+    tag: 'Daily Special • Dark Luxury',
+    keywords: ['girlfriend', 'girlfriends day', 'dark mode', 'velvet', 'rose gold', 'luxury', 'glamour', 'romantic', 'night', 'stars'],
+    description: 'Deep plum & starry midnight canvas illuminated by glittering rose gold calligraphy',
+    design: {
+      occasion: 'anniversary',
+      backgroundColor: '#1e1b4b',
+      backgroundImage: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'anniversary',
+      elements: [
+        { id: 'gfm1', type: 'text', x: 50, y: 20, rotation: 0, zIndex: 1, text: 'My Soulmate & Best Friend', fontFamily: 'font-vibes', fontSize: 44, color: '#fca5a5', align: 'center', textGlowColor: '#f43f5e', textGlowRadius: 12 },
+        { id: 'gfm2', type: 'text', x: 50, y: 50, rotation: 0, zIndex: 2, text: 'HAPPY GIRLFRIEND\'S DAY', fontFamily: 'font-cinzel', fontSize: 24, color: '#fef08a', align: 'center', bold: true, textGradient: 'linear-gradient(135deg, #fef08a, #facc15, #f43f5e)' },
+        { id: 'gfm3', type: 'text', x: 50, y: 78, rotation: 0, zIndex: 3, text: 'In a galaxy of billions, my heart will always choose you. Today, tomorrow, and for all eternity.', fontFamily: 'font-sans', fontSize: 15, color: '#f1f5f9', align: 'center' },
+        { id: 'gfm4', type: 'sticker', x: 50, y: 35, rotation: 0, zIndex: 4, src: '🌹' }
+      ]
+    }
+  },
+  {
+    id: 'gf_kawaii_pastel',
+    title: 'Kawaii Pastel Cloud & Sweet Hearts',
+    occasion: 'anniversary',
+    tag: 'Daily Special • Kawaii Pastel',
+    keywords: ['girlfriend', 'girlfriends day', 'kawaii', 'pastel', 'cute', 'pink', 'clouds', 'soft', 'sweet', 'hearts'],
+    description: 'Soft baby pink & marshmallow pastel cloud aesthetic with sweet floating stickers',
+    design: {
+      occasion: 'anniversary',
+      backgroundColor: '#fce7f3',
+      backgroundImage: 'https://images.unsplash.com/photo-1509114397022-ed747cca3f65?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'anniversary',
+      elements: [
+        { id: 'gfk1', type: 'text', x: 50, y: 22, rotation: 0, zIndex: 1, text: 'YOU HAVE MY WHOLE HEART 💕', fontFamily: 'font-courier', fontSize: 24, color: '#be123c', align: 'center', bold: true },
+        { id: 'gfk2', type: 'text', x: 50, y: 48, rotation: 0, zIndex: 2, text: 'Happy Girlfriend\'s Day Cutie!', fontFamily: 'font-dancing', fontSize: 38, color: '#881337', align: 'center', bold: true },
+        { id: 'gfk3', type: 'text', x: 50, y: 76, rotation: 0, zIndex: 3, text: 'Sending you endless tight hugs, sweet kisses, and all the love in the universe. You mean the world to me!', fontFamily: 'font-sans', fontSize: 14, color: '#4c0519', align: 'center' },
+        { id: 'gfk4', type: 'sticker', x: 14, y: 18, rotation: -12, zIndex: 4, src: '🧸' },
+        { id: 'gfk5', type: 'sticker', x: 86, y: 18, rotation: 12, zIndex: 5, src: '🧁' }
+      ]
+    }
+  },
   // 1. FLORAL WATERCOLOR BIRTHDAY (BACKGROUND ART)
   {
     id: 'bday_floral_art',
