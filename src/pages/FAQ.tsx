@@ -21,32 +21,72 @@ export default function FAQ() {
     {
       cat: "General",
       q: "What is PreciousWishes.com?",
-      a: "PreciousWishes is a modern digital greeting card creator. We specialize in physical-style skeuomorphic 3D folding cover physics and musical envelopes, delivering highly emotional, ad-free greetings instantly around the world."
+      a: "PreciousWishes is a modern digital greeting card platform and free e-wish generator. We combine physical-style 3D folding card physics with customizable ambient soundscapes, allowing anyone to design and deliver heartfelt cards instantly without ads or app downloads."
     },
     {
       cat: "General",
-      q: "How do I send my card to my friend?",
-      a: "Once you have customized your cover, backdrop, and elements, click 'Make 3D & Share' or 'Copy Share Link'. This packages your card state into a secure link and copies it to your clipboard. You can paste and send this URL by email, SMS, WhatsApp, or Slack!"
+      q: "Is PreciousWishes completely free to use?",
+      a: "Yes! Creating, customizing, 3D animating, and sharing digital greeting cards on PreciousWishes is 100% free with unlimited share link generation. There are no hidden subscription fees, paywalls, or forced account registrations."
+    },
+    {
+      cat: "General",
+      q: "What occasions are supported on PreciousWishes?",
+      a: "We support National Girlfriend's Day (August 1st Special), Birthdays, Weddings, Anniversaries, Christmas & Holidays, Graduations, Get Well Soon, Thank You notes, Congratulations, and Custom personal milestones."
     },
     {
       cat: "Customization",
-      q: "Can I upload my own songs or audio?",
-      a: "Yes! In the 3D preview, you can click on the audio controllers and choose 'Upload Custom Audio MP3'. Make sure the file is under 1.5MB for optimized instant sharing."
+      q: "Can I customize the typography, stickers, and background images?",
+      a: "Yes. Our interactive editor allows you to choose from curated Google Fonts (handwriting, serif, display, and sans-serif), customize font sizes, colors, text glow effects, add emoji stickers, and pick high-resolution background wallpapers or solid colors."
     },
     {
       cat: "Customization",
-      q: "How do I delete or scale text blocks and stamps?",
-      a: "Simply tap on any text block or stamp emoji on the flat canvas workspace. You will see visual modification anchors. Drag the bottom-right handle to scale/rotate, or click the Trash/Delete button to remove it instantly."
+      q: "Can I upload my own background songs or audio MP3s?",
+      a: "Yes! You can choose from our built-in ambient musical soundscapes or upload your own custom MP3 audio track (under 1.5MB) to give your e-card a truly personal soundtrack."
     },
     {
-      cat: "Delivery",
-      q: "Does the recipient need to pay or download an app?",
-      a: "No! The recipient simply clicks your shared URL. The card opening presentation renders instantly inside their native phone or computer web browser with full musical soundscapes. No downloads or logins are ever required."
+      cat: "Customization",
+      q: "How do I edit or delete elements on the card canvas?",
+      a: "Simply tap on any text block or sticker handle on the workspace. You can drag to reposition, scale using corner anchors, adjust font properties in the styling toolbar, or tap the delete handle to remove it."
     },
     {
-      cat: "Privacy",
-      q: "How long do the shared links stay active?",
-      a: "Because our system utilizes highly advanced base64 state packaging directly within the URL hash parameters, your links never expire! They will load perfectly years from now, completely independent of browser cache files."
+      cat: "Delivery & Sharing",
+      q: "How do I send my finished card to a recipient?",
+      a: "Once you complete your card, click 'Make 3D & Share' or 'Copy Share Link'. This encodes your unique card design state into an ultra-short link. You can paste and send this URL via WhatsApp, SMS, iMessage, Email, or social media."
+    },
+    {
+      cat: "Delivery & Sharing",
+      q: "Does the recipient need to install an app or create an account?",
+      a: "No! The recipient simply taps the shared URL link. The card opening presentation renders instantly inside their native mobile or desktop browser with 3D envelope opening animation and sound."
+    },
+    {
+      cat: "Delivery & Sharing",
+      q: "Does PreciousWishes support 3D envelope opening animation?",
+      a: "Yes! Every shared card features a realistic 3D envelope opening experience complete with customizable wax seals, sliding letterhead paper, and unboxing physics."
+    },
+    {
+      cat: "Privacy & Security",
+      q: "How long do shared links remain active?",
+      a: "Shared links are encoded with persistent state parameters, meaning your shareable links never expire! They will load reliably today, next month, or years into the future."
+    },
+    {
+      cat: "Privacy & Security",
+      q: "Do you store personal card messages on a server database?",
+      a: "We prioritize privacy. Card designs and sentiments are stored directly in the shareable link payload using lightweight state encoding or local browser storage. We do not collect or sell personal card messages."
+    },
+    {
+      cat: "Privacy & Security",
+      q: "Is PreciousWishes compliant with GDPR and Google Safe Browsing?",
+      a: "Yes. PreciousWishes strictly complies with Google Safe Browsing, GDPR, and AdSense quality standards. We do not prompt executable downloads, run invasive trackers, or host deceptive scripts."
+    },
+    {
+      cat: "AdSense & Policy",
+      q: "Why does PreciousWishes maintain ad-supported quality standards?",
+      a: "To keep our digital e-card creator 100% free for everyone globally, we support our server infrastructure through unobtrusive Google AdSense partner advertisements that respect user privacy and layout elegance."
+    },
+    {
+      cat: "AdSense & Policy",
+      q: "Can I use PreciousWishes for corporate or event invitations?",
+      a: "Yes! PreciousWishes is free for personal, non-profit, corporate, and event use. You can design event announcements, thank you cards, and party invitations effortlessly."
     }
   ];
 

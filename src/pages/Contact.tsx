@@ -140,7 +140,7 @@ export default function Contact() {
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-stone-950">Direct Email</h4>
-                  <p className="text-xs text-stone-500 font-light mt-0.5">support@preciouswishes.com</p>
+                  <p className="text-xs text-stone-500 font-light mt-0.5">preciouswishes.contactus@gmail.com</p>
                 </div>
               </div>
 

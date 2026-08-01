@@ -744,6 +744,321 @@ app.get(["/favicon.ico", "/favicon.svg", "/favicon.png", "/apple-touch-icon.png"
   return res.status(404).end();
 });
 
+function getPreRenderedBodyHtml(cleanPath: string): string {
+  const p = cleanPath.toLowerCase();
+
+  // Helper header and footer for pre-rendered pages
+  const headerHtml = `
+    <header style="border-bottom: 1px solid #e7e5e4; padding: 16px 24px; background: #fafaf9; display: flex; justify-content: space-between; align-items: center; font-family: sans-serif;">
+      <a href="/" style="font-size: 20px; font-weight: bold; color: #1c1917; text-decoration: none;">PreciousWishes</a>
+      <nav style="display: flex; gap: 16px; font-size: 13px;">
+        <a href="/templates" style="color: #44403c; text-decoration: none;">Templates</a>
+        <a href="/templates/girlfriend" style="color: #e11d48; font-weight: bold; text-decoration: none;">Girlfriend's Day</a>
+        <a href="/templates/birthday" style="color: #44403c; text-decoration: none;">Birthday</a>
+        <a href="/templates/wedding" style="color: #44403c; text-decoration: none;">Wedding</a>
+        <a href="/pricing" style="color: #44403c; text-decoration: none;">Pricing</a>
+        <a href="/about" style="color: #44403c; text-decoration: none;">About</a>
+        <a href="/blog" style="color: #44403c; text-decoration: none;">Blog</a>
+        <a href="/faq" style="color: #44403c; text-decoration: none;">FAQ</a>
+        <a href="/contact" style="color: #44403c; text-decoration: none;">Contact</a>
+      </nav>
+    </header>
+  `;
+
+  const footerHtml = `
+    <footer style="border-top: 1px solid #e7e5e4; padding: 32px 24px; background: #f5f5f4; font-family: sans-serif; margin-top: 48px; color: #57534e; font-size: 13px;">
+      <div style="max-width: 1000px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px;">
+        <div>
+          <h3 style="color: #1c1917; font-size: 16px; font-weight: bold; margin-bottom: 8px;">PreciousWishes</h3>
+          <p style="max-width: 320px; font-size: 12px; line-height: 1.6;">The premier free digital e-card generator & e-wish sender. Create interactive 3D folding greeting cards with gentle ambient music and instant share links.</p>
+        </div>
+        <div>
+          <h4 style="color: #1c1917; font-size: 13px; font-weight: bold; margin-bottom: 8px;">Quick Links</h4>
+          <ul style="list-style: none; padding: 0; margin: 0; line-height: 1.8;">
+            <li><a href="/templates/girlfriend" style="color: #57534e;">National Girlfriend's Day Cards</a></li>
+            <li><a href="/templates/birthday" style="color: #57534e;">Birthday Wishes E-Cards</a></li>
+            <li><a href="/templates/wedding" style="color: #57534e;">Wedding & Anniversary Cards</a></li>
+            <li><a href="/templates/christmas" style="color: #57534e;">Christmas & Holiday Cards</a></li>
+            <li><a href="/templates/get-well" style="color: #57534e;">Get Well Soon Cards</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 style="color: #1c1917; font-size: 13px; font-weight: bold; margin-bottom: 8px;">Company & Legal</h4>
+          <ul style="list-style: none; padding: 0; margin: 0; line-height: 1.8;">
+            <li><a href="/about" style="color: #57534e;">About Us</a></li>
+            <li><a href="/blog" style="color: #57534e;">Editorial Blog</a></li>
+            <li><a href="/faq" style="color: #57534e;">Support FAQ</a></li>
+            <li><a href="/contact" style="color: #57534e;">Contact Support</a></li>
+            <li><a href="/privacy-policy" style="color: #57534e;">Privacy Policy</a></li>
+            <li><a href="/terms-of-service" style="color: #57534e;">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div style="max-width: 1000px; margin: 24px auto 0; padding-top: 16px; border-top: 1px solid #e7e5e4; text-align: center; font-size: 11px; color: #a8a29e;">
+        © 2026 PreciousWishes.com. All rights reserved. 100% Free Digital E-Card Creator & Wish Sender.
+      </div>
+    </footer>
+  `;
+
+  // 1. HOME PAGE
+  if (p === "" || p === "/") {
+    return `
+      ${headerHtml}
+      <main style="max-width: 900px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.7;">
+        <h1 style="font-size: 36px; font-weight: 300; letter-spacing: -0.5px; text-align: center; margin-bottom: 16px; font-family: serif;">
+          Create & Send Free Digital Greeting Cards & E-Wish Cards Online
+        </h1>
+        <p style="font-size: 16px; color: #57534e; text-align: center; max-width: 700px; margin: 0 auto 32px; font-weight: 300;">
+          PreciousWishes is the ultimate free e-card generator and wish sender. Design personalized 3D folding greeting cards, add gentle ambient soundtrack music, and share instantly via clean short links on WhatsApp, SMS, or Email.
+        </p>
+
+        <section style="background: #fafaf9; border: 1px solid #e7e5e4; border-radius: 16px; padding: 24px; margin-bottom: 40px;">
+          <h2 style="font-size: 20px; font-weight: bold; margin-bottom: 12px; font-family: serif;">Popular Greeting Card Categories</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
+            <div style="background: #fff; padding: 16px; border-radius: 12px; border: 1px solid #f5f5f4;">
+              <h3 style="font-size: 16px; color: #e11d48; margin-bottom: 6px;">💖 National Girlfriend's Day Cards</h3>
+              <p style="font-size: 13px; color: #78716c;">Celebrate August 1st National Girlfriend's Day with Canva aesthetic layouts, Studio Ghibli sunset watercolor art, Y2K retro pop, and romantic music.</p>
+              <a href="/templates/girlfriend" style="font-size: 12px; color: #e11d48; font-weight: bold; text-decoration: none;">Browse Girlfriend Cards →</a>
+            </div>
+            <div style="background: #fff; padding: 16px; border-radius: 12px; border: 1px solid #f5f5f4;">
+              <h3 style="font-size: 16px; color: #d97706; margin-bottom: 6px;">🎂 Birthday Wishes E-Cards</h3>
+              <p style="font-size: 13px; color: #78716c;">Send heartfelt birthday e-cards with 3D folding animation, custom name typography, balloon stamps, and cheerful musical chimes.</p>
+              <a href="/templates/birthday" style="font-size: 12px; color: #d97706; font-weight: bold; text-decoration: none;">Browse Birthday Cards →</a>
+            </div>
+            <div style="background: #fff; padding: 16px; border-radius: 12px; border: 1px solid #f5f5f4;">
+              <h3 style="font-size: 16px; color: #0284c7; margin-bottom: 6px;">💍 Wedding & Anniversary Cards</h3>
+              <p style="font-size: 13px; color: #78716c;">Celebrate milestones and romantic unions with elegant serif typography, rose gold accents, and classical acoustic soundscapes.</p>
+              <a href="/templates/wedding" style="font-size: 12px; color: #0284c7; font-weight: bold; text-decoration: none;">Browse Wedding Cards →</a>
+            </div>
+            <div style="background: #fff; padding: 16px; border-radius: 12px; border: 1px solid #f5f5f4;">
+              <h3 style="font-size: 16px; color: #16a34a; margin-bottom: 6px;">🎄 Christmas & Holiday E-Cards</h3>
+              <p style="font-size: 13px; color: #78716c;">Spread festive holiday cheer with snowy backgrounds, festive wax seals, cozy soundscapes, and digital envelope unboxing.</p>
+              <a href="/templates/christmas" style="font-size: 12px; color: #16a34a; font-weight: bold; text-decoration: none;">Browse Christmas Cards →</a>
+            </div>
+          </div>
+        </section>
+
+        <article style="margin-bottom: 40px; line-height: 1.8; font-size: 15px; color: #44403c;">
+          <h2 style="font-size: 24px; font-weight: bold; color: #1c1917; margin-bottom: 12px; font-family: serif;">Why Choose PreciousWishes for Free Online E-Cards?</h2>
+          <p>Traditional electronic greeting cards were notorious for invasive pop-up advertisements, forced email subscriptions, and outdated flat graphics. PreciousWishes was created from the ground up to restore craftsmanship, emotional warmth, and user privacy to digital greetings.</p>
+          <p>Our interactive 3D card studio pairs real skeuomorphic folding envelope physics with Web Audio sound synthesis. Every recipient opens an unboxing experience that mirrors opening a physical card in real life, making distant celebrations feel close and memorable.</p>
+
+          <h3 style="font-size: 20px; font-weight: bold; color: #1c1917; margin-top: 24px; margin-bottom: 8px; font-family: serif;">How to Send a Free E-Card in 3 Simple Steps</h3>
+          <ol style="padding-left: 20px;">
+            <li><strong>Select a Template or Start Blank:</strong> Choose from curated templates for birthdays, National Girlfriend's Day, anniversaries, or custom holidays.</li>
+            <li><strong>Personalize Your Card:</strong> Customize text messages, Google Fonts, background wallpapers, emoji stamps, wax seals, and soundtrack audio MP3s.</li>
+            <li><strong>Share Instantly:</strong> Click "Make 3D & Share" to generate a short, secure share link under 50 characters. Send via WhatsApp, SMS, iMessage, or Email.</li>
+          </ol>
+        </article>
+      </main>
+      ${footerHtml}
+    `;
+  }
+
+  // 2. ABOUT PAGE
+  if (p === "/about") {
+    return `
+      ${headerHtml}
+      <main style="max-width: 800px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.8;">
+        <h1 style="font-size: 36px; font-weight: 300; text-align: center; font-family: serif; margin-bottom: 16px;">About PreciousWishes</h1>
+        <p style="font-size: 16px; color: #57534e; text-align: center; margin-bottom: 32px;">Reimagining digital greetings through beautiful physical-style physics, bespoke typography, and peaceful musical landscapes.</p>
+
+        <section style="margin-bottom: 32px;">
+          <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-bottom: 12px;">Our Mission & Design Philosophy</h2>
+          <p>The physical greeting card is an ancient and precious piece of human interaction. It holds texture, is sealed in an envelope, and represents deliberate offline effort. Early web electronic cards turned this beautiful art into spam-ridden pages full of trackers and low-resolution graphics.</p>
+          <p>PreciousWishes was born out of a simple desire to restore craftsmanship to online greetings. By combining high-fidelity 3D skeuomorphic envelope opening physics with gentle background synthesizer melodies, we create an intimate digital space that matches the emotion and weight of physical delivery.</p>
+        </section>
+
+        <section style="background: #fafaf9; border: 1px solid #e7e5e4; border-radius: 16px; padding: 24px; margin-bottom: 32px;">
+          <h2 style="font-size: 20px; font-weight: bold; font-family: serif; margin-bottom: 16px;">Our Core Pillars</h2>
+          <ul style="padding-left: 20px; line-height: 2;">
+            <li><strong>Privacy First:</strong> Zero forced registration, zero tracking databases. Card states are packaged directly inside share links.</li>
+            <li><strong>No Aggressive Ads:</strong> Clean, high-contrast layouts that honor the emotional dignity of your written wishes.</li>
+            <li><strong>Procedural Web Audio Soundscapes:</strong> Dynamic ambient chimes and piano chords that encourage unhurried focus.</li>
+            <li><strong>Universal Device Support:</strong> Native WebGL and HTML5 execution across iOS, Android, macOS, Windows, and Linux.</li>
+          </ul>
+        </section>
+      </main>
+      ${footerHtml}
+    `;
+  }
+
+  // 3. BLOG LISTING PAGE
+  if (p === "/blog") {
+    return `
+      ${headerHtml}
+      <main style="max-width: 900px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.7;">
+        <h1 style="font-size: 36px; font-weight: 300; text-align: center; font-family: serif; margin-bottom: 16px;">The PreciousWishes Editorial Blog</h1>
+        <p style="font-size: 16px; color: #57534e; text-align: center; margin-bottom: 32px;">Explore expert guides on writing heartfelt wishes, digital card etiquette, aesthetic design psychology, and ambient audio soundscapes.</p>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;">
+          <article style="border: 1px solid #e7e5e4; border-radius: 16px; padding: 20px; background: #fff;">
+            <span style="font-size: 11px; font-weight: bold; color: #e11d48; text-transform: uppercase;">Girlfriend's Day</span>
+            <h2 style="font-size: 18px; font-weight: bold; font-family: serif; margin: 8px 0;"><a href="/blog/national-girlfriends-day-card-writing-guide" style="color: #1c1917; text-decoration: none;">National Girlfriend's Day Cards & Wishes: Complete Aesthetic & Writing Guide</a></h2>
+            <p style="font-size: 13px; color: #78716c;">Celebrate August 1st with Canva-inspired aesthetic card layouts, Studio Ghibli sunset watercolor art, Y2K retro pop, and romantic messages.</p>
+          </article>
+          <article style="border: 1px solid #e7e5e4; border-radius: 16px; padding: 20px; background: #fff;">
+            <span style="font-size: 11px; font-weight: bold; color: #d97706; text-transform: uppercase;">Birthday</span>
+            <h2 style="font-size: 18px; font-weight: bold; font-family: serif; margin: 8px 0;"><a href="/blog/how-to-write-touching-birthday-wishes" style="color: #1c1917; text-decoration: none;">How to Write a Heartfelt Birthday Wish: The Complete Etiquette Guide</a></h2>
+            <p style="font-size: 13px; color: #78716c;">Expert guide on writing meaningful birthday messages that bring tears of joy to friends, family, and loved ones.</p>
+          </article>
+          <article style="border: 1px solid #e7e5e4; border-radius: 16px; padding: 20px; background: #fff;">
+            <span style="font-size: 11px; font-weight: bold; color: #0284c7; text-transform: uppercase;">Weddings</span>
+            <h2 style="font-size: 18px; font-weight: bold; font-family: serif; margin: 8px 0;"><a href="/blog/digital-wedding-wishes-anniversary-etiquette" style="color: #1c1917; text-decoration: none;">Digital Wedding Wishes & Anniversary Etiquette: Messages That Last a Lifetime</a></h2>
+            <p style="font-size: 13px; color: #78716c;">Discover the art of crafting unforgettable wedding congratulations and romantic anniversary messages.</p>
+          </article>
+          <article style="border: 1px solid #e7e5e4; border-radius: 16px; padding: 20px; background: #fff;">
+            <span style="font-size: 11px; font-weight: bold; color: #16a34a; text-transform: uppercase;">Design</span>
+            <h2 style="font-size: 18px; font-weight: bold; font-family: serif; margin: 8px 0;"><a href="/blog/the-art-of-modern-digital-greeting-cards" style="color: #1c1917; text-decoration: none;">The Art of Modern Digital Greeting Cards: Why Physics & Music Matter</a></h2>
+            <p style="font-size: 13px; color: #78716c;">Explore the design philosophy behind 3D folding physics, ambient soundtracks, and typography in digital e-cards.</p>
+          </article>
+        </div>
+      </main>
+      ${footerHtml}
+    `;
+  }
+
+  // 4. FAQ PAGE
+  if (p === "/faq") {
+    return `
+      ${headerHtml}
+      <main style="max-width: 800px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.8;">
+        <h1 style="font-size: 36px; font-weight: 300; text-align: center; font-family: serif; margin-bottom: 16px;">Support & Frequently Asked Questions</h1>
+        <p style="font-size: 16px; color: #57534e; text-align: center; margin-bottom: 32px;">Find answers to common questions about digital e-cards, 3D envelope physics, custom music, and instant sharing.</p>
+
+        <section style="space-y: 20px;">
+          <article style="border: 1px solid #e7e5e4; border-radius: 12px; padding: 16px; background: #fff; margin-bottom: 16px;">
+            <h2 style="font-size: 16px; font-weight: bold; color: #1c1917;">What is PreciousWishes.com?</h2>
+            <p style="font-size: 14px; color: #57534e; margin-top: 6px;">PreciousWishes is a modern digital greeting card creator and free e-wish generator. We combine physical-style 3D folding cover physics with customizable ambient soundscapes, allowing anyone to design and deliver heartfelt cards instantly without ads or app downloads.</p>
+          </article>
+
+          <article style="border: 1px solid #e7e5e4; border-radius: 12px; padding: 16px; background: #fff; margin-bottom: 16px;">
+            <h2 style="font-size: 16px; font-weight: bold; color: #1c1917;">Is PreciousWishes completely free?</h2>
+            <p style="font-size: 14px; color: #57534e; margin-top: 6px;">Yes! Creating, customizing, 3D animating, and sharing digital greeting cards on PreciousWishes is 100% free with unlimited share link generation. There are no hidden subscription fees, paywalls, or forced account registrations.</p>
+          </article>
+
+          <article style="border: 1px solid #e7e5e4; border-radius: 12px; padding: 16px; background: #fff; margin-bottom: 16px;">
+            <h2 style="font-size: 16px; font-weight: bold; color: #1c1917;">How do I send my card to a recipient?</h2>
+            <p style="font-size: 14px; color: #57534e; margin-top: 6px;">Once you complete your card, click "Make 3D & Share" or "Copy Share Link". This encodes your card design into a short link. You can paste and send this URL via WhatsApp, SMS, iMessage, Email, or social media.</p>
+          </article>
+
+          <article style="border: 1px solid #e7e5e4; border-radius: 12px; padding: 16px; background: #fff; margin-bottom: 16px;">
+            <h2 style="font-size: 16px; font-weight: bold; color: #1c1917;">Can I upload my own custom MP3 audio track?</h2>
+            <p style="font-size: 14px; color: #57534e; margin-top: 6px;">Yes! You can choose from our built-in ambient soundscapes or upload your own custom MP3 audio track (under 1.5MB) to give your e-card a personal soundtrack.</p>
+          </article>
+        </section>
+      </main>
+      ${footerHtml}
+    `;
+  }
+
+  // 5. CONTACT PAGE
+  if (p === "/contact") {
+    return `
+      ${headerHtml}
+      <main style="max-width: 800px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.8;">
+        <h1 style="font-size: 36px; font-weight: 300; text-align: center; font-family: serif; margin-bottom: 16px;">Contact Customer Support</h1>
+        <p style="font-size: 16px; color: #57534e; text-align: center; margin-bottom: 32px;">Have questions, feature suggestions, or need assistance with digital e-cards? We are here to help.</p>
+
+        <section style="background: #fafaf9; border: 1px solid #e7e5e4; border-radius: 16px; padding: 24px;">
+          <h2 style="font-size: 20px; font-weight: bold; font-family: serif; margin-bottom: 12px;">Get in Touch</h2>
+          <p>Email Support: <strong>preciouswishes.contactus@gmail.com</strong></p>
+          <p>Response SLA: We respond to user queries within 24 business hours.</p>
+          <p>Topics: Card Customization, Template Requests, Link Sharing, Technical Support, Privacy Queries.</p>
+        </section>
+      </main>
+      ${footerHtml}
+    `;
+  }
+
+  // 6. PRICING PAGE
+  if (p === "/pricing") {
+    return `
+      ${headerHtml}
+      <main style="max-width: 800px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.8;">
+        <h1 style="font-size: 36px; font-weight: 300; text-align: center; font-family: serif; margin-bottom: 16px;">100% Free E-Card Maker & Wish Generator</h1>
+        <p style="font-size: 16px; color: #57534e; text-align: center; margin-bottom: 32px;">PreciousWishes provides unlimited digital greeting card creation, 3D envelope opening animation, custom music uploads, and instant short links with zero subscription costs.</p>
+
+        <section style="background: #fafaf9; border: 1px solid #e7e5e4; border-radius: 16px; padding: 24px;">
+          <h2 style="font-size: 20px; font-weight: bold; font-family: serif; margin-bottom: 12px;">Free Forever Plan Includes</h2>
+          <ul style="padding-left: 20px; line-height: 2;">
+            <li>Unlimited 3D Folding Card Creation</li>
+            <li>Custom Google Fonts, Colors, & Wallpaper Styling</li>
+            <li>Interactive Wax Seals & Virtual Envelopes</li>
+            <li>Procedural Web Audio Soundtracks & Custom MP3 Uploads</li>
+            <li>Ultra-Short Shareable Links (<50 Characters)</li>
+            <li>Zero Forced Account Registrations or App Downloads</li>
+          </ul>
+        </section>
+      </main>
+      ${footerHtml}
+    `;
+  }
+
+  // 7. PRIVACY POLICY
+  if (p === "/privacy-policy") {
+    return `
+      ${headerHtml}
+      <main style="max-width: 800px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.8; font-size: 14px;">
+        <h1 style="font-size: 32px; font-weight: 300; font-family: serif; margin-bottom: 16px;">Privacy Policy</h1>
+        <p style="font-size: 12px; color: #78716c; margin-bottom: 24px;">Last Updated: August 2026</p>
+
+        <p>At PreciousWishes (accessible from preciouswishes.com), we respect the privacy of our visitors. This Privacy Policy outlines the types of information collected and recorded by PreciousWishes and how we use it.</p>
+
+        <h2 style="font-size: 18px; font-weight: bold; margin-top: 20px;">1. Zero Registration & User Data Protection</h2>
+        <p>PreciousWishes does not require registration, passwords, or account creation. Card designs and sentiments are encoded directly in the shareable URL payload using lightweight client-side algorithms.</p>
+
+        <h2 style="font-size: 18px; font-weight: bold; margin-top: 20px;">2. Google AdSense & Third-Party Cookies</h2>
+        <p>PreciousWishes uses Google AdSense to serve unobtrusive advertisements. Google uses cookies (such as the DART cookie) to serve ads based on user visits to this and other websites. Users may opt out of personalized advertising by visiting Google Ad Settings.</p>
+
+        <h2 style="font-size: 18px; font-weight: bold; margin-top: 20px;">3. Safe Browsing & Anti-Deceptive Content</h2>
+        <p>PreciousWishes complies strictly with Google Safe Browsing and webmaster quality guidelines. We never prompt executable downloads (.exe, .apk, .dmg) or host deceptive scripts.</p>
+      </main>
+      ${footerHtml}
+    `;
+  }
+
+  // 8. TERMS OF SERVICE
+  if (p === "/terms-of-service") {
+    return `
+      ${headerHtml}
+      <main style="max-width: 800px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.8; font-size: 14px;">
+        <h1 style="font-size: 32px; font-weight: 300; font-family: serif; margin-bottom: 16px;">Terms of Service</h1>
+        <p style="font-size: 12px; color: #78716c; margin-bottom: 24px;">Last Updated: August 2026</p>
+
+        <p>By accessing and using PreciousWishes.com, you agree to comply with these Terms of Service and applicable laws.</p>
+
+        <h2 style="font-size: 18px; font-weight: bold; margin-top: 20px;">1. Acceptable Use</h2>
+        <p>PreciousWishes provides digital e-card creation tools for personal, non-commercial, non-profit, and celebratory communications. Users agree not to use the service for illegal, harassing, or spam communications.</p>
+
+        <h2 style="font-size: 18px; font-weight: bold; margin-top: 20px;">2. Intellectual Property</h2>
+        <p>All template designs, 3D envelope physics engines, and Web Audio synthesizers are proprietary property of PreciousWishes. User-authored messages remain the intellectual property of the author.</p>
+      </main>
+      ${footerHtml}
+    `;
+  }
+
+  // DEFAULT / TEMPLATES / OTHER ROUTES FALLBACK
+  const routeSeo = ROUTE_SEO[cleanPath] || {
+    title: "Free Digital Greeting Cards & E-Wish Cards | PreciousWishes",
+    description: "Create and send free e-cards, wish cards, and custom digital greeting cards online with custom music and instant link sharing."
+  };
+
+  return `
+    ${headerHtml}
+    <main style="max-width: 900px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.8;">
+      <h1 style="font-size: 32px; font-weight: 300; font-family: serif; text-align: center; margin-bottom: 16px;">${routeSeo.title}</h1>
+      <p style="font-size: 16px; color: #57534e; text-align: center; max-width: 700px; margin: 0 auto 32px;">${routeSeo.description}</p>
+      
+      <section style="background: #fafaf9; border: 1px solid #e7e5e4; border-radius: 16px; padding: 24px; margin-bottom: 32px;">
+        <h2 style="font-size: 20px; font-weight: bold; font-family: serif; margin-bottom: 12px;">Explore PreciousWishes Digital E-Cards</h2>
+        <p style="font-size: 14px; color: #57534e;">Create beautiful 3D folding greeting cards for National Girlfriend's Day, birthdays, weddings, anniversaries, graduations, get well soon, and holidays. Customize font styles, envelope wax seals, and ambient background music loops completely free.</p>
+      </section>
+    </main>
+    ${footerHtml}
+  `;
+}
+
 function renderHtmlWithSeo(reqPath: string, rawHtml: string): string {
   const cleanPath = reqPath === "/" ? "" : reqPath.replace(/\/+$/, "");
   const canonicalUrl = `https://preciouswishes.com${cleanPath || "/"}`;
@@ -778,6 +1093,14 @@ function renderHtmlWithSeo(reqPath: string, rawHtml: string): string {
 
   const headInjection = `\n    ${faviconHtml}\n    ${canonicalTag}\n    ${ogUrlTag}\n    ${twUrlTag}\n  </head>`;
   html = html.replace("</head>", headInjection);
+
+  // PRE-RENDER HTML INTO <div id="root"> FOR ADSENSE CRAWLERS AND SEARCH ENGINES
+  const preRenderedBody = getPreRenderedBodyHtml(cleanPath || "/");
+  if (html.includes('<div id="root"></div>')) {
+    html = html.replace('<div id="root"></div>', `<div id="root">${preRenderedBody}</div>`);
+  } else if (html.includes('<div id="root">')) {
+    html = html.replace(/<div id="root">.*?<\/div>/s, `<div id="root">${preRenderedBody}</div>`);
+  }
 
   return html;
 }
