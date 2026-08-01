@@ -883,8 +883,106 @@ function getPreRenderedBodyHtml(cleanPath: string): string {
     `;
   }
 
-  // 3. BLOG LISTING PAGE
-  if (p === "/blog") {
+  // 3. BLOG LISTING PAGE & BLOG ARTICLE PAGES
+  if (p === "/blog" || p.startsWith("/blog/")) {
+    const slug = p.replace("/blog/", "").replace("/blog", "");
+
+    if (slug === "national-girlfriends-day-card-writing-guide") {
+      return `
+        ${headerHtml}
+        <main style="max-width: 800px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.8;">
+          <div style="font-size: 12px; font-weight: bold; color: #e11d48; text-transform: uppercase; margin-bottom: 8px;">Girlfriend's Day Guide</div>
+          <h1 style="font-size: 34px; font-weight: bold; font-family: serif; margin-bottom: 12px;">National Girlfriend's Day Cards & Wishes: Complete Aesthetic & Writing Guide</h1>
+          <div style="font-size: 13px; color: #78716c; margin-bottom: 24px;">By Maya Lin, Lead Card Designer • August 1, 2026 • 7 min read</div>
+
+          <article style="font-size: 15px; color: #44403c;">
+            <p style="font-size: 18px; font-weight: 300; color: #1c1917; line-height: 1.6; margin-bottom: 20px;">
+              August 1st is National Girlfriend's Day — a dedicated celebration of love, gratitude, companionship, and deep appreciation for the special woman who brightens your everyday life.
+            </p>
+
+            <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">1. The Evolution of Girlfriend's Day E-Cards</h2>
+            <p>Expressing love digitally has evolved far beyond a quick text message or standard social media post. Today, partners look for memorable, aesthetic, and personalized greeting experiences. From Studio Ghibli inspired anime watercolor meadow scenes to Y2K retro bubblegum pink pop art and Canva-style terracotta editorial layouts, visual storytelling plays a central role in conveying your emotions.</p>
+
+            <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">2. What to Write inside a Girlfriend's Day Card</h2>
+            <p>A heartfelt message for National Girlfriend's Day balances romantic appreciation, shared memories, and joyful gratitude. Here are curated templates you can customize:</p>
+
+            <h3 style="font-size: 18px; font-weight: bold; margin-top: 20px;">The Romantic Fairytale Message</h3>
+            <div style="border-left: 4px solid #f43f5e; background: #fff1f2; padding: 16px; margin: 16px 0; border-radius: 0 12px 12px 0; font-style: italic;">
+              "Happy National Girlfriend's Day to my favorite person! Living life by your side feels like stepping straight into a warm, magical Studio Ghibli fairytale. Thank you for filling my days with laughter, peace, and endless joy. I love you to the moon and back!"
+            </div>
+
+            <h3 style="font-size: 18px; font-weight: bold; margin-top: 20px;">The Sweet & Playful Y2K Style</h3>
+            <div style="border-left: 4px solid #ec4899; background: #fdf2f8; padding: 16px; margin: 16px 0; border-radius: 0 12px 12px 0; font-style: italic;">
+              "Happy Girlfriend's Day to my favorite plot twist! Out of 8 billion people on this planet, my heart will always choose you. Thank you for being my best friend, soulmate, and constant joy!"
+            </div>
+
+            <h3 style="font-size: 18px; font-weight: bold; margin-top: 20px;">The Elegant & Deeply Meaningful Message</h3>
+            <div style="border-left: 4px solid #d97706; background: #fffbeb; padding: 16px; margin: 16px 0; border-radius: 0 12px 12px 0; font-style: italic;">
+              "To the woman who makes every ordinary day feel extraordinary: Happy Girlfriend's Day, my love. Thank you for your endless kindness, your soft laughter, and the steady warmth you bring into my world."
+            </div>
+
+            <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">3. Pairing Visual Styles with Ambient Music</h2>
+            <p>When creating your digital Girlfriend's Day card, pair soft pastel typography with romantic musical soundscapes. A gentle acoustic guitar or soft piano loop elevates the recipient's unboxing experience when they open the virtual 3D folding envelope on their smartphone or computer.</p>
+          </article>
+
+          <section style="margin-top: 40px; background: #fafaf9; border: 1px solid #e7e5e4; border-radius: 16px; padding: 24px;">
+            <h3 style="font-size: 20px; font-weight: bold; font-family: serif; margin-bottom: 16px;">Frequently Asked Questions</h3>
+            <div style="margin-bottom: 16px;">
+              <strong style="color: #1c1917;">When is National Girlfriend's Day celebrated?</strong>
+              <p style="font-size: 14px; color: #57534e; margin-top: 4px;">National Girlfriend's Day is celebrated annually on August 1st. It is a dedicated day to honor, appreciate, and shower love on your girlfriend, spouse, or best female friends.</p>
+            </div>
+            <div>
+              <strong style="color: #1c1917;">Can I customize the text and background music on Girlfriend's Day cards?</strong>
+              <p style="font-size: 14px; color: #57534e; margin-top: 4px;">Yes! Every template on PreciousWishes is 100% customizable. You can edit headlines, change colors, adjust 3D envelope designs, and pick romantic ambient music loops.</p>
+            </div>
+          </section>
+
+          <div style="margin-top: 32px; text-align: center;">
+            <a href="/templates/girlfriend" style="display: inline-block; background: #e11d48; color: #fff; padding: 12px 24px; border-radius: 99px; text-decoration: none; font-weight: bold;">Create a Girlfriend's Day Card Now →</a>
+          </div>
+        </main>
+        ${footerHtml}
+      `;
+    }
+
+    if (slug === "how-to-write-touching-birthday-wishes") {
+      return `
+        ${headerHtml}
+        <main style="max-width: 800px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.8;">
+          <div style="font-size: 12px; font-weight: bold; color: #d97706; text-transform: uppercase; margin-bottom: 8px;">Birthday Etiquette</div>
+          <h1 style="font-size: 34px; font-weight: bold; font-family: serif; margin-bottom: 12px;">How to Write a Heartfelt Birthday Wish: The Complete Etiquette Guide</h1>
+          <div style="font-size: 13px; color: #78716c; margin-bottom: 24px;">By Elena Vasquez, Creative Director • July 15, 2026 • 5 min read</div>
+
+          <article style="font-size: 15px; color: #44403c;">
+            <p style="font-size: 18px; font-weight: 300; color: #1c1917; line-height: 1.6; margin-bottom: 20px;">
+              Birthdays are special milestones, but staring at a blank card waiting for inspiration to strike can be daunting. A truly meaningful birthday wish goes beyond a standard "Happy Birthday!" and reaches the heart of your relationship.
+            </p>
+
+            <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">1. The Anatomy of a Perfect Birthday Message</h2>
+            <p>A touching birthday wish typically consists of four key components: a warm opening, a specific memory or quality you admire, a hopeful blessing for the year ahead, and a loving sign-off.</p>
+
+            <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">2. Tailoring the Message to Your Recipient</h2>
+            <p>The tone of your wish should reflect your bond. Here are curated examples for different relationships:</p>
+
+            <h3 style="font-size: 18px; font-weight: bold; margin-top: 20px;">For a Best Friend</h3>
+            <div style="border-left: 4px solid #1c1917; background: #f5f5f4; padding: 16px; margin: 16px 0; border-radius: 0 12px 12px 0; font-style: italic;">
+              "Happy Birthday to the one who knows all my secrets and still chooses to be seen in public with me! Thank you for another year of unconditional laughter, support, and adventures. May your day be as spectacular as your soul!"
+            </div>
+
+            <h3 style="font-size: 18px; font-weight: bold; margin-top: 20px;">For a Partner or Spouse</h3>
+            <div style="border-left: 4px solid #e11d48; background: #fff1f2; padding: 16px; margin: 16px 0; border-radius: 0 12px 12px 0; font-style: italic;">
+              "To the love of my life: on this special day, I celebrate you. Thank you for filling my days with warmth and my heart with a quiet, certain joy. Happy Birthday, my love."
+            </div>
+          </article>
+
+          <div style="margin-top: 32px; text-align: center;">
+            <a href="/templates/birthday" style="display: inline-block; background: #d97706; color: #fff; padding: 12px 24px; border-radius: 99px; text-decoration: none; font-weight: bold;">Create a Birthday Card Now →</a>
+          </div>
+        </main>
+        ${footerHtml}
+      `;
+    }
+
     return `
       ${headerHtml}
       <main style="max-width: 900px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.7;">
@@ -912,6 +1010,73 @@ function getPreRenderedBodyHtml(cleanPath: string): string {
             <h2 style="font-size: 18px; font-weight: bold; font-family: serif; margin: 8px 0;"><a href="/blog/the-art-of-modern-digital-greeting-cards" style="color: #1c1917; text-decoration: none;">The Art of Modern Digital Greeting Cards: Why Physics & Music Matter</a></h2>
             <p style="font-size: 13px; color: #78716c;">Explore the design philosophy behind 3D folding physics, ambient soundtracks, and typography in digital e-cards.</p>
           </article>
+        </div>
+      </main>
+      ${footerHtml}
+    `;
+  }
+
+  // 4. TEMPLATE CATEGORY PAGES
+  if (p === "/templates" || p.startsWith("/templates/")) {
+    const cat = p.replace("/templates/", "").replace("/templates", "");
+    const isGirlfriend = cat === "girlfriend" || cat === "girlfriends-day" || cat === "girlfriend-day";
+
+    if (isGirlfriend) {
+      return `
+        ${headerHtml}
+        <main style="max-width: 900px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.8;">
+          <h1 style="font-size: 34px; font-weight: 300; font-family: serif; text-align: center; margin-bottom: 12px; color: #e11d48;">
+            National Girlfriend's Day Cards & Wishes (August 1st)
+          </h1>
+          <p style="font-size: 16px; color: #57534e; text-align: center; max-width: 700px; margin: 0 auto 32px;">
+            Celebrate National Girlfriend's Day with free aesthetic 3D folding digital e-cards! Choose from Canva-inspired terracotta layouts, Studio Ghibli sunset watercolor art, Y2K retro pop, and romantic background music loops.
+          </p>
+
+          <section style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 16px; padding: 24px; margin-bottom: 32px;">
+            <h2 style="font-size: 20px; font-weight: bold; font-family: serif; color: #e11d48; margin-bottom: 12px;">Girlfriend's Day Card Features</h2>
+            <ul style="padding-left: 20px; line-height: 2;">
+              <li><strong>Interactive 3D Envelope Physics:</strong> Recipient slides open a virtual wax-sealed envelope.</li>
+              <li><strong>Aesthetic Aesthetic Themes:</strong> Ghibli Sunset Meadow, Y2K Bubblegum Pop, Terracotta Canva Editorial, Cottagecore Lavender.</li>
+              <li><strong>Romantic Ambient Music:</strong> Soft acoustic guitar, piano lullabies, and synthesized chimes.</li>
+              <li><strong>Instant Share Links:</strong> Ultra-short shareable URL under 50 characters for WhatsApp, SMS, or Email.</li>
+            </ul>
+          </section>
+
+          <div style="text-align: center; margin-bottom: 40px;">
+            <a href="/create?template=gf_ghibli" style="display: inline-block; background: #e11d48; color: #fff; padding: 14px 28px; border-radius: 99px; text-decoration: none; font-weight: bold; font-size: 16px;">Customize Girlfriend's Day Card →</a>
+          </div>
+        </main>
+        ${footerHtml}
+      `;
+    }
+
+    return `
+      ${headerHtml}
+      <main style="max-width: 900px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.8;">
+        <h1 style="font-size: 34px; font-weight: 300; font-family: serif; text-align: center; margin-bottom: 16px;">Free Digital E-Card Templates Gallery</h1>
+        <p style="font-size: 16px; color: #57534e; text-align: center; max-width: 700px; margin: 0 auto 32px;">Choose from our curated collection of 3D folding digital greeting card templates for all life milestones.</p>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px;">
+          <div style="border: 1px solid #e7e5e4; border-radius: 12px; padding: 20px; background: #fff;">
+            <h3 style="font-size: 18px; color: #e11d48; font-weight: bold; margin-bottom: 8px;">💖 National Girlfriend's Day</h3>
+            <p style="font-size: 13px; color: #78716c;">Aesthetic Studio Ghibli watercolor, Y2K retro pop, Canva layouts, and romantic music.</p>
+            <a href="/templates/girlfriend" style="font-size: 13px; color: #e11d48; font-weight: bold; text-decoration: none; margin-top: 8px; display: inline-block;">Browse Templates →</a>
+          </div>
+          <div style="border: 1px solid #e7e5e4; border-radius: 12px; padding: 20px; background: #fff;">
+            <h3 style="font-size: 18px; color: #d97706; font-weight: bold; margin-bottom: 8px;">🎂 Birthday Wishes</h3>
+            <p style="font-size: 13px; color: #78716c;">3D folding covers, balloon stamps, custom name fonts, and cheerful musical chimes.</p>
+            <a href="/templates/birthday" style="font-size: 13px; color: #d97706; font-weight: bold; text-decoration: none; margin-top: 8px; display: inline-block;">Browse Templates →</a>
+          </div>
+          <div style="border: 1px solid #e7e5e4; border-radius: 12px; padding: 20px; background: #fff;">
+            <h3 style="font-size: 18px; color: #0284c7; font-weight: bold; margin-bottom: 8px;">💍 Wedding & Anniversary</h3>
+            <p style="font-size: 13px; color: #78716c;">Refined serif fonts, rose gold accents, classical piano soundtracks, and wax seals.</p>
+            <a href="/templates/wedding" style="font-size: 13px; color: #0284c7; font-weight: bold; text-decoration: none; margin-top: 8px; display: inline-block;">Browse Templates →</a>
+          </div>
+          <div style="border: 1px solid #e7e5e4; border-radius: 12px; padding: 20px; background: #fff;">
+            <h3 style="font-size: 18px; color: #16a34a; font-weight: bold; margin-bottom: 8px;">🎄 Christmas & Holidays</h3>
+            <p style="font-size: 13px; color: #78716c;">Festive snowy wallpapers, holiday wax seals, and cozy acoustic background music.</p>
+            <a href="/templates/christmas" style="font-size: 13px; color: #16a34a; font-weight: bold; text-decoration: none; margin-top: 8px; display: inline-block;">Browse Templates →</a>
+          </div>
         </div>
       </main>
       ${footerHtml}
