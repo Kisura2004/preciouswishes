@@ -26,7 +26,6 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
-  Sparkles,
   Minus
 } from 'lucide-react';
 import { ColorAndStyleStudio } from '../components/ColorAndStyleStudio';
@@ -211,7 +210,8 @@ export default function Create() {
       const match = QUICK_BUILD_TEMPLATES.find(t => t.id === templateId);
       if (match) {
         setDesignState(JSON.parse(JSON.stringify(match.design)));
-        setMode('quick');
+        setMode('customize');
+        window.scrollTo({ top: 0, behavior: 'instant' });
         return;
       }
     }
@@ -223,7 +223,8 @@ export default function Create() {
       } else {
         setDesignState(prev => ({ ...prev, occasion: occasionParam as CardOccasion }));
       }
-      setMode('quick');
+      setMode('customize');
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
   }, [searchParams]);
 

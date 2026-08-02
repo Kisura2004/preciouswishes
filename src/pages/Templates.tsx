@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Gift, Search, ArrowRight, Filter, X, Sparkles } from 'lucide-react';
+import { Gift, Search, ArrowRight, Filter, X } from 'lucide-react';
 import { OCCASIONS_LIST, QUICK_BUILD_TEMPLATES } from '../constants';
 import EmojiImage from '../components/EmojiImage';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';
@@ -13,16 +13,13 @@ export default function Templates() {
   const [selectedOccasionFilter, setSelectedOccasionFilter] = useState('all');
 
   useDocumentMetadata({
-    title: "Free E-Card Generator & Wish Templates | Birthday Wishes & Mother's Day",
-    description: "Explore free e-card templates for birthday wishes, Mother's Day, anniversaries, and holidays on PreciousWishes. The ultimate free wish sender & e-card generator.",
-    keywords: "free E card generator, free wish sender, free e card, free e wish, birthday wishes, mothers day, free e-cards, free birthday wishes e-card"
+    title: "Free E-Card Generator & Wish Templates | Birthday Wishes & Greeting Cards",
+    description: "Explore free e-card templates for birthday wishes, anniversaries, thank you notes, and holidays on PreciousWishes. Select any design to launch the editor canvas.",
+    keywords: "free E card generator, free wish sender, free e card, free e wish, birthday wishes, greeting card templates, free e-cards"
   });
 
   const filteredTemplates = QUICK_BUILD_TEMPLATES.filter((tpl) => {
-    const isGirlfriendOccasion = selectedOccasionFilter === 'girlfriend';
-    const matchesOccasion = isGirlfriendOccasion
-      ? (tpl.keywords || []).includes('girlfriend') || (tpl.tag || '').includes('Girlfriend')
-      : (selectedOccasionFilter === 'all' || tpl.occasion === selectedOccasionFilter);
+    const matchesOccasion = selectedOccasionFilter === 'all' || tpl.occasion === selectedOccasionFilter;
 
     if (!searchQuery.trim()) return matchesOccasion;
 
@@ -40,78 +37,8 @@ export default function Templates() {
           Greeting Card <span className="font-serif italic text-stone-950 font-light">Templates</span>
         </h1>
         <p className="text-sm font-light text-stone-500 leading-relaxed">
-          Select any template below to launch the editor canvas instantly. Every design comes pre-loaded with beautiful typography, backgrounds, and comforting musical soundtracks.
+          Select any template below to launch the editor canvas instantly. Every design comes pre-loaded with beautiful typography, high-resolution photography, and comforting musical soundtracks.
         </p>
-      </div>
-
-      {/* DAILY SPECIAL SPOTLIGHT: NATIONAL GIRLFRIEND'S DAY */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 p-1 shadow-lg group">
-        <div className="bg-stone-950/90 backdrop-blur-md rounded-[22px] p-6 sm:p-8 text-white space-y-5 relative z-10">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5">
-                  <Sparkles size={12} className="text-rose-300 animate-spin" style={{ animationDuration: '4s' }} />
-                  <span>Today's Special • August 1st</span>
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/30 text-amber-200 text-[10px] font-medium">
-                  Canva Aesthetic Collection
-                </span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-serif font-light tracking-tight text-rose-50">
-                National <span className="italic font-normal text-rose-200">Girlfriend's Day</span> Specials
-              </h2>
-              <p className="text-xs sm:text-sm text-stone-300 font-light max-w-2xl leading-relaxed">
-                Celebrate your favorite person with Canva-inspired aesthetic layouts — featuring Studio Ghibli anime sunset watercolor art, editorial luxury typography, Y2K retro pop, and cozy cottagecore aesthetics.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedOccasionFilter('girlfriend');
-                setSearchQuery('');
-              }}
-              className="px-5 py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white text-xs font-bold transition shadow-md hover:shadow-lg flex items-center gap-2 shrink-0 cursor-pointer active:scale-95 border border-rose-300/30"
-            >
-              <span>💖 Explore Girlfriend's Day Cards</span>
-              <ArrowRight size={14} />
-            </button>
-          </div>
-
-          {/* QUICK TAG SHORTCUTS FOR GIRLFRIEND'S DAY */}
-          <div className="flex items-center gap-2 flex-wrap pt-1 text-xs">
-            <span className="text-stone-400 font-medium text-[11px]">Canva Styles:</span>
-            {[
-              { tag: 'ghibli', label: '🌾 Studio Ghibli Anime' },
-              { tag: 'canva', label: '✨ Canva Minimalist Luxury' },
-              { tag: 'y2k', label: '💖 Y2K Retro Pop' },
-              { tag: 'cottagecore', label: '🌿 Cottagecore Wildflowers' },
-              { tag: 'dark mode', label: '🌙 Midnight Velvet' },
-              { tag: 'kawaii', label: '🧸 Kawaii Pastel' }
-            ].map(({ tag, label }) => (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => {
-                  setSelectedOccasionFilter('all');
-                  setSearchQuery(tag);
-                }}
-                className={`px-3 py-1.5 rounded-xl border transition cursor-pointer text-[11px] font-medium ${
-                  searchQuery.toLowerCase() === tag
-                    ? 'bg-rose-500 text-white border-rose-400 font-bold'
-                    : 'bg-white/10 hover:bg-white/20 border-white/15 text-stone-200'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Decorative background glow */}
-        <div className="absolute -top-12 -right-12 w-64 h-64 bg-rose-500/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-12 -left-12 w-64 h-64 bg-amber-500/20 rounded-full blur-3xl pointer-events-none" />
       </div>
 
       {/* QUICK BUILD TEMPLATES SECTION */}
@@ -145,7 +72,7 @@ export default function Templates() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by keywords (e.g. girlfriend, ghibli, sunflower, canva, cherry blossom, wedding)..."
+              placeholder="Search by keywords (e.g. ghibli, watercolor, sunflower, sakura, dog, coffee, wedding)..."
               className="w-full pl-10 pr-10 py-3 bg-stone-50 border border-stone-200 rounded-2xl text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-1 focus:ring-stone-400 focus:bg-white transition"
             />
             {searchQuery && (
@@ -176,19 +103,6 @@ export default function Templates() {
             >
               All Templates
             </button>
-            
-            {/* Girlfriend's Day Special Filter Pill */}
-            <button
-              type="button"
-              onClick={() => setSelectedOccasionFilter('girlfriend')}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap flex items-center gap-1 ${
-                selectedOccasionFilter === 'girlfriend'
-                  ? 'bg-rose-600 text-white shadow-xs'
-                  : 'bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700'
-              }`}
-            >
-              <span>💖 Girlfriend's Day</span>
-            </button>
 
             {OCCASIONS_LIST.filter(o => o.id !== 'custom').map((occ) => (
               <button
@@ -210,12 +124,12 @@ export default function Templates() {
           <div className="flex items-center gap-1.5 flex-wrap pt-1">
             <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider font-mono mr-1">Trending Tags:</span>
             {[
-              { tag: 'girlfriend', label: '💖 Girlfriend\'s Day' },
               { tag: 'ghibli', label: '🌾 Studio Ghibli' },
+              { tag: 'floral', label: '🌸 Floral Watercolor' },
               { tag: 'canva', label: '✨ Canva Editorial' },
               { tag: 'sunflower', label: '🌻 Sunflowers' },
               { tag: 'cherry blossom', label: '🌸 Sakura' },
-              { tag: 'dog', label: '🐶 Dogs' },
+              { tag: 'dog', label: '🐶 Dogs & Pets' },
               { tag: 'coffee', label: '☕ Cozy Coffee' },
               { tag: 'mountain', label: '🏔️ Mountains' },
               { tag: 'ocean', label: '🌊 Ocean Sunset' }
@@ -226,7 +140,7 @@ export default function Templates() {
                 onClick={() => setSearchQuery(tag)}
                 className={`text-[11px] px-2.5 py-1 rounded-lg border transition cursor-pointer ${
                   searchQuery.toLowerCase() === tag
-                    ? 'bg-rose-100 border-rose-400 text-rose-950 font-bold'
+                    ? 'bg-amber-100 border-amber-400 text-amber-950 font-bold'
                     : 'bg-stone-50 hover:bg-stone-100 border-stone-200 text-stone-600'
                 }`}
               >
