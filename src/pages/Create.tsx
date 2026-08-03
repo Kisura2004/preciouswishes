@@ -136,14 +136,19 @@ export default function Create() {
   const [historyFuture, setHistoryFuture] = useState<CardDesign[]>([]);
 
   // Update Design wrapper with automatic snapshot stack recording
-  const setDesign = (nextDesign: CardDesign | ((prev: CardDesign) => CardDesign)) => {
+  const setDesign = (
+    nextDesign: CardDesign | ((prev: CardDesign) => CardDesign),
+    saveHistory: boolean = true
+  ) => {
     setDesignState((current) => {
       const resolved = typeof nextDesign === 'function' ? nextDesign(current) : nextDesign;
       if (JSON.stringify(current) === JSON.stringify(resolved)) {
         return current;
       }
-      setHistoryPast((past) => [...past.slice(-29), current]);
-      setHistoryFuture([]);
+      if (saveHistory) {
+        setHistoryPast((past) => [...past.slice(-29), current]);
+        setHistoryFuture([]);
+      }
       return resolved;
     });
   };
@@ -1337,6 +1342,14 @@ export default function Create() {
                         <img
                           src={photo.thumb}
                           alt={photo.title}
+                          onError={(e) => {
+                            const target = e.currentTarget;
+                            if (target.src !== photo.url && photo.url) {
+                              target.src = photo.url;
+                            } else {
+                              target.style.opacity = '0';
+                            }
+                          }}
                           className="w-full h-28 object-cover group-hover:scale-105 transition duration-200"
                           referrerPolicy="no-referrer"
                         />

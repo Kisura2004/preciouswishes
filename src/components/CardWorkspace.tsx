@@ -34,7 +34,7 @@ import { RatioIcon } from './RatioIcon';
 
 interface CardWorkspaceProps {
   design: CardDesign;
-  onUpdateDesign?: (newDesign: CardDesign) => void;
+  onUpdateDesign?: (newDesign: CardDesign, saveHistory?: boolean) => void;
   selectedElementId?: string | null;
   onSelectElement?: (id: string | null) => void;
   readOnly?: boolean;
@@ -49,6 +49,7 @@ export default function CardWorkspace({
 }: CardWorkspaceProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const gestureHistorySavedRef = useRef<boolean>(false);
   const [scale, setScale] = useState<number>(1);
   const [clipboardElement, setClipboardElement] = useState<CardElement | null>(null);
   const [openTextOptionsId, setOpenTextOptionsId] = useState<string | null>(null);
@@ -246,6 +247,8 @@ export default function CardWorkspace({
       initialRotation: el.rotation || 0
     };
     
+    gestureHistorySavedRef.current = false;
+
     const handleWindowMove = (moveEvt: MouseEvent | TouchEvent) => {
       if (!interactionRef.current || !onUpdateDesign) return;
       
@@ -276,6 +279,11 @@ export default function CardWorkspace({
         initialRotation
       } = interactionRef.current;
       
+      const shouldSaveHistory = !gestureHistorySavedRef.current;
+      if (shouldSaveHistory) {
+        gestureHistorySavedRef.current = true;
+      }
+
       if (mode === 'resize') {
         const isCorner = handle === 'tl' || handle === 'tr' || handle === 'bl' || handle === 'br';
         
@@ -296,7 +304,7 @@ export default function CardWorkspace({
               return { ...item, width: newW, height: newH };
             }
           });
-          onUpdateDesign({ ...design, elements: updatedElements });
+          onUpdateDesign({ ...design, elements: updatedElements }, shouldSaveHistory);
         } else if (handle === 'ml' || handle === 'mr') {
           // SIDEWAYS EDGE RESIZE -> Stretches width out (turns 3 lines of text into 2 or 1)
           const dx = mX - initialClientX;
@@ -311,7 +319,7 @@ export default function CardWorkspace({
             if (item.id !== elementId) return item;
             return { ...item, width: newW };
           });
-          onUpdateDesign({ ...design, elements: updatedElements });
+          onUpdateDesign({ ...design, elements: updatedElements }, shouldSaveHistory);
         } else if (handle === 'mt' || handle === 'mb') {
           // VERTICAL EDGE RESIZE -> Adjusts height or font size
           const dx = mX - initialClientX;
@@ -331,7 +339,7 @@ export default function CardWorkspace({
               return { ...item, height: newH };
             }
           });
-          onUpdateDesign({ ...design, elements: updatedElements });
+          onUpdateDesign({ ...design, elements: updatedElements }, shouldSaveHistory);
         }
       } else if (mode === 'rotate') {
         const currentAngle = Math.atan2(mY - centerY, mX - centerX);
@@ -344,12 +352,13 @@ export default function CardWorkspace({
           if (item.id !== elementId) return item;
           return { ...item, rotation: newRot };
         });
-        onUpdateDesign({ ...design, elements: updatedElements });
+        onUpdateDesign({ ...design, elements: updatedElements }, shouldSaveHistory);
       }
     };
     
     const handleWindowEnd = () => {
       interactionRef.current = null;
+      gestureHistorySavedRef.current = false;
       window.removeEventListener('mousemove', handleWindowMove);
       window.removeEventListener('mouseup', handleWindowEnd);
       window.removeEventListener('touchmove', handleWindowMove);
@@ -368,6 +377,7 @@ export default function CardWorkspace({
       onSelectElement(el.id);
     }
 
+    gestureHistorySavedRef.current = false;
     setDraggingId(el.id);
     dragStartRef.current = {
       clientX: e.clientX,
@@ -383,6 +393,7 @@ export default function CardWorkspace({
       onSelectElement(el.id);
     }
 
+    gestureHistorySavedRef.current = false;
     if (e.touches.length === 1) {
       setDraggingId(el.id);
       dragStartRef.current = {
@@ -433,11 +444,21 @@ export default function CardWorkspace({
       el.id === draggingId ? { ...el, x: newX, y: newY } : el
     );
 
-    onUpdateDesign({ ...design, elements: updatedElements });
+    const shouldSaveHistory = !gestureHistorySavedRef.current;
+    if (shouldSaveHistory) {
+      gestureHistorySavedRef.current = true;
+    }
+
+    onUpdateDesign({ ...design, elements: updatedElements }, shouldSaveHistory);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (!draggingId || !cardRef.current || !onUpdateDesign) return;
+
+    const shouldSaveHistory = !gestureHistorySavedRef.current;
+    if (shouldSaveHistory) {
+      gestureHistorySavedRef.current = true;
+    }
 
     if (e.touches.length === 1 && !touchPinchRef.current) {
       const cardRect = cardRef.current.getBoundingClientRect();
@@ -460,7 +481,7 @@ export default function CardWorkspace({
         el.id === draggingId ? { ...el, x: newX, y: newY } : el
       );
 
-      onUpdateDesign({ ...design, elements: updatedElements });
+      onUpdateDesign({ ...design, elements: updatedElements }, shouldSaveHistory);
     } else if (e.touches.length === 2 && touchPinchRef.current) {
       // Mobile Phone Pinch-In / Pinch-Out scaling and 2-finger rotation
       const touch1 = e.touches[0];
@@ -487,13 +508,14 @@ export default function CardWorkspace({
         }
       });
 
-      onUpdateDesign({ ...design, elements: updatedElements });
+      onUpdateDesign({ ...design, elements: updatedElements }, shouldSaveHistory);
     }
   };
 
   const handleDragEnd = () => {
     setDraggingId(null);
     touchPinchRef.current = null;
+    gestureHistorySavedRef.current = false;
   };
 
   // Element actions

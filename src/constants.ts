@@ -186,22 +186,171 @@ export interface StockPhoto {
 }
 
 export const STOCK_PHOTOS_GALLERY: StockPhoto[] = [
+  // 1. PETS & ANIMALS
   {
     id: 'sp_dog1',
-    title: 'Happy Puppy Portrait',
+    title: 'Happy Golden Retriever Puppy',
     category: 'Pets',
-    keywords: ['dog', 'puppy', 'pet', 'cute', 'paws', 'golden retriever', 'birthday'],
+    keywords: ['dog', 'puppy', 'pet', 'cute', 'paws', 'golden retriever', 'birthday', 'pawsome'],
     url: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=1000&q=80',
     thumb: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_dog2',
+    title: 'Playful Corgi Puppy',
+    category: 'Pets',
+    keywords: ['dog', 'corgi', 'puppy', 'cute', 'pet', 'paws', 'smile', 'pawsome'],
+    url: 'https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=300&q=80'
   },
   {
     id: 'sp_cat1',
     title: 'Cute Tabby Kitten',
     category: 'Pets',
-    keywords: ['cat', 'kitten', 'kitty', 'pet', 'cute', 'meow', 'purr', 'birthday'],
+    keywords: ['cat', 'kitten', 'kitty', 'pet', 'cute', 'meow', 'purr', 'purrfect', 'birthday'],
     url: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=1000&q=80',
     thumb: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=300&q=80'
   },
+  {
+    id: 'sp_cat2',
+    title: 'Sleeping White Cat',
+    category: 'Pets',
+    keywords: ['cat', 'kitty', 'sleeping', 'fluffy', 'cozy', 'meow', 'cute', 'purrfect'],
+    url: 'https://images.unsplash.com/photo-1533738363-b7f9aef128ce?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1533738363-b7f9aef128ce?auto=format&fit=crop&w=300&q=80'
+  },
+
+  // 2. MOM, DAD & FAMILY (INCLUDING CHILD HUGGING MOM SON & DAUGHTER)
+  {
+    id: 'sp_mom_son_hug',
+    title: 'Mom & Son Warm Loving Hug',
+    category: 'Mom & Family',
+    keywords: ['child hugging mom', 'mom and son', 'mother son', 'child hugging mother', 'hug', 'mother', 'mom', 'son', 'family', 'love', 'appreciation', 'mothers day'],
+    url: 'https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_mom_daughter_hug',
+    title: 'Mom & Daughter Sweet Embrace',
+    category: 'Mom & Family',
+    keywords: ['child hugging mom', 'mom and daughter', 'mother daughter', 'child hugging mother', 'hug', 'mother', 'mom', 'daughter', 'family', 'sweet', 'love', 'mothers day'],
+    url: 'https://images.unsplash.com/photo-1595152772835-219674b2a8a6?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1595152772835-219674b2a8a6?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_mother_child_smile',
+    title: 'Mother & Child Sunshine Hug',
+    category: 'Mom & Family',
+    keywords: ['child hugging mom', 'mother child', 'mom', 'motherhood', 'hug', 'smile', 'family', 'sunshine', 'mama'],
+    url: 'https://images.unsplash.com/photo-1500651230702-0e2d8a49d4ad?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1500651230702-0e2d8a49d4ad?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_dad_hero',
+    title: 'Best Dad Outdoor Piggyback',
+    category: 'Mom & Family',
+    keywords: ['cheers to dad', 'dad', 'father', 'papa', 'dad and son', 'dad and daughter', 'fatherhood', 'hero', 'best dad', 'cheers'],
+    url: 'https://images.unsplash.com/photo-1485546246426-74dc88dec4d9?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1485546246426-74dc88dec4d9?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_dad_sunset',
+    title: 'Father Holding Child Hand Sunset',
+    category: 'Mom & Family',
+    keywords: ['cheers to dad', 'dad', 'father', 'papa', 'family', 'sunset', 'love', 'guidance', 'parent'],
+    url: 'https://images.unsplash.com/photo-1508672019048-805479767794?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1508672019048-805479767794?auto=format&fit=crop&w=300&q=80'
+  },
+
+  // 3. STUDIO GHIBLI & ANIME ART
+  {
+    id: 'sp_ghibli_meadow',
+    title: 'Studio Ghibli Sunset Meadow',
+    category: 'Art & Anime',
+    keywords: ['ghibli', 'studio ghibli', 'anime', 'anime art', 'whimsical', 'sunset', 'meadow', 'clouds', 'dreamy', 'watercolor art'],
+    url: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_ghibli_cloud_sky',
+    title: 'Ghibli Pastel Clouds & Sky',
+    category: 'Art & Anime',
+    keywords: ['ghibli', 'studio ghibli', 'anime', 'sky', 'clouds', 'pink', 'blue', 'dreamy', 'fantasy'],
+    url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_ghibli_starry_night',
+    title: 'Ghibli Starry Night & Galaxy',
+    category: 'Art & Anime',
+    keywords: ['ghibli', 'studio ghibli', 'anime', 'stars', 'night', 'galaxy', 'cosmic', 'magical'],
+    url: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=300&q=80'
+  },
+
+  // 4. 3D ANIMATED CLIPART & CHARACTERS
+  {
+    id: 'sp_3d_cake',
+    title: '3D Animated Birthday Cake',
+    category: '3D Clipart',
+    keywords: ['3d', '3d clipart', '3d animated', '3d render', 'pixar style', 'birthday cake', 'party', 'cute', 'clipart'],
+    url: 'https://images.unsplash.com/photo-1558636508-e0db3814bd1d?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1558636508-e0db3814bd1d?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_3d_gift',
+    title: '3D Animated Sparkle Gift Box',
+    category: '3D Clipart',
+    keywords: ['3d', '3d clipart', '3d animated', '3d render', 'gift box', 'present', 'ribbon', 'surprise', 'birthday'],
+    url: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_3d_teddy',
+    title: '3D Animated Cute Teddy Bear',
+    category: '3D Clipart',
+    keywords: ['3d', '3d clipart', '3d animated', '3d render', 'teddy bear', 'cute bear', 'toy', 'hearts', 'love'],
+    url: 'https://images.unsplash.com/photo-1559454403-b8fb88521f11?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1559454403-b8fb88521f11?auto=format&fit=crop&w=300&q=80'
+  },
+
+  // 5. PENCIL ART & SKETCHING
+  {
+    id: 'sp_pencil_rose',
+    title: 'Hand Drawn Pencil Sketch Rose',
+    category: 'Pencil Art',
+    keywords: ['pencil art', 'pencil sketch', 'pencil', 'sketch', 'hand drawn', 'rose', 'floral art', 'monochrome', 'drawing'],
+    url: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_pencil_botanical',
+    title: 'Charcoal Pencil Botanical Leaves',
+    category: 'Pencil Art',
+    keywords: ['pencil art', 'pencil sketch', 'pencil', 'sketch', 'hand drawn', 'charcoal', 'botanical', 'drawing', 'art'],
+    url: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=300&q=80'
+  },
+
+  // 6. GRADUATION & CELEBRATION
+  {
+    id: 'sp_grad_cap',
+    title: 'Graduation Caps Sky Throw',
+    category: 'Graduation',
+    keywords: ['shine on graduate', 'graduate', 'graduation', 'grad', 'diploma', 'degree', 'college', 'school', 'caps', 'congratulations', 'shine on'],
+    url: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_grad_diploma',
+    title: 'Graduate Student Holding Diploma',
+    category: 'Graduation',
+    keywords: ['shine on graduate', 'graduate', 'graduation', 'grad', 'diploma', 'degree', 'university', 'student', 'success'],
+    url: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=300&q=80'
+  },
+
+  // 7. BIRTHDAY & PARTY
   {
     id: 'sp_bday_cake',
     title: 'Birthday Cake & Candles',
@@ -215,9 +364,11 @@ export const STOCK_PHOTOS_GALLERY: StockPhoto[] = [
     title: 'Colorful Birthday Balloons',
     category: 'Birthday',
     keywords: ['balloons', 'party', 'confetti', 'birthday', 'joy', 'color'],
-    url: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1000&q=80',
-    thumb: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=300&q=80'
+    url: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=300&q=80'
   },
+
+  // 8. WEDDING & FLORAL
   {
     id: 'sp_wedding_rings',
     title: 'Wedding Bouquet & Rings',
@@ -225,6 +376,22 @@ export const STOCK_PHOTOS_GALLERY: StockPhoto[] = [
     keywords: ['wedding', 'rings', 'marriage', 'bride', 'bouquet', 'white roses', 'love'],
     url: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1000&q=80',
     thumb: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_bride_bouquet',
+    title: 'Bride Bridal Bouquet',
+    category: 'Wedding',
+    keywords: ['bride', 'wedding', 'bridal', 'bouquet', 'marriage', 'gown', 'white'],
+    url: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_groom_suit',
+    title: 'Gentleman Groom Tuxedo',
+    category: 'Wedding',
+    keywords: ['groom', 'wedding', 'gentleman', 'suit', 'tuxedo', 'champagne', 'husband'],
+    url: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=300&q=80'
   },
   {
     id: 'sp_rose_petals',
@@ -235,12 +402,12 @@ export const STOCK_PHOTOS_GALLERY: StockPhoto[] = [
     thumb: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=300&q=80'
   },
   {
-    id: 'sp_sunset_beach',
-    title: 'Golden Sunset Ocean',
-    category: 'Nature',
-    keywords: ['sunset', 'beach', 'ocean', 'romantic', 'golden hour', 'sea', 'waves'],
-    url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80',
-    thumb: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=300&q=80'
+    id: 'sp_sunflower',
+    title: 'Bright Sunlit Sunflower',
+    category: 'Floral',
+    keywords: ['sunflower', 'yellow', 'summer', 'bright', 'get well', 'happiness', 'flower'],
+    url: 'https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=300&q=80'
   },
   {
     id: 'sp_eucalyptus',
@@ -249,6 +416,46 @@ export const STOCK_PHOTOS_GALLERY: StockPhoto[] = [
     keywords: ['eucalyptus', 'leaves', 'botanical', 'greenery', 'thank you', 'nature'],
     url: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=1000&q=80',
     thumb: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_sunset_beach',
+    title: 'Golden Sunset Ocean',
+    category: 'Nature',
+    keywords: ['sunset', 'beach', 'ocean', 'romantic', 'golden hour', 'sea', 'waves'],
+    url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_mountain_peak',
+    title: 'Mountain Peak Adventure',
+    category: 'Nature',
+    keywords: ['mountain', 'adventure', 'son', 'boy', 'hike', 'sky', 'summit'],
+    url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_cherry_blossoms',
+    title: 'Spring Cherry Blossoms',
+    category: 'Nature',
+    keywords: ['cherry blossom', 'sakura', 'spring', 'flowers', 'pink', 'japan'],
+    url: 'https://images.unsplash.com/photo-1522383225653-ed111181a951?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1522383225653-ed111181a951?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_cozy_coffee',
+    title: 'Steaming Coffee Mug',
+    category: 'Cozy',
+    keywords: ['coffee', 'latte', 'cozy', 'warmth', 'mug', 'rustic', 'book'],
+    url: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_misty_forest',
+    title: 'Misty Pine Forest',
+    category: 'Nature',
+    keywords: ['forest', 'pine', 'trees', 'mist', 'woods', 'green', 'peaceful'],
+    url: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=300&q=80'
   },
   {
     id: 'sp_xmas_lights',
@@ -273,62 +480,6 @@ export const STOCK_PHOTOS_GALLERY: StockPhoto[] = [
     keywords: ['baby', 'newborn', 'teddy bear', 'cute', 'pastel', 'shower', 'infant'],
     url: 'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=1000&q=80',
     thumb: 'https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=300&q=80'
-  },
-  {
-    id: 'sp_sunflower',
-    title: 'Bright Sunlit Sunflower',
-    category: 'Floral',
-    keywords: ['sunflower', 'yellow', 'summer', 'bright', 'get well', 'happiness', 'flower'],
-    url: 'https://images.unsplash.com/photo-1470240731273-7821a6eeb6bd?auto=format&fit=crop&w=1000&q=80',
-    thumb: 'https://images.unsplash.com/photo-1470240731273-7821a6eeb6bd?auto=format&fit=crop&w=300&q=80'
-  },
-  {
-    id: 'sp_dog2',
-    title: 'Playful Corgi Puppy',
-    category: 'Pets',
-    keywords: ['dog', 'corgi', 'puppy', 'cute', 'pet', 'paws', 'smile'],
-    url: 'https://images.unsplash.com/photo-1612536057832-2ff7ead7819c?auto=format&fit=crop&w=1000&q=80',
-    thumb: 'https://images.unsplash.com/photo-1612536057832-2ff7ead7819c?auto=format&fit=crop&w=300&q=80'
-  },
-  {
-    id: 'sp_cat2',
-    title: 'Sleeping White Cat',
-    category: 'Pets',
-    keywords: ['cat', 'kitty', 'sleeping', 'fluffy', 'cozy', 'meow', 'cute'],
-    url: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=1000&q=80',
-    thumb: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=300&q=80'
-  },
-  {
-    id: 'sp_grad_cap',
-    title: 'Graduation Caps in Sky',
-    category: 'Graduation',
-    keywords: ['graduation', 'grad', 'graduate', 'diploma', 'degree', 'college', 'school', 'caps'],
-    url: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1000&q=80',
-    thumb: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=300&q=80'
-  },
-  {
-    id: 'sp_bride_bouquet',
-    title: 'Bride Bridal Bouquet',
-    category: 'Wedding',
-    keywords: ['bride', 'wedding', 'bridal', 'bouquet', 'marriage', 'gown', 'white'],
-    url: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1000&q=80',
-    thumb: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=300&q=80'
-  },
-  {
-    id: 'sp_groom_suit',
-    title: 'Gentleman Groom Tuxedo',
-    category: 'Wedding',
-    keywords: ['groom', 'wedding', 'gentleman', 'suit', 'tuxedo', 'champagne', 'husband'],
-    url: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1000&q=80',
-    thumb: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=300&q=80'
-  },
-  {
-    id: 'sp_mountain_peak',
-    title: 'Mountain Peak Adventure',
-    category: 'Nature',
-    keywords: ['mountain', 'adventure', 'son', 'boy', 'hike', 'sky', 'summit'],
-    url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1000&q=80',
-    thumb: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=300&q=80'
   },
   {
     id: 'sp_office_boss',
@@ -588,7 +739,7 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
     title: 'Pawsome Birthday Dog',
     occasion: 'birthday',
     tag: 'Dog & Pet Lover Birthday',
-    keywords: ['dog', 'puppy', 'pet', 'dog birthday', 'photo card', 'paws', 'cute', 'animal photo', 'pawsome', 'pet lover', 'canine'],
+    keywords: ['pawsome birthday wishes', 'pawsome', 'dog', 'puppy', 'pet', 'dog birthday', 'photo card', 'paws', 'cute', 'animal photo', 'pet lover', 'canine'],
     description: 'Adorable Golden Retriever puppy portrait framed with sweet birthday wishes',
     design: {
       occasion: 'birthday',
@@ -598,14 +749,15 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
       aspectRatio: 'landscape',
       musicTrack: 'birthday',
       elements: [
-        { id: 'dp1', type: 'text', x: 50, y: 18, rotation: 0, zIndex: 1, text: 'HAVE A PAWSOME BIRTHDAY!', fontFamily: 'font-pacifico', fontSize: 26, color: '#ffffff', align: 'center' },
-        { id: 'dp_img', type: 'image', src: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=800&q=80', x: 50, y: 50, width: 200, height: 130, borderRadius: 14, rotation: 0, zIndex: 2 },
-        { id: 'dp3', type: 'text', x: 50, y: 82, rotation: 0, zIndex: 3, text: 'Wishing you tail-wagging fun, tasty treats, and endless belly rubs!', fontFamily: 'font-sans', fontSize: 14, color: '#fef08a', align: 'center' }
+        { id: 'dp1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAVE A PAWSOME BIRTHDAY!', fontFamily: 'font-pacifico', fontSize: 32, color: '#ffffff', align: 'center', textShadowColor: '#854d0e', textShadowBlur: 8 },
+        { id: 'dp3', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'Wishing you tail-wagging fun, tasty treats, and endless belly rubs!', fontFamily: 'font-sans', fontSize: 15, color: '#fef08a', align: 'center', bold: true },
+        { id: 'dp4', type: 'sticker', x: 15, y: 20, rotation: -12, zIndex: 3, src: '🐶' },
+        { id: 'dp5', type: 'sticker', x: 85, y: 20, rotation: 12, zIndex: 4, src: '🐾' }
       ]
     }
   },
 
-  // 8. CAT PHOTO CARD TEMPLATE
+  // CAT PHOTO CARD TEMPLATE
   {
     id: 'bday_cat_photo',
     title: 'Purrfect Kitten Portrait',
@@ -621,29 +773,31 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
       aspectRatio: 'landscape',
       musicTrack: 'birthday',
       elements: [
-        { id: 'cp1', type: 'text', x: 50, y: 16, rotation: 0, zIndex: 1, text: 'HAVE A PURRFECT BIRTHDAY', fontFamily: 'font-serif', fontSize: 28, color: '#ffffff', align: 'center', bold: true },
-        { id: 'cp3', type: 'text', x: 50, y: 82, rotation: 0, zIndex: 3, text: 'May your special day be cozy, sweet, and filled with magic purrs!', fontFamily: 'font-sans', fontSize: 14, color: '#f3e8ff', align: 'center' }
+        { id: 'cp1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAVE A PURRFECT BIRTHDAY', fontFamily: 'font-serif', fontSize: 32, color: '#ffffff', align: 'center', bold: true, textShadowColor: '#4c1d95', textShadowBlur: 8 },
+        { id: 'cp3', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'May your special day be cozy, sweet, and filled with magic purrs!', fontFamily: 'font-sans', fontSize: 15, color: '#f3e8ff', align: 'center' }
       ]
     }
   },
-  // DOG THEMED BIRTHDAY
+
+  // DOG THEMED PAWSOME BIRTHDAY
   {
     id: 'bday_dog',
     title: 'Pawsome Birthday Wishes',
     occasion: 'birthday',
     tag: 'Dog & Pet Lovers',
-    keywords: ['dog', 'dog theme', 'dog birthday', 'puppy', 'pet', 'paws', 'animal', 'cute', 'funny'],
-    description: 'Playful dog portrait photo card for dog lovers and pet parents',
+    keywords: ['pawsome birthday wishes', 'pawsome', 'dog', 'dog theme', 'dog birthday', 'puppy', 'pet', 'paws', 'animal', 'cute', 'funny', 'corgi'],
+    description: 'Playful Corgi puppy portrait for dog lovers and pet parents',
     design: {
       occasion: 'birthday',
       backgroundColor: '#fffbe1',
       backgroundGradient: 'linear-gradient(135deg, #fef9c3, #fde047)',
-      backgroundImage: 'https://images.unsplash.com/photo-1612536057832-2ff7ead7819c?auto=format&fit=crop&w=1200&q=80',
+      backgroundImage: 'https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=1200&q=80',
       aspectRatio: 'landscape',
       musicTrack: 'birthday',
       elements: [
-        { id: 'dg1', type: 'text', x: 50, y: 16, rotation: 0, zIndex: 1, text: 'HAVE A PAWSOME BIRTHDAY!', fontFamily: 'font-pacifico', fontSize: 26, color: '#ffffff', align: 'center' },
-        { id: 'dg3', type: 'text', x: 50, y: 82, rotation: 0, zIndex: 3, text: 'Wishing you a tail-wagging, treat-filled day packed with endless joy!', fontFamily: 'font-sans', fontSize: 14, color: '#fef9c3', align: 'center' }
+        { id: 'dg1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'PAWSOME BIRTHDAY WISHES!', fontFamily: 'font-pacifico', fontSize: 32, color: '#ffffff', align: 'center', textShadowColor: '#713f12', textShadowBlur: 10 },
+        { id: 'dg3', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'Wishing you a tail-wagging, treat-filled day packed with endless puppy joy!', fontFamily: 'font-sans', fontSize: 15, color: '#fef9c3', align: 'center', bold: true },
+        { id: 'dg4', type: 'sticker', x: 88, y: 20, rotation: 8, zIndex: 3, src: '🎈' }
       ]
     }
   },
@@ -660,12 +814,54 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
       occasion: 'birthday',
       backgroundColor: '#f5f3ff',
       backgroundGradient: 'linear-gradient(135deg, #f5f3ff, #ddd6fe)',
-      backgroundImage: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=1200&q=80',
+      backgroundImage: 'https://images.unsplash.com/photo-1533738363-b7f9aef128ce?auto=format&fit=crop&w=1200&q=80',
       aspectRatio: 'landscape',
       musicTrack: 'birthday',
       elements: [
-        { id: 'ct1', type: 'text', x: 50, y: 16, rotation: 0, zIndex: 1, text: 'HAVE A PURRFECT BIRTHDAY', fontFamily: 'font-serif', fontSize: 26, color: '#ffffff', align: 'center', bold: true },
-        { id: 'ct3', type: 'text', x: 50, y: 82, rotation: 0, zIndex: 3, text: 'Hope your day is filled with cozy naps, sweet treats, and feline magic. Happy Birthday!', fontFamily: 'font-sans', fontSize: 14, color: '#f3e8ff', align: 'center' }
+        { id: 'ct1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAVE A PURRFECT BIRTHDAY', fontFamily: 'font-serif', fontSize: 30, color: '#ffffff', align: 'center', bold: true },
+        { id: 'ct3', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'Hope your day is filled with cozy naps, sweet treats, and feline magic. Happy Birthday!', fontFamily: 'font-sans', fontSize: 15, color: '#f3e8ff', align: 'center' }
+      ]
+    }
+  },
+
+  // MOM & SON HUG TEMPLATE
+  {
+    id: 'bday_mom_son',
+    title: 'Warm Hugs for Mom (Mom & Son)',
+    occasion: 'mothersday',
+    tag: 'Child Hugging Mom',
+    keywords: ['child hugging mom', 'mom and son', 'mother son', 'child hugging mother', 'hug', 'mom', 'mother', 'son', 'family', 'appreciation', 'mothers day', 'mama'],
+    description: 'Heartfelt embrace between mother and son with warm glowing sunset framing',
+    design: {
+      occasion: 'mothersday',
+      backgroundColor: '#fff5f5',
+      backgroundImage: 'https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'ms1', type: 'text', x: 50, y: 24, rotation: 0, zIndex: 1, text: 'TO THE BEST MOM IN THE WORLD', fontFamily: 'font-serif', fontSize: 30, color: '#ffffff', align: 'center', bold: true, textShadowColor: '#881337', textShadowBlur: 10 },
+        { id: 'ms2', type: 'text', x: 50, y: 74, rotation: 0, zIndex: 2, text: 'Thank you for every warm hug, every gentle word, and endless unconditional love. Forever grateful to be your son!', fontFamily: 'font-sans', fontSize: 15, color: '#fef2f2', align: 'center', bold: true }
+      ]
+    }
+  },
+
+  // MOM & DAUGHTER HUG TEMPLATE
+  {
+    id: 'bday_mom_daughter',
+    title: 'Sweet Mother & Daughter Hug',
+    occasion: 'mothersday',
+    tag: 'Child Hugging Mom',
+    keywords: ['child hugging mom', 'mom and daughter', 'mother daughter', 'child hugging mother', 'hug', 'mom', 'mother', 'daughter', 'family', 'sweet', 'love', 'mothers day'],
+    description: 'Loving embrace between mother and daughter with soft pink blossom tones',
+    design: {
+      occasion: 'mothersday',
+      backgroundColor: '#fdf2f8',
+      backgroundImage: 'https://images.unsplash.com/photo-1595152772835-219674b2a8a6?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'md1', type: 'text', x: 50, y: 24, rotation: 0, zIndex: 1, text: 'SWEETEST HUGS FOR MOM', fontFamily: 'font-vibes', fontSize: 40, color: '#ffffff', align: 'center', textShadowColor: '#9f1239', textShadowBlur: 10 },
+        { id: 'md2', type: 'text', x: 50, y: 74, rotation: 0, zIndex: 2, text: 'You are my role model, my best friend, and my guiding star. Sending you the tightest hugs and warmest love!', fontFamily: 'font-sans', fontSize: 15, color: '#fff1f2', align: 'center', bold: true }
       ]
     }
   },
@@ -676,7 +872,7 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
     title: 'Warmest Hugs for Mom',
     occasion: 'birthday',
     tag: 'Mom',
-    keywords: ['mom', 'mother', 'mama', 'floral', 'heartfelt', 'appreciation', 'women'],
+    keywords: ['mom', 'mother', 'mama', 'floral', 'heartfelt', 'appreciation', 'women', 'child hugging mom'],
     description: 'Gentle floral photography framing heartfelt appreciation for Mom',
     design: {
       occasion: 'birthday',
@@ -685,29 +881,30 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
       aspectRatio: 'landscape',
       musicTrack: 'birthday',
       elements: [
-        { id: 'bm1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY, MOM', fontFamily: 'font-serif', fontSize: 32, color: '#4c0519', align: 'center', bold: true },
-        { id: 'bm2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Thank you for your infinite warmth, endless grace, and unwavering support. Wishing you a day as beautiful as your heart.', fontFamily: 'font-sans', fontSize: 15, color: '#881337', align: 'center' }
+        { id: 'bm1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY, MOM', fontFamily: 'font-serif', fontSize: 32, color: '#ffffff', align: 'center', bold: true, textShadowColor: '#4c0519', textShadowBlur: 8 },
+        { id: 'bm2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'Thank you for your infinite warmth, endless grace, and unwavering support. Wishing you a day as beautiful as your heart.', fontFamily: 'font-sans', fontSize: 15, color: '#fef2f2', align: 'center' }
       ]
     }
   },
 
-  // BIRTHDAY DAD
+  // BIRTHDAY DAD (CHEERS TO DAD)
   {
     id: 'bday_dad',
     title: 'Cheers to Dad',
     occasion: 'birthday',
     tag: 'Dad',
-    keywords: ['dad', 'father', 'papa', 'gentleman', 'man', 'classic', 'cheers'],
-    description: 'Refined warm amber photography & golden cheers look for Dad',
+    keywords: ['cheers to dad', 'cheers', 'dad', 'father', 'papa', 'daddy', 'gentleman', 'hero', 'best dad', 'birthday dad', 'fatherhood'],
+    description: 'Refined warm amber photography & golden cheers toast for Dad',
     design: {
       occasion: 'birthday',
       backgroundColor: '#f8fafc',
-      backgroundImage: 'https://images.unsplash.com/photo-1508672019048-805479767794?auto=format&fit=crop&w=1200&q=80',
+      backgroundImage: 'https://images.unsplash.com/photo-1485546246426-74dc88dec4d9?auto=format&fit=crop&w=1200&q=80',
       aspectRatio: 'landscape',
       musicTrack: 'birthday',
       elements: [
-        { id: 'bd1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY, DAD', fontFamily: 'font-cinzel', fontSize: 30, color: '#ffffff', align: 'center', bold: true },
-        { id: 'bd2', type: 'text', x: 50, y: 70, rotation: 0, zIndex: 2, text: 'To the man who taught me strength, patience, and how to enjoy the journey. Cheers to another great year ahead!', fontFamily: 'font-sans', fontSize: 15, color: '#fef08a', align: 'center' }
+        { id: 'bd1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'CHEERS TO DAD!', fontFamily: 'font-cinzel', fontSize: 34, color: '#ffffff', align: 'center', bold: true, textShadowColor: '#78350f', textShadowBlur: 10 },
+        { id: 'bd2', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'To the man who taught me strength, patience, and how to enjoy the journey. Happy Birthday & cheers to a great year ahead!', fontFamily: 'font-sans', fontSize: 15, color: '#fef08a', align: 'center', bold: true },
+        { id: 'bd3', type: 'sticker', x: 15, y: 20, rotation: -8, zIndex: 3, src: '🥂' }
       ]
     }
   },
@@ -1048,36 +1245,14 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
     }
   },
 
-  // DAD / FATHER TEMPLATE
-  {
-    id: 'bday_dad',
-    title: 'To the Best Dad Ever',
-    occasion: 'birthday',
-    tag: 'Dad & Father Birthday',
-    keywords: ['dad', 'father', 'papa', 'daddy', 'best dad', 'birthday dad', 'family', 'hero', 'parent', 'fatherhood'],
-    description: 'Scenic mountain lake landscape and campfire photo backdrop celebrating a great father',
-    design: {
-      occasion: 'birthday',
-      backgroundColor: '#0f172a',
-      backgroundImage: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1200&q=80',
-      aspectRatio: 'landscape',
-      musicTrack: 'birthday',
-      elements: [
-        { id: 'dad1', type: 'text', x: 50, y: 18, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY, DAD!', fontFamily: 'font-cinzel', fontSize: 30, color: '#ffffff', align: 'center', bold: true },
-        { id: 'dad_img', type: 'image', src: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=800&q=80', x: 50, y: 50, width: 200, height: 130, borderRadius: 12, rotation: 0, zIndex: 2 },
-        { id: 'dad2', type: 'text', x: 50, y: 82, rotation: 0, zIndex: 3, text: 'Thank you for your wisdom, endless laughs, and unconditional strength. You are my greatest hero!', fontFamily: 'font-sans', fontSize: 14, color: '#fef08a', align: 'center' }
-      ]
-    }
-  },
-
-  // GRADUATE / GRADUATION
+  // GRADUATE / GRADUATION (SHINE ON, GRADUATE)
   {
     id: 'grad_success',
     title: 'Shine On, Graduate!',
     occasion: 'congratulations',
     tag: 'Graduation & Diploma',
-    keywords: ['graduate', 'graduation', 'grad', 'degree', 'diploma', 'school', 'college', 'university', 'class of', 'congratulations', 'success', 'future'],
-    description: 'Celebratory graduation caps thrown into a golden sunset sky with diploma badge',
+    keywords: ['shine on, graduate', 'shine on', 'graduate', 'graduation', 'grad', 'degree', 'diploma', 'school', 'college', 'university', 'class of', 'congratulations', 'success', 'future'],
+    description: 'Celebratory graduation caps thrown into a golden sunset sky with diploma blessing',
     design: {
       occasion: 'congratulations',
       backgroundColor: '#1e1b4b',
@@ -1085,9 +1260,73 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
       aspectRatio: 'landscape',
       musicTrack: 'congratulations',
       elements: [
-        { id: 'gr1', type: 'text', x: 50, y: 18, rotation: 0, zIndex: 1, text: 'CONGRATULATIONS GRADUATE!', fontFamily: 'font-serif', fontSize: 28, color: '#ffffff', align: 'center', bold: true },
-        { id: 'gr_img', type: 'image', src: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80', x: 50, y: 50, width: 210, height: 130, borderRadius: 12, rotation: 0, zIndex: 2 },
-        { id: 'gr2', type: 'text', x: 50, y: 82, rotation: 0, zIndex: 3, text: 'Your dedication and perseverance have paid off! So proud of your incredible milestone. The future is yours!', fontFamily: 'font-sans', fontSize: 14, color: '#fef08a', align: 'center' }
+        { id: 'gr1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'SHINE ON, GRADUATE!', fontFamily: 'font-serif', fontSize: 34, color: '#ffffff', align: 'center', bold: true, textShadowColor: '#312e81', textShadowBlur: 10 },
+        { id: 'gr2', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'Your dedication, brilliance, and hard work have paid off! Wishing you endless success on your incredible next chapter.', fontFamily: 'font-sans', fontSize: 15, color: '#fef08a', align: 'center', bold: true },
+        { id: 'gr3', type: 'sticker', x: 15, y: 20, rotation: -10, zIndex: 3, src: '🎓' },
+        { id: 'gr4', type: 'sticker', x: 85, y: 20, rotation: 10, zIndex: 4, src: '⭐' }
+      ]
+    }
+  },
+
+  // STUDIO GHIBLI ANIME ART TEMPLATE
+  {
+    id: 'art_ghibli_sunset',
+    title: 'Studio Ghibli Sunset Meadow',
+    occasion: 'birthday',
+    tag: 'Anime & Ghibli Art',
+    keywords: ['ghibli', 'studio ghibli', 'anime', 'anime art', 'whimsical', 'sunset', 'meadow', 'clouds', 'dreamy', 'watercolor art'],
+    description: 'Whimsical anime sunset meadow background with dreamy pastel clouds',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#0f172a',
+      backgroundImage: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'gh1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'WISHING YOU A MAGICAL DAY', fontFamily: 'font-pacifico', fontSize: 32, color: '#ffffff', align: 'center', textShadowColor: '#431407', textShadowBlur: 10 },
+        { id: 'gh2', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'May your life be filled with whimsical adventures, quiet peace, and golden dreams!', fontFamily: 'font-sans', fontSize: 15, color: '#fef08a', align: 'center', bold: true }
+      ]
+    }
+  },
+
+  // 3D ANIMATED CLIPART PARTY TEMPLATE
+  {
+    id: 'art_3d_party',
+    title: '3D Animated Party Cake',
+    occasion: 'birthday',
+    tag: '3D Clipart & Animation',
+    keywords: ['3d', '3d clipart', '3d animated', '3d render', 'pixar style', 'party', 'birthday cake', 'candles', 'clipart'],
+    description: 'Vibrant 3D animated birthday cake and sparkles in Pixar animation style',
+    design: {
+      occasion: 'birthday',
+      backgroundColor: '#3b82f6',
+      backgroundImage: 'https://images.unsplash.com/photo-1558636508-e0db3814bd1d?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'birthday',
+      elements: [
+        { id: 'td1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'TIME TO CELEBRATE!', fontFamily: 'font-josefin', fontSize: 34, color: '#ffffff', align: 'center', bold: true, textShadowColor: '#1e3a8a', textShadowBlur: 10 },
+        { id: 'td2', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'Blow out the candles, make a big wish, and enjoy the sweetest birthday ever!', fontFamily: 'font-sans', fontSize: 15, color: '#fef08a', align: 'center', bold: true }
+      ]
+    }
+  },
+
+  // PENCIL SKETCH ART TEMPLATE
+  {
+    id: 'art_pencil_rose',
+    title: 'Hand Drawn Pencil Rose Sketch',
+    occasion: 'thankyou',
+    tag: 'Pencil Art & Sketches',
+    keywords: ['pencil art', 'pencil sketch', 'pencil', 'sketch', 'hand drawn', 'rose', 'floral art', 'monochrome', 'drawing'],
+    description: 'Monochrome hand-drawn pencil rose sketch framing minimalist elegance',
+    design: {
+      occasion: 'thankyou',
+      backgroundColor: '#f8fafc',
+      backgroundImage: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=1200&q=80',
+      aspectRatio: 'landscape',
+      musicTrack: 'thankyou',
+      elements: [
+        { id: 'ps1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'WITH SINCERE GRATITUDE', fontFamily: 'font-serif', fontSize: 32, color: '#0f172a', align: 'center', bold: true },
+        { id: 'ps2', type: 'text', x: 50, y: 72, rotation: 0, zIndex: 2, text: 'Like a timeless drawing, your kindness leaves a lasting impression that will never fade.', fontFamily: 'font-sans', fontSize: 15, color: '#334155', align: 'center' }
       ]
     }
   },

@@ -95,11 +95,11 @@ export const ColorAndStyleStudio: React.FC<ColorAndStyleStudioProps> = ({
   return (
     <div className="space-y-4">
       {/* Tab Navigation */}
-      <div className="flex bg-stone-100 p-1 rounded-2xl border border-stone-200/80 gap-1 text-xs font-bold text-stone-600">
+      <div className="flex bg-stone-100 p-1 rounded-2xl border border-stone-200/80 gap-1 text-xs font-bold text-stone-600 overflow-x-auto no-scrollbar whitespace-nowrap min-w-0 w-full max-w-full">
         <button
           type="button"
           onClick={() => setActiveTab('solid')}
-          className={`flex-1 py-1.5 px-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`shrink-0 sm:flex-1 py-1.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
             activeTab === 'solid' ? 'bg-white text-stone-900 shadow-3xs font-extrabold' : 'hover:text-stone-900'
           }`}
         >
@@ -109,7 +109,7 @@ export const ColorAndStyleStudio: React.FC<ColorAndStyleStudioProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab('gradients')}
-          className={`flex-1 py-1.5 px-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`shrink-0 sm:flex-1 py-1.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
             activeTab === 'gradients' ? 'bg-white text-stone-900 shadow-3xs font-extrabold' : 'hover:text-stone-900'
           }`}
         >
@@ -119,18 +119,18 @@ export const ColorAndStyleStudio: React.FC<ColorAndStyleStudioProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab('patterns')}
-          className={`flex-1 py-1.5 px-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`shrink-0 sm:flex-1 py-1.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
             activeTab === 'patterns' ? 'bg-white text-stone-900 shadow-3xs font-extrabold' : 'hover:text-stone-900'
           }`}
         >
           <Grid size={13} className="text-amber-600" />
-          <span>Grids & Patterns</span>
+          <span>Patterns</span>
         </button>
         {presetImages && presetImages.length > 0 && (
           <button
             type="button"
             onClick={() => setActiveTab('art')}
-            className={`flex-1 py-1.5 px-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`shrink-0 sm:flex-1 py-1.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'art' ? 'bg-white text-stone-900 shadow-3xs font-extrabold' : 'hover:text-stone-900'
             }`}
           >
@@ -342,7 +342,7 @@ export const ColorAndStyleStudio: React.FC<ColorAndStyleStudioProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[260px] overflow-y-auto pr-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[260px] overflow-y-auto pr-1 w-full max-w-full">
             {presetImages.map((art) => {
               const isSelected = design.backgroundImage === art.url;
               return (
@@ -350,13 +350,25 @@ export const ColorAndStyleStudio: React.FC<ColorAndStyleStudioProps> = ({
                   key={art.name}
                   type="button"
                   onClick={() => onChangeDesign({ backgroundImage: art.url })}
-                  className={`h-20 rounded-xl border overflow-hidden transition relative cursor-pointer group ${
+                  className={`h-20 rounded-xl border overflow-hidden transition relative cursor-pointer group bg-stone-100 ${
                     isSelected ? 'ring-2 ring-amber-500 border-amber-600' : 'border-stone-200 hover:border-stone-400'
                   }`}
                 >
-                  <img src={art.thumb || art.url} alt={art.name} className="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
+                  <img
+                    src={art.thumb || art.url}
+                    alt={art.name}
+                    onError={(e) => {
+                      const target = e.currentTarget;
+                      if (target.src !== art.url && art.url) {
+                        target.src = art.url;
+                      } else {
+                        target.style.opacity = '0';
+                      }
+                    }}
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                  />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent p-1.5 flex items-end justify-between">
-                    <span className="text-[9px] font-bold text-white truncate">{art.name}</span>
+                    <span className="text-[9px] font-bold text-white truncate max-w-[80%]">{art.name}</span>
                     {isSelected && <Check size={12} className="text-amber-400 shrink-0" />}
                   </div>
                 </button>

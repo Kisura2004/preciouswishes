@@ -171,6 +171,59 @@ export const MELODIES: Record<string, { title: string; bpm: number; notes: Synth
       { note: 'G4', duration: 4.0 },
       { note: 'REST', duration: 1.0 }
     ]
+  },
+  lofi: {
+    title: 'Lofi Chill Lullaby',
+    bpm: 75,
+    notes: [
+      { note: 'C4', duration: 2.0 }, { note: 'E4', duration: 2.0 }, { note: 'G4', duration: 2.0 }, { note: 'B4', duration: 2.0 },
+      { note: 'A4', duration: 2.0 }, { note: 'C5', duration: 2.0 }, { note: 'E5', duration: 2.0 }, { note: 'G5', duration: 2.0 },
+      { note: 'F4', duration: 2.0 }, { note: 'A4', duration: 2.0 }, { note: 'C5', duration: 2.0 }, { note: 'E5', duration: 2.0 },
+      { note: 'G4', duration: 2.0 }, { note: 'B4', duration: 2.0 }, { note: 'D5', duration: 2.0 }, { note: 'F#5', duration: 2.0 },
+      { note: 'REST', duration: 1.0 }
+    ]
+  },
+  acoustic: {
+    title: 'Acoustic Sunrise Folk',
+    bpm: 95,
+    notes: [
+      { note: 'G3', duration: 1.0 }, { note: 'D4', duration: 1.0 }, { note: 'G4', duration: 1.0 }, { note: 'B4', duration: 1.0 },
+      { note: 'D5', duration: 2.0 }, { note: 'B4', duration: 1.0 }, { note: 'G4', duration: 1.0 },
+      { note: 'C4', duration: 1.0 }, { note: 'E4', duration: 1.0 }, { note: 'G4', duration: 1.0 }, { note: 'C5', duration: 1.0 },
+      { note: 'E5', duration: 2.0 }, { note: 'C5', duration: 1.0 }, { note: 'G4', duration: 1.0 },
+      { note: 'REST', duration: 1.0 }
+    ]
+  },
+  piano: {
+    title: 'Romantic Piano Romance',
+    bpm: 68,
+    notes: [
+      { note: 'F#4', duration: 2.0 }, { note: 'A4', duration: 1.0 }, { note: 'C#5', duration: 1.0 }, { note: 'E5', duration: 4.0 },
+      { note: 'D5', duration: 2.0 }, { note: 'F#5', duration: 2.0 }, { note: 'A5', duration: 4.0 },
+      { note: 'G#5', duration: 2.0 }, { note: 'E5', duration: 2.0 }, { note: 'C#5', duration: 4.0 },
+      { note: 'B4', duration: 2.0 }, { note: 'G#4', duration: 2.0 }, { note: 'E4', duration: 4.0 },
+      { note: 'REST', duration: 1.0 }
+    ]
+  },
+  ocean: {
+    title: 'Gentle Ocean Harp & Waves',
+    bpm: 60,
+    notes: [
+      { note: 'C4', duration: 1.0 }, { note: 'E4', duration: 1.0 }, { note: 'G4', duration: 1.0 }, { note: 'B4', duration: 1.0 },
+      { note: 'D5', duration: 1.0 }, { note: 'F#5', duration: 1.0 }, { note: 'A5', duration: 2.0 },
+      { note: 'G5', duration: 2.0 }, { note: 'E5', duration: 2.0 }, { note: 'C5', duration: 4.0 },
+      { note: 'REST', duration: 1.0 }
+    ]
+  },
+  festive: {
+    title: 'Festive Celebration Chimes',
+    bpm: 130,
+    notes: [
+      { note: 'C5', duration: 1.0 }, { note: 'C5', duration: 0.5 }, { note: 'D5', duration: 0.5 }, { note: 'E5', duration: 1.0 }, { note: 'C5', duration: 1.0 },
+      { note: 'E5', duration: 1.0 }, { note: 'C5', duration: 1.0 }, { note: 'E5', duration: 2.0 },
+      { note: 'G5', duration: 2.0 }, { note: 'F5', duration: 1.0 }, { note: 'E5', duration: 1.0 }, { note: 'D5', duration: 2.0 },
+      { note: 'REST', duration: 1.0 }
+    ]
   }
 };
 
