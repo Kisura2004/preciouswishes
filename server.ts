@@ -706,6 +706,18 @@ const ROUTE_SEO: Record<string, { title: string; description: string }> = {
   "/blog/choosing-ambient-soundscapes-for-greetings": {
     title: "Choosing Ambient Soundscapes for E-Cards | PreciousWishes",
     description: "Learn how synthesized background music and audio loops enhance the emotional impact of online wish cards."
+  },
+  "/blog/national-girlfriends-day-card-writing-guide": {
+    title: "National Girlfriend's Day Cards & Wishes Writing Guide | PreciousWishes",
+    description: "Celebrate August 1st National Girlfriend's Day with Canva-inspired aesthetic card layouts, Studio Ghibli sunset watercolor art, Y2K retro pop, and romantic messages."
+  },
+  "/blog/digital-wedding-wishes-anniversary-etiquette": {
+    title: "Digital Wedding Wishes & Anniversary Etiquette Guide | PreciousWishes",
+    description: "Discover the art of crafting unforgettable wedding congratulations and romantic anniversary messages with digital e-card etiquette."
+  },
+  "/blog/comforting-get-well-soon-wishes-sympathy-guide": {
+    title: "Comforting Get Well Soon Wishes & Sympathy Card Guide | PreciousWishes",
+    description: "Learn how to express genuine empathy, quiet strength, and comforting encouragement during difficult times with get well e-cards."
   }
 };
 
@@ -887,96 +899,222 @@ function getPreRenderedBodyHtml(cleanPath: string): string {
   if (p === "/blog" || p.startsWith("/blog/")) {
     const slug = p.replace("/blog/", "").replace("/blog", "");
 
-    if (slug === "national-girlfriends-day-card-writing-guide") {
-      return `
-        ${headerHtml}
-        <main style="max-width: 800px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.8;">
-          <div style="font-size: 12px; font-weight: bold; color: #e11d48; text-transform: uppercase; margin-bottom: 8px;">Girlfriend's Day Guide</div>
-          <h1 style="font-size: 34px; font-weight: bold; font-family: serif; margin-bottom: 12px;">National Girlfriend's Day Cards & Wishes: Complete Aesthetic & Writing Guide</h1>
-          <div style="font-size: 13px; color: #78716c; margin-bottom: 24px;">By Maya Lin, Lead Card Designer • August 1, 2026 • 7 min read</div>
-
-          <article style="font-size: 15px; color: #44403c;">
-            <p style="font-size: 18px; font-weight: 300; color: #1c1917; line-height: 1.6; margin-bottom: 20px;">
-              August 1st is National Girlfriend's Day — a dedicated celebration of love, gratitude, companionship, and deep appreciation for the special woman who brightens your everyday life.
-            </p>
-
-            <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">1. The Evolution of Girlfriend's Day E-Cards</h2>
-            <p>Expressing love digitally has evolved far beyond a quick text message or standard social media post. Today, partners look for memorable, aesthetic, and personalized greeting experiences. From Studio Ghibli inspired anime watercolor meadow scenes to Y2K retro bubblegum pink pop art and Canva-style terracotta editorial layouts, visual storytelling plays a central role in conveying your emotions.</p>
-
-            <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">2. What to Write inside a Girlfriend's Day Card</h2>
-            <p>A heartfelt message for National Girlfriend's Day balances romantic appreciation, shared memories, and joyful gratitude. Here are curated templates you can customize:</p>
-
-            <h3 style="font-size: 18px; font-weight: bold; margin-top: 20px;">The Romantic Fairytale Message</h3>
-            <div style="border-left: 4px solid #f43f5e; background: #fff1f2; padding: 16px; margin: 16px 0; border-radius: 0 12px 12px 0; font-style: italic;">
-              "Happy National Girlfriend's Day to my favorite person! Living life by your side feels like stepping straight into a warm, magical Studio Ghibli fairytale. Thank you for filling my days with laughter, peace, and endless joy. I love you to the moon and back!"
-            </div>
-
-            <h3 style="font-size: 18px; font-weight: bold; margin-top: 20px;">The Sweet & Playful Y2K Style</h3>
-            <div style="border-left: 4px solid #ec4899; background: #fdf2f8; padding: 16px; margin: 16px 0; border-radius: 0 12px 12px 0; font-style: italic;">
-              "Happy Girlfriend's Day to my favorite plot twist! Out of 8 billion people on this planet, my heart will always choose you. Thank you for being my best friend, soulmate, and constant joy!"
-            </div>
-
-            <h3 style="font-size: 18px; font-weight: bold; margin-top: 20px;">The Elegant & Deeply Meaningful Message</h3>
-            <div style="border-left: 4px solid #d97706; background: #fffbeb; padding: 16px; margin: 16px 0; border-radius: 0 12px 12px 0; font-style: italic;">
-              "To the woman who makes every ordinary day feel extraordinary: Happy Girlfriend's Day, my love. Thank you for your endless kindness, your soft laughter, and the steady warmth you bring into my world."
-            </div>
-
-            <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">3. Pairing Visual Styles with Ambient Music</h2>
-            <p>When creating your digital Girlfriend's Day card, pair soft pastel typography with romantic musical soundscapes. A gentle acoustic guitar or soft piano loop elevates the recipient's unboxing experience when they open the virtual 3D folding envelope on their smartphone or computer.</p>
-          </article>
-
-          <section style="margin-top: 40px; background: #fafaf9; border: 1px solid #e7e5e4; border-radius: 16px; padding: 24px;">
-            <h3 style="font-size: 20px; font-weight: bold; font-family: serif; margin-bottom: 16px;">Frequently Asked Questions</h3>
-            <div style="margin-bottom: 16px;">
-              <strong style="color: #1c1917;">When is National Girlfriend's Day celebrated?</strong>
-              <p style="font-size: 14px; color: #57534e; margin-top: 4px;">National Girlfriend's Day is celebrated annually on August 1st. It is a dedicated day to honor, appreciate, and shower love on your girlfriend, spouse, or best female friends.</p>
-            </div>
-            <div>
-              <strong style="color: #1c1917;">Can I customize the text and background music on Girlfriend's Day cards?</strong>
-              <p style="font-size: 14px; color: #57534e; margin-top: 4px;">Yes! Every template on PreciousWishes is 100% customizable. You can edit headlines, change colors, adjust 3D envelope designs, and pick romantic ambient music loops.</p>
-            </div>
-          </section>
-
-          <div style="margin-top: 32px; text-align: center;">
-            <a href="/templates/girlfriend" style="display: inline-block; background: #e11d48; color: #fff; padding: 12px 24px; border-radius: 99px; text-decoration: none; font-weight: bold;">Create a Girlfriend's Day Card Now →</a>
+    const blogPostsData = [
+      {
+        slug: "national-girlfriends-day-card-writing-guide",
+        title: "National Girlfriend's Day Cards & Wishes: Complete Aesthetic & Writing Guide",
+        category: "Girlfriend's Day Guide",
+        author: "Maya Lin, Lead Card Designer",
+        date: "August 1, 2026",
+        readTime: "7 min read",
+        content: `
+          <p style="font-size: 18px; font-weight: 300; color: #1c1917; line-height: 1.6; margin-bottom: 20px;">
+            August 1st is National Girlfriend's Day — a dedicated celebration of love, gratitude, companionship, and deep appreciation for the special woman who brightens your everyday life.
+          </p>
+          <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">1. The Evolution of Girlfriend's Day E-Cards</h2>
+          <p>Expressing love digitally has evolved far beyond a quick text message or standard social media post. Today, partners look for memorable, aesthetic, and personalized greeting experiences. From Studio Ghibli inspired anime watercolor meadow scenes to Y2K retro bubblegum pink pop art and Canva-style terracotta editorial layouts, visual storytelling plays a central role in conveying your emotions.</p>
+          <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">2. What to Write inside a Girlfriend's Day Card</h2>
+          <p>A heartfelt message for National Girlfriend's Day balances romantic appreciation, shared memories, and joyful gratitude. Here are curated templates you can customize:</p>
+          <h3 style="font-size: 18px; font-weight: bold; margin-top: 20px;">The Romantic Fairytale Message</h3>
+          <div style="border-left: 4px solid #f43f5e; background: #fff1f2; padding: 16px; margin: 16px 0; border-radius: 0 12px 12px 0; font-style: italic;">
+            "Happy National Girlfriend's Day to my favorite person! Living life by your side feels like stepping straight into a warm, magical Studio Ghibli fairytale. Thank you for filling my days with laughter, peace, and endless joy. I love you to the moon and back!"
           </div>
-        </main>
-        ${footerHtml}
-      `;
-    }
+          <h3 style="font-size: 18px; font-weight: bold; margin-top: 20px;">The Sweet & Playful Y2K Style</h3>
+          <div style="border-left: 4px solid #ec4899; background: #fdf2f8; padding: 16px; margin: 16px 0; border-radius: 0 12px 12px 0; font-style: italic;">
+            "Happy Girlfriend's Day to my favorite plot twist! Out of 8 billion people on this planet, my heart will always choose you. Thank you for being my best friend, soulmate, and constant joy!"
+          </div>
+          <h3 style="font-size: 18px; font-weight: bold; margin-top: 20px;">The Elegant & Deeply Meaningful Message</h3>
+          <div style="border-left: 4px solid #d97706; background: #fffbeb; padding: 16px; margin: 16px 0; border-radius: 0 12px 12px 0; font-style: italic;">
+            "To the woman who makes every ordinary day feel extraordinary: Happy Girlfriend's Day, my love. Thank you for your endless kindness, your soft laughter, and the steady warmth you bring into my world."
+          </div>
+          <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">3. Pairing Visual Styles with Ambient Music</h2>
+          <p>When creating your digital Girlfriend's Day card, pair soft pastel typography with romantic musical soundscapes. A gentle acoustic guitar or soft piano loop elevates the recipient's unboxing experience when they open the virtual 3D folding envelope on their smartphone or computer.</p>
+        `,
+        faqs: [
+          { question: "When is National Girlfriend's Day celebrated?", answer: "National Girlfriend's Day is celebrated annually on August 1st. It is a dedicated day to honor, appreciate, and shower love on your girlfriend, spouse, or best female friends." },
+          { question: "Can I customize the text and background music on Girlfriend's Day cards?", answer: "Yes! Every template on PreciousWishes is 100% customizable. You can edit headlines, change colors, adjust 3D envelope designs, and pick romantic ambient music loops." }
+        ],
+        ctaLink: "/templates/girlfriend",
+        ctaText: "Create a Girlfriend's Day Card Now →"
+      },
+      {
+        slug: "how-to-write-touching-birthday-wishes",
+        title: "How to Write a Heartfelt Birthday Wish: The Complete Etiquette Guide",
+        category: "Birthday Etiquette",
+        author: "Elena Vasquez, Creative Director",
+        date: "July 15, 2026",
+        readTime: "5 min read",
+        content: `
+          <p style="font-size: 18px; font-weight: 300; color: #1c1917; line-height: 1.6; margin-bottom: 20px;">
+            Birthdays are special milestones, but staring at a blank card waiting for inspiration to strike can be daunting. A truly meaningful birthday wish goes beyond a standard "Happy Birthday!" and reaches the heart of your relationship.
+          </p>
+          <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">1. The Anatomy of a Perfect Birthday Message</h2>
+          <p>A touching birthday wish typically consists of four key components: a warm opening, a specific memory or quality you admire, a hopeful blessing for the year ahead, and a loving sign-off.</p>
+          <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">2. Tailoring the Message to Your Recipient</h2>
+          <p>The tone of your wish should reflect your bond. Here are curated examples for different relationships:</p>
+          <h3 style="font-size: 18px; font-weight: bold; margin-top: 20px;">For a Best Friend</h3>
+          <div style="border-left: 4px solid #1c1917; background: #f5f5f4; padding: 16px; margin: 16px 0; border-radius: 0 12px 12px 0; font-style: italic;">
+            "Happy Birthday to the one who knows all my secrets and still chooses to be seen in public with me! Thank you for another year of unconditional laughter, support, and adventures. May your day be as spectacular as your soul!"
+          </div>
+          <h3 style="font-size: 18px; font-weight: bold; margin-top: 20px;">For a Partner or Spouse</h3>
+          <div style="border-left: 4px solid #e11d48; background: #fff1f2; padding: 16px; margin: 16px 0; border-radius: 0 12px 12px 0; font-style: italic;">
+            "To the love of my life: on this special day, I celebrate you. Thank you for filling my days with warmth and my heart with a quiet, certain joy. Happy Birthday, my love."
+          </div>
+        `,
+        faqs: [
+          { question: "How long should a digital birthday card wish be?", answer: "A good birthday card wish should be between 20 to 60 words. It's concise enough to read in a single view, but carries enough room to include a warm memory." },
+          { question: "Is it okay to make a birthday wish funny?", answer: "Yes, absolutely! Humor is fantastic, provided it honors your relationship and doesn't overshadow the warm wishes." }
+        ],
+        ctaLink: "/templates/birthday",
+        ctaText: "Create a Birthday Card Now →"
+      },
+      {
+        slug: "the-art-of-modern-digital-greeting-cards",
+        title: "The Art of Modern Digital Greeting Cards: Why Physics & Music Matter",
+        category: "Design Philosophy",
+        author: "Liam Vance, UX Architect",
+        date: "June 28, 2026",
+        readTime: "4 min read",
+        content: `
+          <p style="font-size: 18px; font-weight: 300; color: #1c1917; line-height: 1.6; margin-bottom: 20px;">
+            The physical card has a special weight, a sensory texture, and a sense of deliberate craft. Modern digital card design restores this craftsmanship using WebGL 3D envelope unboxing physics and synthesized music.
+          </p>
+          <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">1. The Power of Skeuomorphic Physics</h2>
+          <p>By representing a digital greeting inside an interactive, double-sided 3D folding card structure nested inside an elegant virtual envelope, we trigger a psychological feeling of opening a physical gift.</p>
+          <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">2. Ambient Soundtracks</h2>
+          <p>When a recipient opens an online card and is greeted by a delicate synthesized melody, their heart rate settles, allowing them to read your written wish with full, unhurried attention.</p>
+        `,
+        faqs: [
+          { question: "Why should I use digital cards over paper cards?", answer: "Digital cards offer instant global delivery, interactive customization, custom music, eco-friendly sharing, and 100% free link creation." }
+        ],
+        ctaLink: "/create",
+        ctaText: "Design Your First 3D E-Card →"
+      },
+      {
+        slug: "choosing-ambient-soundscapes-for-greetings",
+        title: "Choosing Ambient Soundscapes for Greetings: Matching Music to Mood",
+        category: "Audio Engineering",
+        author: "Sarah Jenkins, Audio Engineer",
+        date: "May 12, 2026",
+        readTime: "6 min read",
+        content: `
+          <p style="font-size: 18px; font-weight: 300; color: #1c1917; line-height: 1.6; margin-bottom: 20px;">
+            Music has the power to change the emotional temperature of any experience. Choosing the right synthesized soundscape can turn a lovely digital card into an unforgettable milestone.
+          </p>
+          <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">1. The Psychology of Sound in E-Cards</h2>
+          <p>Soundscapes act as a sensory cushion, filtering out external distractions and creating an intimate space between sender and receiver.</p>
+        `,
+        faqs: [
+          { question: "Can I upload my own custom background track?", answer: "Yes! Our system allows you to upload any custom MP3 audio track under 1.5MB to give your e-card a unique personal soundtrack." }
+        ],
+        ctaLink: "/create",
+        ctaText: "Explore Audio Soundscapes →"
+      },
+      {
+        slug: "digital-wedding-wishes-anniversary-etiquette",
+        title: "Digital Wedding Wishes & Anniversary Etiquette: Messages That Last a Lifetime",
+        category: "Weddings & Anniversaries",
+        author: "Julian Thorne, Relationship & Etiquette Editor",
+        date: "July 20, 2026",
+        readTime: "6 min read",
+        content: `
+          <p style="font-size: 18px; font-weight: 300; color: #1c1917; line-height: 1.6; margin-bottom: 20px;">
+            Weddings and wedding anniversaries mark momentous human milestones. A digital greeting card for a wedding or anniversary should carry timeless dignity, warmth, and genuine blessings.
+          </p>
+          <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">1. Etiquette for Writing Wedding Congratulations</h2>
+          <p>Acknowledge the union, wish them longevity and health, and ensure your message warmheartedly celebrates both partners embarking on life's journey together.</p>
+        `,
+        faqs: [
+          { question: "Is sending a digital wedding card polite?", answer: "Yes! Modern digital e-cards with 3D envelope physics and acoustic music are a popular, eco-friendly, and instant way to send warm congratulations." }
+        ],
+        ctaLink: "/templates/wedding",
+        ctaText: "Browse Wedding & Anniversary Templates →"
+      },
+      {
+        slug: "comforting-get-well-soon-wishes-sympathy-guide",
+        title: "Comforting Get Well Soon Wishes & Sympathy Card Message Guidelines",
+        category: "Get Well & Sympathy",
+        author: "Dr. Aris Thorne, Wellness Consultant",
+        date: "July 02, 2026",
+        readTime: "5 min read",
+        content: `
+          <p style="font-size: 18px; font-weight: 300; color: #1c1917; line-height: 1.6; margin-bottom: 20px;">
+            During illness, recovery, or loss, finding the right words can feel overwhelming. A thoughtful get-well or sympathy card provides quiet comfort and lets the recipient know they are held in your thoughts.
+          </p>
+          <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">1. Guidelines for Get Well Soon Messages</h2>
+          <p>Focus on gentle encouragement, restful healing, and reassuring support. Soft pastel tones and quiet piano soundscapes create an atmosphere of healing and peace.</p>
+        `,
+        faqs: [
+          { question: "What color palette is best for get well soon e-cards?", answer: "Soft, organic, low-contrast tones such as sage green, warm cream, or gentle sky blue promote calm and restful recovery." }
+        ],
+        ctaLink: "/templates/get-well",
+        ctaText: "Create a Get Well Soon Card →"
+      }
+    ];
 
-    if (slug === "how-to-write-touching-birthday-wishes") {
+    const currentPost = blogPostsData.find(b => b.slug === slug);
+
+    if (currentPost) {
+      const blogPostingLd = {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": currentPost.title,
+        "author": { "@type": "Person", "name": currentPost.author.split(",")[0] },
+        "datePublished": "2026-08-01",
+        "dateModified": "2026-08-05",
+        "publisher": { "@type": "Organization", "name": "PreciousWishes", "url": "https://preciouswishes.com" },
+        "mainEntityOfPage": `https://preciouswishes.com/blog/${currentPost.slug}`
+      };
+
+      const faqLd = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": currentPost.faqs.map(f => ({
+          "@type": "Question",
+          "name": f.question,
+          "acceptedAnswer": { "@type": "Answer", "text": f.answer }
+        }))
+      };
+
+      const breadcrumbLd = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://preciouswishes.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://preciouswishes.com/blog" },
+          { "@type": "ListItem", "position": 3, "name": currentPost.title, "item": `https://preciouswishes.com/blog/${currentPost.slug}` }
+        ]
+      };
+
       return `
         ${headerHtml}
+        <script type="application/ld+json">${JSON.stringify(blogPostingLd)}</script>
+        <script type="application/ld+json">${JSON.stringify(faqLd)}</script>
+        <script type="application/ld+json">${JSON.stringify(breadcrumbLd)}</script>
+
         <main style="max-width: 800px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.8;">
-          <div style="font-size: 12px; font-weight: bold; color: #d97706; text-transform: uppercase; margin-bottom: 8px;">Birthday Etiquette</div>
-          <h1 style="font-size: 34px; font-weight: bold; font-family: serif; margin-bottom: 12px;">How to Write a Heartfelt Birthday Wish: The Complete Etiquette Guide</h1>
-          <div style="font-size: 13px; color: #78716c; margin-bottom: 24px;">By Elena Vasquez, Creative Director • July 15, 2026 • 5 min read</div>
+          <div style="font-size: 12px; font-weight: bold; color: #e11d48; text-transform: uppercase; margin-bottom: 8px;">${currentPost.category}</div>
+          <h1 style="font-size: 34px; font-weight: bold; font-family: serif; margin-bottom: 12px;">${currentPost.title}</h1>
+          <div style="font-size: 13px; color: #78716c; margin-bottom: 24px;">By ${currentPost.author} • ${currentPost.date} • ${currentPost.readTime}</div>
 
           <article style="font-size: 15px; color: #44403c;">
-            <p style="font-size: 18px; font-weight: 300; color: #1c1917; line-height: 1.6; margin-bottom: 20px;">
-              Birthdays are special milestones, but staring at a blank card waiting for inspiration to strike can be daunting. A truly meaningful birthday wish goes beyond a standard "Happy Birthday!" and reaches the heart of your relationship.
-            </p>
-
-            <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">1. The Anatomy of a Perfect Birthday Message</h2>
-            <p>A touching birthday wish typically consists of four key components: a warm opening, a specific memory or quality you admire, a hopeful blessing for the year ahead, and a loving sign-off.</p>
-
-            <h2 style="font-size: 22px; font-weight: bold; font-family: serif; margin-top: 28px; margin-bottom: 12px;">2. Tailoring the Message to Your Recipient</h2>
-            <p>The tone of your wish should reflect your bond. Here are curated examples for different relationships:</p>
-
-            <h3 style="font-size: 18px; font-weight: bold; margin-top: 20px;">For a Best Friend</h3>
-            <div style="border-left: 4px solid #1c1917; background: #f5f5f4; padding: 16px; margin: 16px 0; border-radius: 0 12px 12px 0; font-style: italic;">
-              "Happy Birthday to the one who knows all my secrets and still chooses to be seen in public with me! Thank you for another year of unconditional laughter, support, and adventures. May your day be as spectacular as your soul!"
-            </div>
-
-            <h3 style="font-size: 18px; font-weight: bold; margin-top: 20px;">For a Partner or Spouse</h3>
-            <div style="border-left: 4px solid #e11d48; background: #fff1f2; padding: 16px; margin: 16px 0; border-radius: 0 12px 12px 0; font-style: italic;">
-              "To the love of my life: on this special day, I celebrate you. Thank you for filling my days with warmth and my heart with a quiet, certain joy. Happy Birthday, my love."
-            </div>
+            ${currentPost.content}
           </article>
 
+          ${currentPost.faqs.length > 0 ? `
+            <section style="margin-top: 40px; background: #fafaf9; border: 1px solid #e7e5e4; border-radius: 16px; padding: 24px;">
+              <h3 style="font-size: 20px; font-weight: bold; font-family: serif; margin-bottom: 16px;">Frequently Asked Questions</h3>
+              ${currentPost.faqs.map(f => `
+                <div style="margin-bottom: 16px;">
+                  <strong style="color: #1c1917;">${f.question}</strong>
+                  <p style="font-size: 14px; color: #57534e; margin-top: 4px;">${f.answer}</p>
+                </div>
+              `).join('')}
+            </section>
+          ` : ''}
+
           <div style="margin-top: 32px; text-align: center;">
-            <a href="/templates/birthday" style="display: inline-block; background: #d97706; color: #fff; padding: 12px 24px; border-radius: 99px; text-decoration: none; font-weight: bold;">Create a Birthday Card Now →</a>
+            <a href="${currentPost.ctaLink}" style="display: inline-block; background: #e11d48; color: #fff; padding: 12px 24px; border-radius: 99px; text-decoration: none; font-weight: bold;">${currentPost.ctaText}</a>
           </div>
         </main>
         ${footerHtml}
@@ -990,26 +1128,13 @@ function getPreRenderedBodyHtml(cleanPath: string): string {
         <p style="font-size: 16px; color: #57534e; text-align: center; margin-bottom: 32px;">Explore expert guides on writing heartfelt wishes, digital card etiquette, aesthetic design psychology, and ambient audio soundscapes.</p>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;">
-          <article style="border: 1px solid #e7e5e4; border-radius: 16px; padding: 20px; background: #fff;">
-            <span style="font-size: 11px; font-weight: bold; color: #e11d48; text-transform: uppercase;">Girlfriend's Day</span>
-            <h2 style="font-size: 18px; font-weight: bold; font-family: serif; margin: 8px 0;"><a href="/blog/national-girlfriends-day-card-writing-guide" style="color: #1c1917; text-decoration: none;">National Girlfriend's Day Cards & Wishes: Complete Aesthetic & Writing Guide</a></h2>
-            <p style="font-size: 13px; color: #78716c;">Celebrate August 1st with Canva-inspired aesthetic card layouts, Studio Ghibli sunset watercolor art, Y2K retro pop, and romantic messages.</p>
-          </article>
-          <article style="border: 1px solid #e7e5e4; border-radius: 16px; padding: 20px; background: #fff;">
-            <span style="font-size: 11px; font-weight: bold; color: #d97706; text-transform: uppercase;">Birthday</span>
-            <h2 style="font-size: 18px; font-weight: bold; font-family: serif; margin: 8px 0;"><a href="/blog/how-to-write-touching-birthday-wishes" style="color: #1c1917; text-decoration: none;">How to Write a Heartfelt Birthday Wish: The Complete Etiquette Guide</a></h2>
-            <p style="font-size: 13px; color: #78716c;">Expert guide on writing meaningful birthday messages that bring tears of joy to friends, family, and loved ones.</p>
-          </article>
-          <article style="border: 1px solid #e7e5e4; border-radius: 16px; padding: 20px; background: #fff;">
-            <span style="font-size: 11px; font-weight: bold; color: #0284c7; text-transform: uppercase;">Weddings</span>
-            <h2 style="font-size: 18px; font-weight: bold; font-family: serif; margin: 8px 0;"><a href="/blog/digital-wedding-wishes-anniversary-etiquette" style="color: #1c1917; text-decoration: none;">Digital Wedding Wishes & Anniversary Etiquette: Messages That Last a Lifetime</a></h2>
-            <p style="font-size: 13px; color: #78716c;">Discover the art of crafting unforgettable wedding congratulations and romantic anniversary messages.</p>
-          </article>
-          <article style="border: 1px solid #e7e5e4; border-radius: 16px; padding: 20px; background: #fff;">
-            <span style="font-size: 11px; font-weight: bold; color: #16a34a; text-transform: uppercase;">Design</span>
-            <h2 style="font-size: 18px; font-weight: bold; font-family: serif; margin: 8px 0;"><a href="/blog/the-art-of-modern-digital-greeting-cards" style="color: #1c1917; text-decoration: none;">The Art of Modern Digital Greeting Cards: Why Physics & Music Matter</a></h2>
-            <p style="font-size: 13px; color: #78716c;">Explore the design philosophy behind 3D folding physics, ambient soundtracks, and typography in digital e-cards.</p>
-          </article>
+          ${blogPostsData.map(post => `
+            <article style="border: 1px solid #e7e5e4; border-radius: 16px; padding: 20px; background: #fff;">
+              <span style="font-size: 11px; font-weight: bold; color: #e11d48; text-transform: uppercase;">${post.category}</span>
+              <h2 style="font-size: 18px; font-weight: bold; font-family: serif; margin: 8px 0;"><a href="/blog/${post.slug}" style="color: #1c1917; text-decoration: none;">${post.title}</a></h2>
+              <p style="font-size: 13px; color: #78716c;">Written by ${post.author} • ${post.readTime}</p>
+            </article>
+          `).join('')}
         </div>
       </main>
       ${footerHtml}
@@ -1085,32 +1210,59 @@ function getPreRenderedBodyHtml(cleanPath: string): string {
 
   // 4. FAQ PAGE
   if (p === "/faq") {
+    const faqList = [
+      { cat: "General", q: "What is PreciousWishes.com?", a: "PreciousWishes is a modern digital greeting card platform and free e-wish generator. We combine physical-style 3D folding card physics with customizable ambient soundscapes, allowing anyone to design and deliver heartfelt cards instantly without ads or app downloads." },
+      { cat: "General", q: "Is PreciousWishes completely free to use?", a: "Yes! Creating, customizing, 3D animating, and sharing digital greeting cards on PreciousWishes is 100% free with unlimited share link generation. There are no hidden subscription fees, paywalls, or forced account registrations." },
+      { cat: "General", q: "What occasions are supported on PreciousWishes?", a: "We support National Girlfriend's Day (August 1st Special), Birthdays, Weddings, Anniversaries, Christmas & Holidays, Graduations, Get Well Soon, Thank You notes, Congratulations, and Custom personal milestones." },
+      { cat: "Customization", q: "Can I customize the typography, stickers, and background images?", a: "Yes. Our interactive editor allows you to choose from curated Google Fonts (handwriting, serif, display, and sans-serif), customize font sizes, colors, text glow effects, add emoji stickers, and pick high-resolution background wallpapers or solid colors." },
+      { cat: "Customization", q: "Can I upload my own background songs or audio MP3s?", a: "Yes! You can choose from our built-in ambient musical soundscapes or upload your own custom MP3 audio track (under 1.5MB) to give your e-card a truly personal soundtrack." },
+      { cat: "Customization", q: "How do I edit or delete elements on the card canvas?", a: "Simply tap on any text block or sticker handle on the workspace. You can drag to reposition, scale using corner anchors, adjust font properties in the styling toolbar, or tap the delete handle to remove it." },
+      { cat: "Delivery & Sharing", q: "How do I send my finished card to a recipient?", a: "Once you complete your card, click 'Make 3D & Share' or 'Copy Share Link'. This encodes your unique card design state into an ultra-short link. You can paste and send this URL via WhatsApp, SMS, iMessage, Email, or social media." },
+      { cat: "Delivery & Sharing", q: "Does the recipient need to install an app or create an account?", a: "No! The recipient simply taps the shared URL link. The card opening presentation renders instantly inside their native mobile or desktop browser with 3D envelope opening animation and sound." },
+      { cat: "Delivery & Sharing", q: "Does PreciousWishes support 3D envelope opening animation?", a: "Yes! Every shared card features a realistic 3D envelope opening experience complete with customizable wax seals, sliding letterhead paper, and unboxing physics." },
+      { cat: "Privacy & Security", q: "How long do shared links remain active?", a: "Shared links are encoded with persistent state parameters, meaning your shareable links never expire! They will load reliably today, next month, or years into the future." },
+      { cat: "Privacy & Security", q: "Do you store personal card messages on a server database?", a: "We prioritize privacy. Card designs and sentiments are stored directly in the shareable link payload using lightweight state encoding or local browser storage. We do not collect or sell personal card messages." },
+      { cat: "Privacy & Security", q: "Is PreciousWishes compliant with GDPR and Google Safe Browsing?", a: "Yes. PreciousWishes strictly complies with Google Safe Browsing, GDPR, and AdSense quality standards. We do not prompt executable downloads, run invasive trackers, or host deceptive scripts." },
+      { cat: "AdSense & Policy", q: "Why does PreciousWishes maintain ad-supported quality standards?", a: "To keep our digital e-card creator 100% free for everyone globally, we support our server infrastructure through unobtrusive Google AdSense partner advertisements that respect user privacy and layout elegance." },
+      { cat: "AdSense & Policy", q: "Can I use PreciousWishes for corporate or event invitations?", a: "Yes! PreciousWishes is free for personal, non-profit, corporate, and event use. You can design event announcements, thank you cards, and party invitations effortlessly." }
+    ];
+
+    const faqLd = {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": faqList.map(item => ({
+        "@type": "Question",
+        "name": item.q,
+        "acceptedAnswer": { "@type": "Answer", "text": item.a }
+      }))
+    };
+
+    const breadcrumbLd = {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://preciouswishes.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Support FAQ", "item": "https://preciouswishes.com/faq" }
+      ]
+    };
+
     return `
       ${headerHtml}
+      <script type="application/ld+json">${JSON.stringify(faqLd)}</script>
+      <script type="application/ld+json">${JSON.stringify(breadcrumbLd)}</script>
+
       <main style="max-width: 800px; margin: 0 auto; padding: 40px 20px; font-family: sans-serif; color: #1c1917; line-height: 1.8;">
         <h1 style="font-size: 36px; font-weight: 300; text-align: center; font-family: serif; margin-bottom: 16px;">Support & Frequently Asked Questions</h1>
         <p style="font-size: 16px; color: #57534e; text-align: center; margin-bottom: 32px;">Find answers to common questions about digital e-cards, 3D envelope physics, custom music, and instant sharing.</p>
 
-        <section style="space-y: 20px;">
-          <article style="border: 1px solid #e7e5e4; border-radius: 12px; padding: 16px; background: #fff; margin-bottom: 16px;">
-            <h2 style="font-size: 16px; font-weight: bold; color: #1c1917;">What is PreciousWishes.com?</h2>
-            <p style="font-size: 14px; color: #57534e; margin-top: 6px;">PreciousWishes is a modern digital greeting card creator and free e-wish generator. We combine physical-style 3D folding cover physics with customizable ambient soundscapes, allowing anyone to design and deliver heartfelt cards instantly without ads or app downloads.</p>
-          </article>
-
-          <article style="border: 1px solid #e7e5e4; border-radius: 12px; padding: 16px; background: #fff; margin-bottom: 16px;">
-            <h2 style="font-size: 16px; font-weight: bold; color: #1c1917;">Is PreciousWishes completely free?</h2>
-            <p style="font-size: 14px; color: #57534e; margin-top: 6px;">Yes! Creating, customizing, 3D animating, and sharing digital greeting cards on PreciousWishes is 100% free with unlimited share link generation. There are no hidden subscription fees, paywalls, or forced account registrations.</p>
-          </article>
-
-          <article style="border: 1px solid #e7e5e4; border-radius: 12px; padding: 16px; background: #fff; margin-bottom: 16px;">
-            <h2 style="font-size: 16px; font-weight: bold; color: #1c1917;">How do I send my card to a recipient?</h2>
-            <p style="font-size: 14px; color: #57534e; margin-top: 6px;">Once you complete your card, click "Make 3D & Share" or "Copy Share Link". This encodes your card design into a short link. You can paste and send this URL via WhatsApp, SMS, iMessage, Email, or social media.</p>
-          </article>
-
-          <article style="border: 1px solid #e7e5e4; border-radius: 12px; padding: 16px; background: #fff; margin-bottom: 16px;">
-            <h2 style="font-size: 16px; font-weight: bold; color: #1c1917;">Can I upload my own custom MP3 audio track?</h2>
-            <p style="font-size: 14px; color: #57534e; margin-top: 6px;">Yes! You can choose from our built-in ambient soundscapes or upload your own custom MP3 audio track (under 1.5MB) to give your e-card a personal soundtrack.</p>
-          </article>
+        <section style="display: flex; flex-direction: column; gap: 16px;">
+          ${faqList.map(item => `
+            <article style="border: 1px solid #e7e5e4; border-radius: 12px; padding: 18px; background: #fff;">
+              <span style="font-size: 10px; font-weight: bold; color: #78716c; text-transform: uppercase;">${item.cat}</span>
+              <h2 style="font-size: 16px; font-weight: bold; color: #1c1917; margin: 4px 0 8px;">${item.q}</h2>
+              <p style="font-size: 14px; color: #57534e; margin: 0;">${item.a}</p>
+            </article>
+          `).join('')}
         </section>
       </main>
       ${footerHtml}

@@ -27,8 +27,30 @@ export default function BlogPost() {
     );
   }
 
-  // Create FAQ structured schema for Google Search indexing
-  const faqSchema = {
+  // Create complete structured schema (BlogPosting, FAQPage, BreadcrumbList) for Google Search indexing
+  const articleSchema = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": post.title,
+    "description": post.description,
+    "url": `https://preciouswishes.com/blog/${post.slug}`,
+    "datePublished": post.date,
+    "author": {
+      "@type": "Person",
+      "name": post.author
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "PreciousWishes",
+      "url": "https://preciouswishes.com"
+    },
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": `https://preciouswishes.com/blog/${post.slug}`
+    }
+  };
+
+  const faqSchema = post.faqs.length > 0 ? {
     "@context": "https://schema.org",
     "@type": "FAQPage",
     "mainEntity": post.faqs.map(faq => ({
@@ -39,12 +61,42 @@ export default function BlogPost() {
         "text": faq.answer
       }
     }))
+  } : null;
+
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://preciouswishes.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Blog",
+        "item": "https://preciouswishes.com/blog"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": post.title,
+        "item": `https://preciouswishes.com/blog/${post.slug}`
+      }
+    ]
   };
+
+  const structuredData = [articleSchema, breadcrumbSchema, ...(faqSchema ? [faqSchema] : [])];
 
   useDocumentMetadata({
     title: post.title,
     description: post.description,
-    structuredData: faqSchema
+    keywords: `${post.category.toLowerCase()}, ${post.title.toLowerCase()}, ecard blog, digital cards, wish messages, preciouswishes guide`,
+    canonicalUrl: `https://preciouswishes.com/blog/${post.slug}`,
+    ogType: "article",
+    structuredData
   });
 
   const relatedPosts = BLOG_POSTS.filter(p => post.relatedSlugs.includes(p.slug));

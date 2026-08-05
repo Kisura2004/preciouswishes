@@ -5,8 +5,9 @@ interface MetadataProps {
   description: string;
   keywords?: string;
   canonicalUrl?: string;
-  structuredData?: Record<string, any>;
+  structuredData?: Record<string, any> | Array<Record<string, any>>;
   ogImage?: string;
+  ogType?: string;
 }
 
 export function useDocumentMetadata({
@@ -15,7 +16,8 @@ export function useDocumentMetadata({
   keywords,
   canonicalUrl,
   structuredData,
-  ogImage = 'https://preciouswishes.com/preview-banner.png'
+  ogImage = 'https://preciouswishes.com/preview-banner.png',
+  ogType = 'website'
 }: MetadataProps) {
   useEffect(() => {
     // 1. Set document title
@@ -52,6 +54,14 @@ export function useDocumentMetadata({
     canonical.setAttribute('href', currentUrl);
 
     // 4. Set Open Graph & Twitter URLs
+    let ogTypeTag = document.querySelector('meta[property="og:type"]');
+    if (!ogTypeTag) {
+      ogTypeTag = document.createElement('meta');
+      ogTypeTag.setAttribute('property', 'og:type');
+      document.head.appendChild(ogTypeTag);
+    }
+    ogTypeTag.setAttribute('content', ogType);
+
     let ogTitle = document.querySelector('meta[property="og:title"]');
     if (!ogTitle) {
       ogTitle = document.createElement('meta');
@@ -94,20 +104,17 @@ export function useDocumentMetadata({
 
     // 5. Inject Structured Data (JSON-LD)
     let scriptJsonLd = document.getElementById('json-ld-structured-data') as HTMLScriptElement | null;
+    const finalSchema = structuredData || getDefaultSchema(title, description, currentUrl);
     if (scriptJsonLd) {
-      scriptJsonLd.textContent = JSON.stringify(structuredData || getDefaultSchema(title, description, currentUrl));
+      scriptJsonLd.textContent = JSON.stringify(finalSchema);
     } else {
       scriptJsonLd = document.createElement('script');
       scriptJsonLd.id = 'json-ld-structured-data';
       scriptJsonLd.type = 'application/ld+json';
-      scriptJsonLd.textContent = JSON.stringify(structuredData || getDefaultSchema(title, description, currentUrl));
+      scriptJsonLd.textContent = JSON.stringify(finalSchema);
       document.head.appendChild(scriptJsonLd);
     }
-
-    return () => {
-      // Clean up JSON-LD script if needed (optional)
-    };
-  }, [title, description, canonicalUrl, structuredData, ogImage]);
+  }, [title, description, keywords, canonicalUrl, structuredData, ogImage, ogType]);
 }
 
 function getDefaultSchema(title: string, description: string, url: string) {

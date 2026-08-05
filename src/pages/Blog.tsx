@@ -5,9 +5,51 @@ import { BLOG_POSTS } from '../data/blogPosts';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';
 
 export default function Blog() {
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Blog",
+      "name": "The PreciousWishes Blog",
+      "description": "Read creative insights from the PreciousWishes editorial team. Learn how to write heartfelt wishes, select perfect soundscapes, and design unforgettable digital eCards.",
+      "url": "https://preciouswishes.com/blog",
+      "blogPost": BLOG_POSTS.map(post => ({
+        "@type": "BlogPosting",
+        "headline": post.title,
+        "description": post.description,
+        "url": `https://preciouswishes.com/blog/${post.slug}`,
+        "datePublished": post.date,
+        "author": {
+          "@type": "Person",
+          "name": post.author
+        }
+      }))
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://preciouswishes.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Blog",
+          "item": "https://preciouswishes.com/blog"
+        }
+      ]
+    }
+  ];
+
   useDocumentMetadata({
     title: "Greeting Card Etiquette, Design & Audio Blog",
-    description: "Read creative insights from the PreciousWishes editorial team. Learn how to write heartfelt wishes, select perfect soundscapes, and design unforgettable digital eCards."
+    description: "Read creative insights from the PreciousWishes editorial team. Learn how to write heartfelt wishes, select perfect soundscapes, and design unforgettable digital eCards.",
+    keywords: "ecard blog, greeting card guide, birthday wishes guide, how to write card wish, digital ecard tips, girlfriend day card message",
+    canonicalUrl: "https://preciouswishes.com/blog",
+    structuredData
   });
 
   return (

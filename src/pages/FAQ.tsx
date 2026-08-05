@@ -12,11 +12,6 @@ export default function FAQ() {
   const [search, setSearch] = useState('');
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
 
-  useDocumentMetadata({
-    title: "Frequently Asked Questions & Support Help Center",
-    description: "Read answers to common queries about digital greeting cards, 3D folding envelopes, custom musical tracks, and sharing link mechanics."
-  });
-
   const faqs: FAQItem[] = [
     {
       cat: "General",
@@ -89,6 +84,48 @@ export default function FAQ() {
       a: "Yes! PreciousWishes is free for personal, non-profit, corporate, and event use. You can design event announcements, thank you cards, and party invitations effortlessly."
     }
   ];
+
+  // Schema.org FAQPage & BreadcrumbList structured data for rich snippets in Google Search
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": faqs.map(faq => ({
+        "@type": "Question",
+        "name": faq.q,
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": faq.a
+        }
+      }))
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://preciouswishes.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Support FAQ",
+          "item": "https://preciouswishes.com/faq"
+        }
+      ]
+    }
+  ];
+
+  useDocumentMetadata({
+    title: "Frequently Asked Questions & Support Help Center",
+    description: "Read answers to common queries about digital greeting cards, 3D folding envelopes, custom musical tracks, and sharing link mechanics.",
+    keywords: "ecard faq, digital card help, ecard questions, how to send ecard, free ecard support, preciouswishes help",
+    canonicalUrl: "https://preciouswishes.com/faq",
+    structuredData
+  });
 
   const filteredFaqs = faqs.filter(f => 
     f.q.toLowerCase().includes(search.toLowerCase()) || 
