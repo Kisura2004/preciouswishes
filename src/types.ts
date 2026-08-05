@@ -77,6 +77,7 @@ export interface CardDesign {
   coverPattern?: string;
   coverImage?: string; // Base64 or uploaded URL
   coverImageFull?: boolean; // Toggle full size stretch background cover
+  coverEmoji?: string; // Custom emoji icon string or 'none'
 
   // soundtrack configuration
   musicTrack?: string; // 'none' | 'birthday' | 'christmas' | 'wedding' | 'anniversary' | 'congratulations' | 'getwell' | 'goodluck' | 'thankyou' | 'graduation' | 'custom'

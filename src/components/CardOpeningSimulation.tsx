@@ -14,7 +14,8 @@ import {
   Info,
   Heart,
   Mail,
-  Download
+  Download,
+  Trash2
 } from 'lucide-react';
 import { CardDesign } from '../types';
 import { RATIO_PROFILES, FONTS_LIST } from '../constants';
@@ -47,6 +48,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
   // Decorative confetti falling particles
   const [particles, setParticles] = useState<Array<{ id: number; x: number; y: number; size: number; color: string; speedY: number; speedX: number; rotation: number; rotSpeed: number; shape: 'circle' | 'heart' | 'star' }>>([]);
   const particleIdRef = useRef(0);
+  const coverSettingsRef = useRef<HTMLDivElement>(null);
 
   // Creative drifting music notes rising from the card
   const [noteParticles, setNoteParticles] = useState<Array<{ id: number; char: string; x: number; y: number; scale: number; opacity: number; vx: number; vy: number }>>([]);
@@ -730,10 +732,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                   <div className="absolute top-3 left-3 w-3 h-3 border-t border-l border-white/20 pointer-events-none" />
                   <div className="absolute bottom-3 right-3 w-3 h-3 border-b border-r border-white/20 pointer-events-none" />
 
-                  <div className="flex justify-between items-center relative z-10">
-                    <span className="text-[8px] font-mono tracking-wider text-white/95 bg-white/10 px-2 py-0.5 rounded-full capitalize">
-                      {design.occasion} Edition
-                    </span>
+                  <div className="flex justify-end items-center relative z-10">
                     <Gift size={13} className="text-white/80" />
                   </div>
 
@@ -741,14 +740,63 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                   <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center py-4 relative z-10">
                     {design.coverImage ? (
                       !design.coverImageFull ? (
-                        <div className="h-24 w-20 rounded-lg border-2 border-white/90 shadow overflow-hidden bg-rose-50/20 rotate-[-1deg]">
+                        <div className="h-24 w-20 rounded-lg border-2 border-white/90 shadow overflow-hidden bg-rose-50/20 rotate-[-1deg] relative group cursor-pointer">
                           <img src={design.coverImage} alt="Cover graphic upload" className="h-full w-full object-cover" crossOrigin={design.coverImage?.startsWith('data:') ? undefined : 'anonymous'} referrerPolicy="no-referrer" />
+                          {!readOnly && (
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
+                              <label className="p-1.5 bg-white text-stone-900 rounded-full cursor-pointer hover:bg-stone-100 shadow" title="Replace cover photo">
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (!file) return;
+                                    const r = new FileReader();
+                                    r.onload = async (ev) => {
+                                      const rawDataUrl = ev.target?.result as string;
+                                      const compressedDataUrl = await compressImageBase64(rawDataUrl, 200);
+                                      updateDesignField('coverImage', compressedDataUrl);
+                                    };
+                                    r.readAsDataURL(file);
+                                  }}
+                                  className="hidden"
+                                />
+                                <Upload size={10} />
+                              </label>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  updateDesignField('coverImage', undefined);
+                                }}
+                                className="p-1.5 bg-red-600 text-white rounded-full hover:bg-red-700 shadow"
+                                title="Remove photo"
+                              >
+                                <Trash2 size={10} />
+                              </button>
+                            </div>
+                          )}
                         </div>
                       ) : null
                     ) : (
-                      <div className="h-14 w-14 rounded-2xl bg-white/20 flex items-center justify-center shadow-inner">
-                        <EmojiImage emoji={design.elements?.[0]?.src || '💝'} className="h-8 w-8" />
-                      </div>
+                      design.coverEmoji !== 'none' && (
+                        <div 
+                          className="h-14 w-14 rounded-2xl bg-white/20 flex items-center justify-center shadow-inner relative group cursor-pointer hover:bg-white/30 transition-all"
+                          onClick={(e) => {
+                            if (readOnly) return;
+                            e.stopPropagation();
+                            coverSettingsRef.current?.scrollIntoView({ behavior: 'smooth' });
+                          }}
+                          title="Click to change or remove emoji"
+                        >
+                          <EmojiImage emoji={design.coverEmoji || design.elements?.[0]?.src || '💝'} className="h-8 w-8" />
+                          {!readOnly && (
+                            <span className="absolute -bottom-4 text-[8px] font-mono font-bold bg-black/70 text-white px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                              Click to edit emoji
+                            </span>
+                          )}
+                        </div>
+                      )
                     )}
 
                     <div className="space-y-1 w-full relative z-30" onClick={(e) => e.stopPropagation()}>
@@ -1084,7 +1132,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
           </div>
 
           {/* FRONT COVER ART & PARALLAX CUSTOMIZER */}
-          <div className="bg-[#fffcf8] rounded-2xl border border-[#ebdcb9] p-5 shadow-sm space-y-4 text-stone-800">
+          <div ref={coverSettingsRef} className="bg-[#fffcf8] rounded-2xl border border-[#ebdcb9] p-5 shadow-sm space-y-4 text-stone-800">
             <div className="flex items-center gap-2.5 border-b border-stone-200/50 pb-3">
               <div className="h-8 w-8 rounded-full bg-stone-100 text-stone-700 flex items-center justify-center">
                 <Settings size={15} />
@@ -1170,6 +1218,44 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                     </button>
                   ))}
                 </div>
+              </div>
+
+              {/* Cover Emoji / Icon picker */}
+              <div className="space-y-1.5 pt-1">
+                <div className="flex items-center justify-between">
+                  <label className="text-[9px] uppercase tracking-wider font-bold text-stone-500 block font-mono">Front Cover Emoji / Icon</label>
+                  <button
+                    type="button"
+                    onClick={() => updateDesignField('coverEmoji', (design.coverEmoji === 'none' ? undefined : 'none'))}
+                    className={`text-[9px] font-bold px-2 py-0.5 rounded transition-colors ${
+                      design.coverEmoji === 'none'
+                        ? 'bg-stone-800 text-white'
+                        : 'bg-stone-100 hover:bg-stone-200 text-stone-600'
+                    }`}
+                  >
+                    {design.coverEmoji === 'none' ? '✓ Emoji Hidden' : 'Remove Emojis'}
+                  </button>
+                </div>
+                {design.coverEmoji !== 'none' && (
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap gap-1 bg-stone-50 p-2 rounded-xl border border-stone-200">
+                      {['💝', '🎂', '🎉', '🌹', '💐', '👑', '✨', '💖', '🎁', '🌟', '🥂', '🕊️', '🎈', '🧸', '💍', '🎓'].map((emo) => (
+                        <button
+                          key={emo}
+                          type="button"
+                          onClick={() => updateDesignField('coverEmoji', emo)}
+                          className={`w-7 h-7 flex items-center justify-center rounded-lg text-sm transition-all cursor-pointer ${
+                            (design.coverEmoji || design.elements?.[0]?.src || '💝') === emo
+                              ? 'bg-amber-100 border border-amber-400 scale-110 shadow-sm'
+                              : 'hover:bg-white hover:shadow-xs'
+                          }`}
+                        >
+                          {emo}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Custom cover visual uploader */}
@@ -1285,10 +1371,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
             <div className="absolute top-4 left-4 w-6 h-6 border-t-2 border-l-2 rounded-tl-sm pointer-events-none" style={{ borderColor: 'rgba(255, 255, 255, 0.3)' }} />
             <div className="absolute bottom-4 right-4 w-6 h-6 border-b-2 border-r-2 rounded-br-sm pointer-events-none" style={{ borderColor: 'rgba(255, 255, 255, 0.3)' }} />
 
-            <div className="flex justify-between items-center relative z-10 w-full">
-              <span className="text-[10px] font-mono tracking-widest px-3 py-0.5 rounded-full capitalize" style={{ color: 'rgba(255, 253, 250, 0.8)', backgroundColor: 'rgba(255, 255, 255, 0.1)' }}>
-                🎉 {design.occasion} Edition
-              </span>
+            <div className="flex justify-end items-center relative z-10 w-full">
               <Gift size={12} style={{ color: 'rgba(255, 255, 255, 0.8)' }} />
             </div>
 
@@ -1298,9 +1381,11 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                   <img src={design.coverImage} alt="Cover graphic" className="h-full w-full object-cover" crossOrigin={design.coverImage?.startsWith('data:') ? undefined : 'anonymous'} referrerPolicy="no-referrer" />
                 </div>
               ) : (
-                <div className="h-14 w-14 rounded-2xl flex items-center justify-center shadow-inner" style={{ backgroundColor: 'rgba(255, 255, 255, 0.2)' }}>
-                  <EmojiImage emoji={design.elements?.[0]?.src || '💝'} className="h-10 w-10" />
-                </div>
+                design.coverEmoji !== 'none' && (
+                  <div className="h-14 w-14 rounded-2xl flex items-center justify-center shadow-inner" style={{ backgroundColor: 'rgba(255, 255, 255, 0.2)' }}>
+                    <EmojiImage emoji={design.coverEmoji || design.elements?.[0]?.src || '💝'} className="h-10 w-10" />
+                  </div>
+                )
               )}
 
               <div className="space-y-1">

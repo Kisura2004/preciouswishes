@@ -55,6 +55,7 @@ export default function CardWorkspace({
   const [scale, setScale] = useState<number>(1);
   const [clipboardElement, setClipboardElement] = useState<CardElement | null>(null);
   const [openTextOptionsId, setOpenTextOptionsId] = useState<string | null>(null);
+  const [editingTextId, setEditingTextId] = useState<string | null>(null);
   const [floatingTextTab, setFloatingTextTab] = useState<'font' | 'effects'>('font');
 
   const activeTextEl = design.elements.find((e) => e.id === openTextOptionsId);
@@ -121,7 +122,7 @@ export default function CardWorkspace({
     const handleKeyDown = (e: KeyboardEvent) => {
       // Ignore if user is typing inside an input or textarea elsewhere
       const activeTag = document.activeElement?.tagName?.toLowerCase();
-      if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') {
+      if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select' || editingTextId) {
         return;
       }
 
@@ -720,16 +721,69 @@ export default function CardWorkspace({
                   }`}
                 >
                   {el.type === 'text' ? (
-                    <p
-                      style={{
-                        ...buildTextStyle(el),
-                        width: el.width ? `${el.width}px` : undefined,
-                        maxWidth: el.width ? `${el.width}px` : '280px',
-                      }}
-                      className={`${fontClass} leading-relaxed whitespace-pre-wrap ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
-                    >
-                      {el.text || 'Type Message...'}
-                    </p>
+                    editingTextId === el.id && !readOnly ? (
+                      <textarea
+                        autoFocus
+                        value={el.text || ''}
+                        onChange={(e) => {
+                          if (!onUpdateDesign) return;
+                          const updatedElements = design.elements.map((item) =>
+                            item.id === el.id ? { ...item, text: e.target.value } : item
+                          );
+                          onUpdateDesign({ ...design, elements: updatedElements }, false);
+                        }}
+                        onBlur={() => setEditingTextId(null)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') {
+                            setEditingTextId(null);
+                          }
+                        }}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onTouchStart={(e) => e.stopPropagation()}
+                        style={{
+                          ...buildTextStyle(el),
+                          width: el.width ? `${el.width}px` : undefined,
+                          minWidth: '120px',
+                          maxWidth: el.width ? `${el.width}px` : '320px',
+                          background: 'rgba(255, 255, 255, 0.95)',
+                          boxShadow: '0 0 0 2px #f59e0b, 0 4px 14px rgba(0,0,0,0.18)',
+                          borderRadius: '8px',
+                          padding: '4px 8px',
+                          outline: 'none',
+                          resize: 'none',
+                        }}
+                        className={`${fontClass} leading-relaxed whitespace-pre-wrap ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
+                        rows={Math.max(1, (el.text || '').split('\n').length)}
+                      />
+                    ) : (
+                      <div
+                        onClick={(e) => {
+                          if (!readOnly) {
+                            e.stopPropagation();
+                            onSelectElement?.(el.id);
+                            setEditingTextId(el.id);
+                          }
+                        }}
+                        className="group/text relative cursor-text"
+                        title="Click to edit text directly"
+                      >
+                        <p
+                          style={{
+                            ...buildTextStyle(el),
+                            width: el.width ? `${el.width}px` : undefined,
+                            maxWidth: el.width ? `${el.width}px` : '280px',
+                          }}
+                          className={`${fontClass} leading-relaxed whitespace-pre-wrap ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
+                        >
+                          {el.text || 'Type Message...'}
+                        </p>
+                        {!readOnly && (
+                          <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-[9px] font-mono font-bold bg-amber-400 text-stone-900 px-1.5 py-0.5 rounded-full shadow opacity-0 group-hover/text:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                            Click to edit text
+                          </span>
+                        )}
+                      </div>
+                    )
                   ) : el.type === 'sticker' ? (
                     <div
                       style={{
