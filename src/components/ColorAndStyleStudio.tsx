@@ -330,16 +330,42 @@ export const ColorAndStyleStudio: React.FC<ColorAndStyleStudioProps> = ({
       {/* TAB 4: ART & PHOTOS */}
       {activeTab === 'art' && presetImages && presetImages.length > 0 && (
         <div className="space-y-3 animate-fadeIn">
+          {design.backgroundImage && (
+            <div className="flex justify-between items-center bg-stone-900 text-white p-2.5 rounded-xl text-xs shadow-3xs">
+              <span className="font-medium text-stone-200 text-[11px]">Card is using a background image.</span>
+              <button
+                type="button"
+                onClick={() => onChangeDesign({ backgroundImage: undefined })}
+                className="text-[10px] text-rose-300 hover:text-rose-100 font-bold bg-rose-900/60 hover:bg-rose-900 px-2.5 py-1 rounded-lg transition cursor-pointer"
+              >
+                Clear Background Image
+              </button>
+            </div>
+          )}
+
           <div className="flex justify-between items-center">
             <span className="text-[10px] uppercase tracking-wider font-extrabold text-stone-500 font-mono">
               Background Art Gallery
             </span>
-            {onUploadCustomImage && (
-              <label className="text-[10px] font-bold text-stone-800 bg-stone-100 hover:bg-stone-200 px-2.5 py-1 rounded-lg transition cursor-pointer border border-stone-200">
-                <span>Upload Custom Art</span>
-                <input type="file" accept="image/*" onChange={onUploadCustomImage} className="hidden" />
-              </label>
-            )}
+            <label className="text-[10px] font-bold text-stone-950 bg-amber-400 hover:bg-amber-500 px-3 py-1 rounded-lg transition cursor-pointer shadow-3xs flex items-center gap-1">
+              <span>+ Upload Background Image</span>
+              <input 
+                type="file" 
+                accept="image/*" 
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = (ev) => {
+                    const raw = ev.target?.result as string;
+                    if (raw) onChangeDesign({ backgroundImage: raw });
+                  };
+                  reader.readAsDataURL(file);
+                  e.target.value = '';
+                }} 
+                className="hidden" 
+              />
+            </label>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[260px] overflow-y-auto pr-1 w-full max-w-full">

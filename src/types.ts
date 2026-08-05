@@ -1,3 +1,11 @@
+export interface UserPhoto {
+  id: string;
+  title: string;
+  url: string;
+  aspectRatio: number;
+  uploadedAt: number;
+}
+
 export type CardOccasion =
   | 'birthday'
   | 'mothersday'

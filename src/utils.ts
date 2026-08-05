@@ -81,22 +81,30 @@ export function getEmojiSvgUrl(emojiStr: string): string {
 }
 
 /**
- * Compresses an image data URL using an offscreen canvas to keep shared payload weights light.
- * Limits the maximum dimension and outputs a highly-optimized JPEG format.
+ * Compresses or optimizes an image data URL preserving crisp high resolution and quality.
+ * Limits max dimension to 1600px and exports high-quality JPEG (or PNG if transparent).
  */
-export function compressImageBase64(dataUrl: string, maxDimension: number = 200): Promise<string> {
+export function compressImageBase64(dataUrl: string, maxDimension: number = 1600, quality: number = 0.88): Promise<string> {
   return new Promise((resolve) => {
     if (!dataUrl || !dataUrl.startsWith('data:image')) {
       resolve(dataUrl);
       return;
     }
     
+    // If it's a PNG image with transparency, export as PNG or keep original if small
+    const isPng = dataUrl.startsWith('data:image/png');
+    
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      const canvas = document.createElement('canvas');
-      let width = img.width;
-      let height = img.height;
+      let width = img.naturalWidth || img.width;
+      let height = img.naturalHeight || img.height;
+      
+      // If image is already smaller than maxDimension and not excessively large base64, return original
+      if (width <= maxDimension && height <= maxDimension && dataUrl.length < 1500000) {
+        resolve(dataUrl);
+        return;
+      }
       
       if (width > maxDimension || height > maxDimension) {
         if (width > height) {
@@ -108,6 +116,7 @@ export function compressImageBase64(dataUrl: string, maxDimension: number = 200)
         }
       }
       
+      const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
       
@@ -117,15 +126,43 @@ export function compressImageBase64(dataUrl: string, maxDimension: number = 200)
         return;
       }
       
+      // Enable high quality canvas smoothing
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, width, height);
-      // Export as compact JPEG with 0.45 quality for minimal size with great look
-      const compressed = canvas.toDataURL('image/jpeg', 0.45);
+      
+      const outputType = isPng ? 'image/png' : 'image/jpeg';
+      const compressed = isPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', quality);
       resolve(compressed);
     };
     img.onerror = () => {
       resolve(dataUrl);
     };
     img.src = dataUrl;
+  });
+}
+
+/**
+ * Loads image metadata (natural width, natural height, aspect ratio) from a Data URL or Image URL.
+ */
+export function getImageDimensions(src: string): Promise<{ width: number; height: number; aspectRatio: number }> {
+  return new Promise((resolve) => {
+    if (!src) {
+      resolve({ width: 150, height: 110, aspectRatio: 150 / 110 });
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const width = img.naturalWidth || img.width || 150;
+      const height = img.naturalHeight || img.height || 110;
+      const aspectRatio = width / (height || 1);
+      resolve({ width, height, aspectRatio });
+    };
+    img.onerror = () => {
+      resolve({ width: 150, height: 110, aspectRatio: 1.36 });
+    };
+    img.src = src;
   });
 }
 

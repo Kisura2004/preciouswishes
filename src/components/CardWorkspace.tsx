@@ -815,53 +815,74 @@ export default function CardWorkspace({
                         title="Drag vertically to adjust height / size"
                       />
 
-                      {/* 4 DIRECTIONAL ARROW BUTTONS ON EACH SIDE FOR MOBILE TOUCH ADJUSTMENT */}
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'up'); }}
-                        className="absolute -top-8 left-1/2 -translate-x-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
-                        title="Move Up"
-                      >
-                        <ArrowUp size={11} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'down'); }}
-                        className="absolute -bottom-8 left-1/2 -translate-x-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
-                        title="Move Down"
-                      >
-                        <ArrowDown size={11} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'left'); }}
-                        className="absolute top-1/2 -left-8 -translate-y-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
-                        title="Move Left"
-                      >
-                        <ArrowLeft size={11} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'right'); }}
-                        className="absolute top-1/2 -right-8 -translate-y-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
-                        title="Move Right"
-                      >
-                        <ArrowRight size={11} />
-                      </button>
+                      {/* 4 DIRECTIONAL ARROW BUTTONS FOR PRECISION ADJUSTMENT (when not covering full canvas) */}
+                      {(!el.width || el.width < 340) && (!el.height || el.height < 260) && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'up'); }}
+                            className="absolute -top-7 left-1/2 -translate-x-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
+                            title="Move Up"
+                          >
+                            <ArrowUp size={11} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'down'); }}
+                            className="absolute -bottom-7 left-1/2 -translate-x-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
+                            title="Move Down"
+                          >
+                            <ArrowDown size={11} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'left'); }}
+                            className="absolute top-1/2 -left-7 -translate-y-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
+                            title="Move Left"
+                          >
+                            <ArrowLeft size={11} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'right'); }}
+                            className="absolute top-1/2 -right-7 -translate-y-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 hover:scale-110 active:scale-95 transition-transform z-30"
+                            title="Move Right"
+                          >
+                            <ArrowRight size={11} />
+                          </button>
+                        </>
+                      )}
 
-                      {/* ROTATION HANDLE - Top Stem & Pin */}
-                      <div className="absolute -top-11 left-1/2 -translate-x-1/2 w-[2px] h-3.5 bg-amber-500 pointer-events-none" />
-                      <div 
-                        onMouseDown={(e) => handleHandleStart(e, el, 'rotate', 'rotate')}
-                        onTouchStart={(e) => handleHandleStart(e, el, 'rotate', 'rotate')}
-                        className="absolute -top-14 left-1/2 -translate-x-1/2 h-6 w-6 bg-stone-900 text-amber-400 border-2 border-amber-400 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing z-30 shadow-md hover:scale-110 transition-transform animate-fadeIn"
-                        title="Click & Drag to Rotate"
-                      >
-                        <RotateCw size={11} />
-                      </div>
+                      {/* ROTATION HANDLE - Adaptive position (Inside top-right if near top or full canvas, else stem top) */}
+                      {el.y <= 20 || (el.width && el.width >= 320) ? (
+                        <div 
+                          onMouseDown={(e) => handleHandleStart(e, el, 'rotate', 'rotate')}
+                          onTouchStart={(e) => handleHandleStart(e, el, 'rotate', 'rotate')}
+                          className="absolute top-2 right-2 h-7 w-7 bg-stone-900 text-amber-400 border-2 border-amber-400 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing z-50 shadow-xl hover:scale-110 transition-transform animate-fadeIn"
+                          title="Click & Drag to Rotate"
+                        >
+                          <RotateCw size={12} />
+                        </div>
+                      ) : (
+                        <>
+                          <div className="absolute -top-11 left-1/2 -translate-x-1/2 w-[2px] h-3.5 bg-amber-500 pointer-events-none z-40" />
+                          <div 
+                            onMouseDown={(e) => handleHandleStart(e, el, 'rotate', 'rotate')}
+                            onTouchStart={(e) => handleHandleStart(e, el, 'rotate', 'rotate')}
+                            className="absolute -top-14 left-1/2 -translate-x-1/2 h-6 w-6 bg-stone-900 text-amber-400 border-2 border-amber-400 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing z-50 shadow-md hover:scale-110 transition-transform animate-fadeIn"
+                            title="Click & Drag to Rotate"
+                          >
+                            <RotateCw size={11} />
+                          </div>
+                        </>
+                      )}
 
-                      {/* QUICK LAYER & ACTION BAR WITH CLEAN LUCIDE ICONS */}
-                      <div className="absolute -bottom-11 left-1/2 transform -translate-x-1/2 bg-stone-900/95 backdrop-blur-md border border-stone-700/80 rounded-xl px-2.5 py-1 flex items-center gap-2 text-white z-40 shadow-xl whitespace-nowrap animate-fadeIn">
+                      {/* QUICK LAYER & ACTION BAR - Adaptive position (Inside top/bottom if near edges/full canvas) */}
+                      <div className={`absolute left-1/2 transform -translate-x-1/2 bg-stone-900/95 backdrop-blur-md border border-stone-700/80 rounded-xl px-2.5 py-1 flex items-center gap-2 text-white z-50 shadow-2xl whitespace-nowrap animate-fadeIn ${
+                        (el.y >= 75 || (el.height && el.height >= 240) || (el.width && el.width >= 320))
+                          ? 'top-3' 
+                          : '-bottom-11'
+                      }`}>
                         {el.type === 'text' && (
                           <>
                             <button

@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 import { ColorAndStyleStudio } from '../components/ColorAndStyleStudio';
 import { RatioIcon } from '../components/RatioIcon';
-import { CardDesign, CardElement, CardOccasion } from '../types';
+import { CardDesign, CardElement, CardOccasion, UserPhoto } from '../types';
 import { 
   OCCASIONS_LIST, 
   QUICK_BUILD_TEMPLATES, 
@@ -49,7 +49,7 @@ import CardWorkspace from '../components/CardWorkspace';
 import CardOpeningSimulation from '../components/CardOpeningSimulation';
 import StarryBackground3D from '../components/three/StarryBackground3D';
 import { CameraSnapModal } from '../components/CameraSnapModal';
-import { serializeCard, compressImageBase64, safeHtml2Canvas } from '../utils';
+import { serializeCard, compressImageBase64, getImageDimensions, safeHtml2Canvas } from '../utils';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';
 import { db, doc, setDoc } from '../lib/firebase';
 
@@ -78,6 +78,24 @@ export default function Create() {
 
   // Camera Modal State
   const [isCameraModalOpen, setIsCameraModalOpen] = useState<boolean>(false);
+
+  // User uploaded photos gallery state
+  const [userUploadedPhotos, setUserUploadedPhotos] = useState<UserPhoto[]>(() => {
+    try {
+      const saved = localStorage.getItem('preciouswishes_user_photos');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('preciouswishes_user_photos', JSON.stringify(userUploadedPhotos));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [userUploadedPhotos]);
 
   // Sharing & Alert States
   const [shareConfig, setShareConfig] = useState<{ url: string; copied: boolean } | null>(null);
@@ -294,7 +312,33 @@ export default function Create() {
     reader.onload = async (event) => {
       const rawDataUrl = event.target?.result as string;
       if (!rawDataUrl) return;
-      const compressed = await compressImageBase64(rawDataUrl, 220);
+
+      // High resolution & quality compression (1600px max dimension, 0.88 quality)
+      const compressed = await compressImageBase64(rawDataUrl, 1600, 0.88);
+      const { aspectRatio } = await getImageDimensions(compressed);
+
+      // Save into "Your Images" gallery section
+      const photoId = 'uphoto_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+      const newPhoto: UserPhoto = {
+        id: photoId,
+        title: file.name || 'Your Uploaded Photo',
+        url: compressed,
+        aspectRatio,
+        uploadedAt: Date.now()
+      };
+      setUserUploadedPhotos((prev) => [newPhoto, ...prev.filter((p) => p.url !== compressed)]);
+
+      // Compute width & height preserving natural aspect ratio
+      let elWidth = 160;
+      let elHeight = 120;
+      if (aspectRatio >= 1) {
+        elWidth = 160;
+        elHeight = Math.round(160 / aspectRatio);
+      } else {
+        elHeight = 160;
+        elWidth = Math.round(160 * aspectRatio);
+      }
+
       const imgId = 'img_' + Math.random().toString(36).substring(2, 9);
       const newImg: CardElement = {
         id: imgId,
@@ -304,8 +348,8 @@ export default function Create() {
         rotation: 0,
         zIndex: design.elements.length + 1,
         src: compressed,
-        width: 120,
-        height: 100,
+        width: elWidth,
+        height: elHeight,
         borderRadius: 8
       };
       setDesign({ ...design, elements: [...design.elements, newImg] });
@@ -315,7 +359,30 @@ export default function Create() {
     reader.readAsDataURL(file);
   };
 
-  const handleCameraCapture = (dataUrl: string) => {
+  const handleCameraCapture = async (dataUrl: string) => {
+    const compressed = await compressImageBase64(dataUrl, 1600, 0.88);
+    const { aspectRatio } = await getImageDimensions(compressed);
+
+    const photoId = 'uphoto_cam_' + Date.now();
+    const newPhoto: UserPhoto = {
+      id: photoId,
+      title: 'Camera Snapshot',
+      url: compressed,
+      aspectRatio,
+      uploadedAt: Date.now()
+    };
+    setUserUploadedPhotos((prev) => [newPhoto, ...prev.filter((p) => p.url !== compressed)]);
+
+    let elWidth = 160;
+    let elHeight = 120;
+    if (aspectRatio >= 1) {
+      elWidth = 160;
+      elHeight = Math.round(160 / aspectRatio);
+    } else {
+      elHeight = 160;
+      elWidth = Math.round(160 * aspectRatio);
+    }
+
     const imgId = 'img_cam_' + Math.random().toString(36).substring(2, 8);
     const newImg: CardElement = {
       id: imgId,
@@ -324,9 +391,9 @@ export default function Create() {
       y: 50,
       rotation: 0,
       zIndex: design.elements.length + 1,
-      src: dataUrl,
-      width: 140,
-      height: 110,
+      src: compressed,
+      width: elWidth,
+      height: elHeight,
       borderRadius: 12
     };
     setDesign({ ...design, elements: [...design.elements, newImg] });
@@ -1262,9 +1329,9 @@ export default function Create() {
                 <div className="border border-stone-200/80 bg-stone-50/50 rounded-2xl p-5 space-y-4 text-left animate-fadeIn">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-200/80 pb-3">
                     <div>
-                      <h3 className="text-sm font-bold font-serif text-stone-900">Stock Photos & Custom Camera</h3>
+                      <h3 className="text-sm font-bold font-serif text-stone-900">Stock Photos & Your Uploaded Images</h3>
                       <p className="text-[11px] text-stone-500 font-light mt-0.5">
-                        Snap a picture on mobile or upload high-res photo elements for your card.
+                        Snap a picture on camera or upload high-res photo elements & backgrounds for your card.
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -1279,10 +1346,102 @@ export default function Create() {
                       </button>
                       <label className="px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 text-stone-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border border-stone-200 active:scale-95 shadow-3xs" title="Upload photo from gallery">
                         <Upload size={13} />
-                        <span>Upload</span>
+                        <span>Upload Photo</span>
                         <input type="file" accept="image/*" onChange={handlePictureUpload} className="hidden" />
                       </label>
                     </div>
+                  </div>
+
+                  {/* YOUR IMAGES SECTION (DISPLAYED RIGHT ABOVE STOCK IMAGES) */}
+                  <div className="bg-amber-50/60 border border-amber-200/80 rounded-2xl p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <ImageIcon size={14} className="text-amber-600" />
+                        <h4 className="text-xs font-extrabold uppercase tracking-wider text-amber-950 font-mono">
+                          Your Images ({userUploadedPhotos.length})
+                        </h4>
+                      </div>
+                      <label className="text-[10px] font-bold text-stone-900 bg-white border border-stone-200 hover:bg-stone-50 px-2.5 py-1 rounded-lg cursor-pointer transition shadow-3xs flex items-center gap-1">
+                        <Upload size={11} className="text-amber-600" />
+                        <span>+ Upload New Image</span>
+                        <input type="file" accept="image/*" onChange={handlePictureUpload} className="hidden" />
+                      </label>
+                    </div>
+
+                    {userUploadedPhotos.length === 0 ? (
+                      <div className="text-center py-3.5 bg-white/80 rounded-xl border border-dashed border-amber-200/80 p-3">
+                        <p className="text-xs text-stone-700 font-semibold">No uploaded images yet</p>
+                        <p className="text-[11px] text-stone-500 mt-0.5">
+                          Upload your pictures or snap camera photos. They appear here in full high quality and preserve exact proportions!
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-h-56 overflow-y-auto pr-1">
+                        {userUploadedPhotos.map((photo) => (
+                          <div
+                            key={photo.id}
+                            className="group relative rounded-xl border border-amber-200/90 overflow-hidden bg-white shadow-3xs hover:border-amber-500 transition"
+                          >
+                            <img
+                              src={photo.url}
+                              alt={photo.title}
+                              className="w-full h-24 object-cover group-hover:scale-105 transition duration-200"
+                            />
+                            <div className="absolute inset-0 bg-stone-950/80 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-center gap-1.5 p-1.5 text-center backdrop-blur-2xs">
+                              <span className="text-[9px] font-bold text-white truncate max-w-full px-1">{photo.title}</span>
+                              <div className="flex gap-1 w-full">
+                                <button
+                                  type="button"
+                                  onClick={() => setDesign({ ...design, backgroundImage: photo.url })}
+                                  className="flex-1 py-1 rounded-md bg-amber-400 hover:bg-amber-500 text-stone-950 text-[9px] font-bold transition cursor-pointer"
+                                  title="Set as Card Background"
+                                >
+                                  Set BG
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    let elW = 160;
+                                    let elH = 120;
+                                    if (photo.aspectRatio >= 1) {
+                                      elW = 160;
+                                      elH = Math.round(160 / photo.aspectRatio);
+                                    } else {
+                                      elH = 160;
+                                      elW = Math.round(160 * photo.aspectRatio);
+                                    }
+                                    const newEl: CardElement = {
+                                      id: `img_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+                                      type: 'image',
+                                      x: 50,
+                                      y: 50,
+                                      rotation: 0,
+                                      zIndex: design.elements.length + 1,
+                                      src: photo.url,
+                                      width: elW,
+                                      height: elH,
+                                      borderRadius: 8
+                                    };
+                                    setDesign({ ...design, elements: [...design.elements, newEl] });
+                                  }}
+                                  className="flex-1 py-1 rounded-md bg-white hover:bg-stone-100 text-stone-900 text-[9px] font-bold transition cursor-pointer"
+                                  title="Add Photo Element to Canvas"
+                                >
+                                  + Add Photo
+                                </button>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setUserUploadedPhotos((prev) => prev.filter((p) => p.id !== photo.id))}
+                                className="text-[9px] text-rose-300 hover:text-rose-100 font-bold underline cursor-pointer mt-0.5"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* SEARCH BAR FOR STOCK PHOTOS */}
