@@ -432,24 +432,27 @@ app.delete("/api/admin/elements/:id", verifyAdminToken, (req, res) => {
 
 // API: Save shared card layout and get short sharing ID
 app.post("/api/share", (req, res) => {
-  const { design } = req.body;
+  const { design, id: requestedId } = req.body;
   if (!design) {
     return res.status(400).json({ error: "Card design data is required." });
   }
 
   const shares = readShares();
   
-  // Generate unique 6-character code
-  let shortId = "";
-  const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  for (let i = 0; i < 6; i++) {
-    shortId += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  // Guarantee uniqueness
-  while (shares[shortId]) {
-    shortId = "";
+  let shortId = typeof requestedId === 'string' && requestedId.trim().length >= 4 ? requestedId.trim() : "";
+
+  if (!shortId) {
+    // Generate unique 6-character code
+    const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     for (let i = 0; i < 6; i++) {
       shortId += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    // Guarantee uniqueness
+    while (shares[shortId]) {
+      shortId = "";
+      for (let i = 0; i < 6; i++) {
+        shortId += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
     }
   }
 

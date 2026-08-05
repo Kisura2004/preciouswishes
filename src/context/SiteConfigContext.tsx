@@ -89,7 +89,7 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const trimmed = (faviconContent || '').trim();
 
       if (!trimmed) {
-        iconUrl = '/favicon.svg';
+        iconUrl = '/favicon.svg?v=goldheart';
         type = 'image/svg+xml';
       } else if (trimmed.startsWith('<') || trimmed.includes('<svg')) {
         const encoded = encodeURIComponent(trimmed);

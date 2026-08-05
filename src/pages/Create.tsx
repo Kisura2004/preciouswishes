@@ -407,54 +407,44 @@ export default function Create() {
       shortId += chars.charAt(Math.floor(Math.random() * chars.length));
     }
 
-    // Determine domain host to ensure share URL length is strictly under 50 characters
-    // E.g., https://preciouswishes.com/c/xK9j2P is 33 characters long
     const baseHost = window.location.origin.length <= 35 
       ? window.location.origin 
       : 'https://preciouswishes.com';
 
-    const shortUrl = `${baseHost}/c/${shortId}`;
+    // Sanitize design payload by removing undefined properties to ensure Firestore & JSON compliance
+    const cleanDesign = JSON.parse(JSON.stringify(design));
+    const encodedCard = serializeCard(cleanDesign);
 
+    // Short share URL with failsafe hash fallback parameter
+    const shortUrl = `${baseHost}/c/${shortId}#card=${encodedCard}`;
+
+    // 1. Save to Firebase Firestore
     try {
       await setDoc(doc(db, 'shared_cards', shortId), {
         id: shortId,
-        design,
+        design: cleanDesign,
         createdAt: new Date().toISOString()
       });
-      await navigator.clipboard.writeText(shortUrl);
-      setShareConfig({ url: shortUrl, copied: true });
-      return;
     } catch (fbErr) {
-      console.warn('Firebase direct save warning, trying API fallback:', fbErr);
+      console.warn('Firebase direct save warning:', fbErr);
     }
 
+    // 2. Save to Express server backup endpoint with matching shortId
     try {
-      const response = await fetch('/api/share', {
+      await fetch('/api/share', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ design })
+        body: JSON.stringify({ id: shortId, design: cleanDesign })
       });
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data && data.id) {
-          const apiShortUrl = `${baseHost}/c/${data.id}`;
-          await navigator.clipboard.writeText(apiShortUrl);
-          setShareConfig({ url: apiShortUrl, copied: true });
-          return;
-        }
-      }
-    } catch {
-      // Fallback
+    } catch (apiErr) {
+      console.warn('Express server share endpoint warning:', apiErr);
     }
 
-    // Guaranteed short fallback URL (< 50 characters)
-    const fallbackUrl = `${baseHost}/c/${shortId}`;
     try {
-      await navigator.clipboard.writeText(fallbackUrl);
-      setShareConfig({ url: fallbackUrl, copied: true });
+      await navigator.clipboard.writeText(shortUrl);
+      setShareConfig({ url: shortUrl, copied: true });
     } catch {
-      setShareConfig({ url: fallbackUrl, copied: false });
+      setShareConfig({ url: shortUrl, copied: false });
     }
   };
 

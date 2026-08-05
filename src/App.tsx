@@ -123,7 +123,25 @@ export default function App() {
             });
         })
         .catch((err) => {
-          console.error("Failed to load shared card:", err);
+          console.error("Failed to load shared card from server/firestore, attempting hash fallback:", err);
+          
+          // Attempt hash fallback if link contains embedded card payload fragment
+          const currentHash = window.location.hash ? new URLSearchParams(window.location.hash.substring(1)).get('card') : null;
+          const currentQuery = searchParams.get('card');
+          const fallbackParam = currentHash || currentQuery || cardParam;
+
+          if (fallbackParam) {
+            const decoded = deserializeCard(fallbackParam);
+            if (decoded) {
+              setDesign(decoded);
+              setIsReceiverMode(true);
+              if (viewParam === 'flat' || viewParam === '3D') {
+                setCanvasOption(viewParam as 'flat' | '3D');
+              }
+              return;
+            }
+          }
+
           setIsReceiverMode(true);
           setCustomAlert({
             title: "Greeting Card Not Found",
