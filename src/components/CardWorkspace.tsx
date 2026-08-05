@@ -38,6 +38,7 @@ interface CardWorkspaceProps {
   selectedElementId?: string | null;
   onSelectElement?: (id: string | null) => void;
   readOnly?: boolean;
+  onRequestBackgroundTab?: () => void;
 }
 
 export default function CardWorkspace({
@@ -45,7 +46,8 @@ export default function CardWorkspace({
   onUpdateDesign,
   selectedElementId = null,
   onSelectElement,
-  readOnly = false
+  readOnly = false,
+  onRequestBackgroundTab
 }: CardWorkspaceProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -637,12 +639,7 @@ export default function CardWorkspace({
             style={{
               width: `${profile.editorWidth}px`,
               height: `${profile.editorHeight}px`,
-              background: design.backgroundColor,
-              backgroundImage: design.backgroundImage 
-                ? `url('${design.backgroundImage}')` 
-                : (design.backgroundGradient ? design.backgroundGradient : undefined),
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
+              background: design.backgroundGradient || design.backgroundColor || '#FFFFFF',
               transform: `scale(${scale})`,
               transformOrigin: 'top left',
             }}
@@ -655,30 +652,45 @@ export default function CardWorkspace({
               setOpenTextOptionsId(null);
             }}
           >
+            {/* Custom Background Image Layer with fine-tuning opacity, blur, brightness, contrast, and fit */}
+            {design.backgroundImage && (
+              <div 
+                className="pointer-events-none absolute inset-0 z-0"
+                style={{
+                  backgroundImage: `url('${design.backgroundImage}')`,
+                  backgroundSize: design.backgroundImageFit === 'tile' ? 'auto' : (design.backgroundImageFit || 'cover'),
+                  backgroundRepeat: design.backgroundImageFit === 'tile' ? 'repeat' : 'no-repeat',
+                  backgroundPosition: 'center',
+                  opacity: (design.backgroundImageOpacity ?? 100) / 100,
+                  filter: `blur(${design.backgroundImageBlur || 0}px) brightness(${design.backgroundImageBrightness ?? 100}%) contrast(${design.backgroundImageContrast ?? 100}%)`
+                }}
+              />
+            )}
+
             {/* Pattern layers on layout */}
             {design.backgroundPattern === 'dots' && (
-              <div className="pointer-events-none absolute inset-0 pattern-dots opacity-40" />
+              <div className="pointer-events-none absolute inset-0 pattern-dots opacity-40 z-0" />
             )}
             {design.backgroundPattern === 'dots-white' && (
-              <div className="pointer-events-none absolute inset-0 pattern-dots-white opacity-40" />
+              <div className="pointer-events-none absolute inset-0 pattern-dots-white opacity-40 z-0" />
             )}
             {design.backgroundPattern === 'grid' && (
-              <div className="pointer-events-none absolute inset-0 pattern-grid opacity-50" />
+              <div className="pointer-events-none absolute inset-0 pattern-grid opacity-50 z-0" />
             )}
             {design.backgroundPattern === 'grid-white' && (
-              <div className="pointer-events-none absolute inset-0 pattern-grid-white opacity-50" />
+              <div className="pointer-events-none absolute inset-0 pattern-grid-white opacity-50 z-0" />
             )}
             {design.backgroundPattern === 'stripes' && (
-              <div className="pointer-events-none absolute inset-0 pattern-stripes opacity-40" />
+              <div className="pointer-events-none absolute inset-0 pattern-stripes opacity-40 z-0" />
             )}
             {design.backgroundPattern === 'stripes-white' && (
-              <div className="pointer-events-none absolute inset-0 pattern-stripes-white opacity-40" />
+              <div className="pointer-events-none absolute inset-0 pattern-stripes-white opacity-40 z-0" />
             )}
             {design.backgroundPattern === 'crosshatch' && (
-              <div className="pointer-events-none absolute inset-0 pattern-crosshatch opacity-40" />
+              <div className="pointer-events-none absolute inset-0 pattern-crosshatch opacity-40 z-0" />
             )}
             {design.backgroundPattern === 'mesh' && (
-              <div className="pointer-events-none absolute inset-0 pattern-mesh opacity-70" />
+              <div className="pointer-events-none absolute inset-0 pattern-mesh opacity-70 z-0" />
             )}
 
             {/* Elements render chain */}

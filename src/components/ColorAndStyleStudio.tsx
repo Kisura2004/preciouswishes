@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Pipette, Paintbrush, Grid, Palette, Image as ImageIcon, Check } from 'lucide-react';
-import { CardDesign } from '../types';
+import { Pipette, Paintbrush, Grid, Palette, Image as ImageIcon, Check, Sliders, Eye, Sun, Droplet, RotateCcw, Trash2 } from 'lucide-react';
+import { CardDesign, UserPhoto } from '../types';
 import ColorSpectrumPicker from './ColorSpectrumPicker';
 
 interface ColorAndStyleStudioProps {
@@ -8,6 +8,7 @@ interface ColorAndStyleStudioProps {
   onChangeDesign: (updated: Partial<CardDesign>) => void;
   presetImages?: { name: string; url: string; thumb: string }[];
   onUploadCustomImage?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  userPhotos?: UserPhoto[];
 }
 
 // Preset Gradients
@@ -43,7 +44,8 @@ export const ColorAndStyleStudio: React.FC<ColorAndStyleStudioProps> = ({
   design,
   onChangeDesign,
   presetImages,
-  onUploadCustomImage
+  onUploadCustomImage,
+  userPhotos = []
 }) => {
   const [activeTab, setActiveTab] = useState<'solid' | 'gradients' | 'patterns' | 'art'>('solid');
   
@@ -94,6 +96,109 @@ export const ColorAndStyleStudio: React.FC<ColorAndStyleStudioProps> = ({
 
   return (
     <div className="space-y-4">
+      {/* BACKGROUND IMAGE FINE-TUNING CONTROLS (Displayed when background image is active) */}
+      {design.backgroundImage && (
+        <div className="bg-stone-900 text-white p-4 rounded-2xl border border-stone-800 space-y-3.5 shadow-md animate-fadeIn">
+          <div className="flex items-center justify-between border-b border-stone-800 pb-2.5">
+            <div className="flex items-center gap-2">
+              <Sliders size={15} className="text-amber-400" />
+              <div>
+                <h4 className="text-xs font-bold text-white">Background Image Adjustments</h4>
+                <p className="text-[10px] text-stone-400">Fine-tune opacity, blur, and lighting to make text pop</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onChangeDesign({ backgroundImage: undefined })}
+              className="px-2.5 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-rose-300 hover:text-white text-[10px] font-bold transition flex items-center gap-1 border border-rose-800 cursor-pointer"
+            >
+              <Trash2 size={11} />
+              <span>Remove Image</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            {/* Image Opacity Slider */}
+            <div className="space-y-1 bg-stone-800/60 p-2.5 rounded-xl border border-stone-700/50">
+              <div className="flex justify-between items-center text-[10px] font-bold text-stone-300">
+                <span className="flex items-center gap-1"><Eye size={11} className="text-amber-400" /> Image Opacity</span>
+                <span className="font-mono text-amber-400">{design.backgroundImageOpacity ?? 100}%</span>
+              </div>
+              <input
+                type="range"
+                min={10}
+                max={100}
+                value={design.backgroundImageOpacity ?? 100}
+                onChange={(e) => onChangeDesign({ backgroundImageOpacity: Number(e.target.value) })}
+                className="w-full h-1.5 bg-stone-700 rounded-lg appearance-none cursor-pointer accent-amber-400"
+              />
+            </div>
+
+            {/* Background Blur Slider */}
+            <div className="space-y-1 bg-stone-800/60 p-2.5 rounded-xl border border-stone-700/50">
+              <div className="flex justify-between items-center text-[10px] font-bold text-stone-300">
+                <span className="flex items-center gap-1"><Droplet size={11} className="text-amber-400" /> Soft Blur</span>
+                <span className="font-mono text-amber-400">{design.backgroundImageBlur ?? 0}px</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={16}
+                value={design.backgroundImageBlur ?? 0}
+                onChange={(e) => onChangeDesign({ backgroundImageBlur: Number(e.target.value) })}
+                className="w-full h-1.5 bg-stone-700 rounded-lg appearance-none cursor-pointer accent-amber-400"
+              />
+            </div>
+
+            {/* Brightness Slider */}
+            <div className="space-y-1 bg-stone-800/60 p-2.5 rounded-xl border border-stone-700/50">
+              <div className="flex justify-between items-center text-[10px] font-bold text-stone-300">
+                <span className="flex items-center gap-1"><Sun size={11} className="text-amber-400" /> Brightness</span>
+                <span className="font-mono text-amber-400">{design.backgroundImageBrightness ?? 100}%</span>
+              </div>
+              <input
+                type="range"
+                min={50}
+                max={150}
+                value={design.backgroundImageBrightness ?? 100}
+                onChange={(e) => onChangeDesign({ backgroundImageBrightness: Number(e.target.value) })}
+                className="w-full h-1.5 bg-stone-700 rounded-lg appearance-none cursor-pointer accent-amber-400"
+              />
+            </div>
+
+            {/* Background Fit Selector & Reset */}
+            <div className="space-y-1 bg-stone-800/60 p-2.5 rounded-xl border border-stone-700/50 flex flex-col justify-between">
+              <span className="text-[10px] font-bold text-stone-300 block">Background Display Fit</span>
+              <div className="flex items-center gap-2">
+                <select
+                  value={design.backgroundImageFit || 'cover'}
+                  onChange={(e) => onChangeDesign({ backgroundImageFit: e.target.value as 'cover' | 'contain' | 'tile' })}
+                  className="flex-1 bg-stone-900 border border-stone-700 text-stone-200 text-[11px] font-bold rounded-lg px-2 py-1 cursor-pointer"
+                >
+                  <option value="cover">Fill Canvas (Cover)</option>
+                  <option value="contain">Fit Full Image (Contain)</option>
+                  <option value="tile">Repeat Pattern (Tile)</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() => onChangeDesign({
+                    backgroundImageOpacity: 100,
+                    backgroundImageBlur: 0,
+                    backgroundImageBrightness: 100,
+                    backgroundImageContrast: 100,
+                    backgroundImageFit: 'cover'
+                  })}
+                  className="p-1.5 bg-stone-700 hover:bg-stone-600 text-stone-200 rounded-lg transition"
+                  title="Reset image adjustments"
+                >
+                  <RotateCcw size={12} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Tab Navigation */}
       <div className="flex bg-stone-100 p-1 rounded-2xl border border-stone-200/80 gap-1 text-xs font-bold text-stone-600 overflow-x-auto no-scrollbar whitespace-nowrap min-w-0 w-full max-w-full">
         <button
@@ -126,18 +231,16 @@ export const ColorAndStyleStudio: React.FC<ColorAndStyleStudioProps> = ({
           <Grid size={13} className="text-amber-600" />
           <span>Patterns</span>
         </button>
-        {presetImages && presetImages.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setActiveTab('art')}
-            className={`shrink-0 sm:flex-1 py-1.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
-              activeTab === 'art' ? 'bg-white text-stone-900 shadow-3xs font-extrabold' : 'hover:text-stone-900'
-            }`}
-          >
-            <ImageIcon size={13} className="text-amber-600" />
-            <span>Art & Photos</span>
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => setActiveTab('art')}
+          className={`shrink-0 sm:flex-1 py-1.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
+            activeTab === 'art' ? 'bg-white text-stone-900 shadow-3xs font-extrabold' : 'hover:text-stone-900'
+          }`}
+        >
+          <ImageIcon size={13} className="text-amber-600" />
+          <span>Art & Photos</span>
+        </button>
       </div>
 
       {/* TAB 1: SOLID COLOR SPECTRUM PICKER (NO STOCK COLORS, FULL RGB SPECTRUM & WHITE-TO-BLACK GRADIENT) */}
@@ -328,24 +431,12 @@ export const ColorAndStyleStudio: React.FC<ColorAndStyleStudioProps> = ({
       )}
 
       {/* TAB 4: ART & PHOTOS */}
-      {activeTab === 'art' && presetImages && presetImages.length > 0 && (
-        <div className="space-y-3 animate-fadeIn">
-          {design.backgroundImage && (
-            <div className="flex justify-between items-center bg-stone-900 text-white p-2.5 rounded-xl text-xs shadow-3xs">
-              <span className="font-medium text-stone-200 text-[11px]">Card is using a background image.</span>
-              <button
-                type="button"
-                onClick={() => onChangeDesign({ backgroundImage: undefined })}
-                className="text-[10px] text-rose-300 hover:text-rose-100 font-bold bg-rose-900/60 hover:bg-rose-900 px-2.5 py-1 rounded-lg transition cursor-pointer"
-              >
-                Clear Background Image
-              </button>
-            </div>
-          )}
-
+      {activeTab === 'art' && (
+        <div className="space-y-4 animate-fadeIn">
+          {/* Top Upload bar */}
           <div className="flex justify-between items-center">
             <span className="text-[10px] uppercase tracking-wider font-extrabold text-stone-500 font-mono">
-              Background Art Gallery
+              Background Art & Photos
             </span>
             <label className="text-[10px] font-bold text-stone-950 bg-amber-400 hover:bg-amber-500 px-3 py-1 rounded-lg transition cursor-pointer shadow-3xs flex items-center gap-1">
               <span>+ Upload Background Image</span>
@@ -368,39 +459,81 @@ export const ColorAndStyleStudio: React.FC<ColorAndStyleStudioProps> = ({
             </label>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[260px] overflow-y-auto pr-1 w-full max-w-full">
-            {presetImages.map((art) => {
-              const isSelected = design.backgroundImage === art.url;
-              return (
-                <button
-                  key={art.name}
-                  type="button"
-                  onClick={() => onChangeDesign({ backgroundImage: art.url })}
-                  className={`h-20 rounded-xl border overflow-hidden transition relative cursor-pointer group bg-stone-100 ${
-                    isSelected ? 'ring-2 ring-amber-500 border-amber-600' : 'border-stone-200 hover:border-stone-400'
-                  }`}
-                >
-                  <img
-                    src={art.thumb || art.url}
-                    alt={art.name}
-                    onError={(e) => {
-                      const target = e.currentTarget;
-                      if (target.src !== art.url && art.url) {
-                        target.src = art.url;
-                      } else {
-                        target.style.opacity = '0';
-                      }
-                    }}
-                    className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent p-1.5 flex items-end justify-between">
-                    <span className="text-[9px] font-bold text-white truncate max-w-[80%]">{art.name}</span>
-                    {isSelected && <Check size={12} className="text-amber-400 shrink-0" />}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+          {/* USER UPLOADED PHOTOS (IF ANY) */}
+          {userPhotos && userPhotos.length > 0 && (
+            <div className="space-y-1.5">
+              <span className="text-[10px] uppercase font-bold text-amber-800 font-mono block">
+                Your Uploaded Photos
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-36 overflow-y-auto pr-1">
+                {userPhotos.map((photo) => {
+                  const isSelected = design.backgroundImage === photo.url;
+                  return (
+                    <button
+                      key={photo.id}
+                      type="button"
+                      onClick={() => onChangeDesign({ backgroundImage: photo.url })}
+                      className={`h-16 rounded-xl border overflow-hidden transition relative cursor-pointer group bg-stone-100 ${
+                        isSelected ? 'ring-2 ring-amber-500 border-amber-600' : 'border-stone-200 hover:border-stone-400'
+                      }`}
+                    >
+                      <img
+                        src={photo.url}
+                        alt={photo.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent p-1 flex items-end justify-between">
+                        <span className="text-[8px] font-bold text-white truncate max-w-[80%]">{photo.title}</span>
+                        {isSelected && <Check size={10} className="text-amber-400 shrink-0" />}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* PRESET ART GALLERY */}
+          {presetImages && presetImages.length > 0 && (
+            <div className="space-y-1.5">
+              <span className="text-[10px] uppercase font-bold text-stone-500 font-mono block">
+                Preset Background Textures & Art
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[220px] overflow-y-auto pr-1 w-full max-w-full">
+                {presetImages.map((art) => {
+                  const isSelected = design.backgroundImage === art.url;
+                  return (
+                    <button
+                      key={art.name}
+                      type="button"
+                      onClick={() => onChangeDesign({ backgroundImage: art.url })}
+                      className={`h-20 rounded-xl border overflow-hidden transition relative cursor-pointer group bg-stone-100 ${
+                        isSelected ? 'ring-2 ring-amber-500 border-amber-600' : 'border-stone-200 hover:border-stone-400'
+                      }`}
+                    >
+                      <img
+                        src={art.thumb || art.url}
+                        alt={art.name}
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          if (target.src !== art.url && art.url) {
+                            target.src = art.url;
+                          } else {
+                            target.style.opacity = '0';
+                          }
+                        }}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent p-1.5 flex items-end justify-between">
+                        <span className="text-[9px] font-bold text-white truncate max-w-[80%]">{art.name}</span>
+                        {isSelected && <Check size={12} className="text-amber-400 shrink-0" />}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

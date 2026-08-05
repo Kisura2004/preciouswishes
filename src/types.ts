@@ -62,6 +62,11 @@ export interface CardDesign {
   backgroundGradient?: string;
   backgroundPattern?: string; // e.g., 'none', 'dots', 'stripes', 'stars', 'hearts'
   backgroundImage?: string; // custom base64 or pre-defined url
+  backgroundImageOpacity?: number; // 0 to 100
+  backgroundImageBlur?: number; // blur in px (0 to 20)
+  backgroundImageBrightness?: number; // percentage (50 to 150)
+  backgroundImageContrast?: number; // percentage (50 to 150)
+  backgroundImageFit?: 'cover' | 'contain' | 'tile'; // background fit mode
   elements: CardElement[];
 
   // COVER DESIGN PROPERTIES

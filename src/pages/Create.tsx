@@ -1320,6 +1320,7 @@ export default function Create() {
                     onChangeDesign={(updated) => setDesign((prev) => ({ ...prev, ...updated }))}
                     presetImages={PRESET_BACKGROUND_IMAGES}
                     onUploadCustomImage={handlePictureUpload}
+                    userPhotos={userUploadedPhotos}
                   />
                 </div>
               )}
