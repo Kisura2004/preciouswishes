@@ -413,10 +413,8 @@ export default function Create() {
 
     // Sanitize design payload by removing undefined properties to ensure Firestore & JSON compliance
     const cleanDesign = JSON.parse(JSON.stringify(design));
-    const encodedCard = serializeCard(cleanDesign);
-
-    // Short share URL with failsafe hash fallback parameter
-    const shortUrl = `${baseHost}/c/${shortId}#card=${encodedCard}`;
+    // Clean, ultra-short share URL (e.g. https://preciouswishes.com/c/xK9j2P)
+    const shortUrl = `${baseHost}/c/${shortId}`;
 
     // 1. Save to Firebase Firestore
     try {
