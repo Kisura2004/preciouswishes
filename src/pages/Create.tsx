@@ -313,8 +313,8 @@ export default function Create() {
       const rawDataUrl = event.target?.result as string;
       if (!rawDataUrl) return;
 
-      // High resolution & quality compression (1600px max dimension, 0.88 quality)
-      const compressed = await compressImageBase64(rawDataUrl, 1600, 0.88);
+      // High resolution & quality mobile-friendly compression (500px max dimension, 0.75 quality)
+      const compressed = await compressImageBase64(rawDataUrl, 500, 0.75);
       const { aspectRatio } = await getImageDimensions(compressed);
 
       // Save into "Your Images" gallery section
@@ -360,7 +360,7 @@ export default function Create() {
   };
 
   const handleCameraCapture = async (dataUrl: string) => {
-    const compressed = await compressImageBase64(dataUrl, 1600, 0.88);
+    const compressed = await compressImageBase64(dataUrl, 500, 0.75);
     const { aspectRatio } = await getImageDimensions(compressed);
 
     const photoId = 'uphoto_cam_' + Date.now();
@@ -411,9 +411,25 @@ export default function Create() {
       ? window.location.origin 
       : 'https://preciouswishes.com';
 
-    // Sanitize design payload by removing undefined properties to ensure Firestore & JSON compliance
+    // Sanitize design payload and compress images aggressively to prevent Firestore document size limit errors
     const cleanDesign = JSON.parse(JSON.stringify(design));
-    // Clean, ultra-short share URL (e.g. https://preciouswishes.com/c/xK9j2P)
+
+    if (cleanDesign.backgroundImage && cleanDesign.backgroundImage.startsWith('data:image')) {
+      cleanDesign.backgroundImage = await compressImageBase64(cleanDesign.backgroundImage, 500, 0.75);
+    }
+    if (cleanDesign.coverImage && cleanDesign.coverImage.startsWith('data:image')) {
+      cleanDesign.coverImage = await compressImageBase64(cleanDesign.coverImage, 500, 0.75);
+    }
+    if (Array.isArray(cleanDesign.elements)) {
+      for (let i = 0; i < cleanDesign.elements.length; i++) {
+        const el = cleanDesign.elements[i];
+        if (el.type === 'image' && el.src && el.src.startsWith('data:image')) {
+          el.src = await compressImageBase64(el.src, 500, 0.75);
+        }
+      }
+    }
+
+    // Clean, ultra-short share URL under 50 characters (e.g. https://preciouswishes.com/c/xK9j2P)
     const shortUrl = `${baseHost}/c/${shortId}`;
 
     // 1. Save to Firebase Firestore
@@ -1365,66 +1381,78 @@ export default function Create() {
                         </p>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-h-56 overflow-y-auto pr-1">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 max-h-72 overflow-y-auto pr-1">
                         {userUploadedPhotos.map((photo) => (
                           <div
                             key={photo.id}
-                            className="group relative rounded-xl border border-amber-200/90 overflow-hidden bg-white shadow-3xs hover:border-amber-500 transition"
+                            className="rounded-xl border border-amber-200/90 bg-white p-2 shadow-3xs flex flex-col justify-between gap-2 hover:border-amber-400 transition"
                           >
-                            <img
-                              src={photo.url}
-                              alt={photo.title}
-                              className="w-full h-24 object-cover group-hover:scale-105 transition duration-200"
-                            />
-                            <div className="absolute inset-0 bg-stone-950/80 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-center gap-1.5 p-1.5 text-center backdrop-blur-2xs">
-                              <span className="text-[9px] font-bold text-white truncate max-w-full px-1">{photo.title}</span>
-                              <div className="flex gap-1 w-full">
-                                <button
-                                  type="button"
-                                  onClick={() => setDesign({ ...design, backgroundImage: photo.url })}
-                                  className="flex-1 py-1 rounded-md bg-amber-400 hover:bg-amber-500 text-stone-950 text-[9px] font-bold transition cursor-pointer"
-                                  title="Set as Card Background"
-                                >
-                                  Set BG
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    let elW = 160;
-                                    let elH = 120;
-                                    if (photo.aspectRatio >= 1) {
-                                      elW = 160;
-                                      elH = Math.round(160 / photo.aspectRatio);
-                                    } else {
-                                      elH = 160;
-                                      elW = Math.round(160 * photo.aspectRatio);
-                                    }
-                                    const newEl: CardElement = {
-                                      id: `img_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-                                      type: 'image',
-                                      x: 50,
-                                      y: 50,
-                                      rotation: 0,
-                                      zIndex: design.elements.length + 1,
-                                      src: photo.url,
-                                      width: elW,
-                                      height: elH,
-                                      borderRadius: 8
-                                    };
-                                    setDesign({ ...design, elements: [...design.elements, newEl] });
-                                  }}
-                                  className="flex-1 py-1 rounded-md bg-white hover:bg-stone-100 text-stone-900 text-[9px] font-bold transition cursor-pointer"
-                                  title="Add Photo Element to Canvas"
-                                >
-                                  + Add Photo
-                                </button>
-                              </div>
+                            <div className="relative w-full h-28 bg-stone-100/80 rounded-lg overflow-hidden flex items-center justify-center p-1">
+                              <img
+                                src={photo.url}
+                                alt={photo.title}
+                                className="max-w-full max-h-full object-contain"
+                              />
                               <button
                                 type="button"
                                 onClick={() => setUserUploadedPhotos((prev) => prev.filter((p) => p.id !== photo.id))}
-                                className="text-[9px] text-rose-300 hover:text-rose-100 font-bold underline cursor-pointer mt-0.5"
+                                className="absolute top-1 right-1 p-1 bg-stone-900/80 text-rose-300 hover:text-white hover:bg-rose-600 rounded-full transition cursor-pointer shadow"
+                                title="Remove photo from gallery"
                               >
-                                Remove
+                                <Trash2 size={11} />
+                              </button>
+                            </div>
+                            
+                            <span className="text-[10px] font-bold text-stone-800 truncate px-1 block">{photo.title}</span>
+
+                            {/* PERMANENT 3-ACTION MOBILE TOUCH CONTROLS */}
+                            <div className="grid grid-cols-3 gap-1 pt-0.5">
+                              <button
+                                type="button"
+                                onClick={() => setDesign({ ...design, backgroundImage: photo.url })}
+                                className="py-1 rounded-md bg-amber-400 hover:bg-amber-500 text-stone-950 text-[9px] font-extrabold transition cursor-pointer active:scale-95 text-center shadow-2xs"
+                                title="Set as Card Background"
+                              >
+                                Set BG
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  let elW = 160;
+                                  let elH = 120;
+                                  if (photo.aspectRatio >= 1) {
+                                    elW = 160;
+                                    elH = Math.round(160 / photo.aspectRatio);
+                                  } else {
+                                    elH = 160;
+                                    elW = Math.round(160 * photo.aspectRatio);
+                                  }
+                                  const newEl: CardElement = {
+                                    id: `img_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+                                    type: 'image',
+                                    x: 50,
+                                    y: 50,
+                                    rotation: 0,
+                                    zIndex: design.elements.length + 1,
+                                    src: photo.url,
+                                    width: elW,
+                                    height: elH,
+                                    borderRadius: 8
+                                  };
+                                  setDesign({ ...design, elements: [...design.elements, newEl] });
+                                }}
+                                className="py-1 rounded-md bg-stone-900 hover:bg-stone-800 text-white text-[9px] font-extrabold transition cursor-pointer active:scale-95 text-center shadow-2xs"
+                                title="Add Photo Element to Canvas"
+                              >
+                                + Photo
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDesign({ ...design, coverImage: photo.url })}
+                                className="py-1 rounded-md bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-800 text-[9px] font-extrabold transition cursor-pointer active:scale-95 text-center shadow-2xs"
+                                title="Set as Front Cover Image"
+                              >
+                                Cover
                               </button>
                             </div>
                           </div>
@@ -1474,8 +1502,8 @@ export default function Create() {
                     ))}
                   </div>
 
-                  {/* GALLERY GRID */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-h-96 overflow-y-auto pr-1">
+                  {/* GALLERY GRID - PERMANENT VISIBLE 3-BUTTON MOBILE TOUCH CONTROLS */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 max-h-96 overflow-y-auto pr-1">
                     {STOCK_PHOTOS_GALLERY.filter((photo) => {
                       const matchesCategory = stockCategoryFilter === 'all' || photo.category.toLowerCase() === stockCategoryFilter.toLowerCase();
                       if (!stockSearchQuery.trim()) return matchesCategory;
@@ -1485,54 +1513,67 @@ export default function Create() {
                     }).map((photo) => (
                       <div
                         key={photo.id}
-                        className="group relative rounded-xl border border-stone-200 overflow-hidden bg-stone-100 shadow-3xs hover:border-amber-400 transition"
+                        className="rounded-xl border border-stone-200 bg-white p-2 shadow-3xs flex flex-col justify-between gap-2 hover:border-amber-400 transition"
                       >
-                        <img
-                          src={photo.thumb}
-                          alt={photo.title}
-                          onError={(e) => {
-                            const target = e.currentTarget;
-                            if (target.src !== photo.url && photo.url) {
-                              target.src = photo.url;
-                            } else {
-                              target.style.opacity = '0';
-                            }
-                          }}
-                          className="w-full h-28 object-cover group-hover:scale-105 transition duration-200"
-                          referrerPolicy="no-referrer"
-                        />
-                        <div className="absolute inset-0 bg-stone-950/80 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-center gap-1.5 p-2 text-center backdrop-blur-2xs">
-                          <span className="text-[10px] font-bold text-white line-clamp-1">{photo.title}</span>
-                          <div className="flex gap-1 w-full">
-                            <button
-                              type="button"
-                              onClick={() => setDesign({ ...design, backgroundImage: photo.url })}
-                              className="flex-1 py-1 rounded-md bg-amber-400 hover:bg-amber-500 text-stone-950 text-[9px] font-bold transition cursor-pointer"
-                            >
-                              Set BG
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const newEl: CardElement = {
-                                  id: `img_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-                                  type: 'image',
-                                  x: 50,
-                                  y: 50,
-                                  rotation: 0,
-                                  zIndex: design.elements.length + 1,
-                                  src: photo.url,
-                                  width: 150,
-                                  height: 110,
-                                  borderRadius: 12
-                                };
-                                setDesign({ ...design, elements: [...design.elements, newEl] });
-                              }}
-                              className="flex-1 py-1 rounded-md bg-white hover:bg-stone-100 text-stone-900 text-[9px] font-bold transition cursor-pointer"
-                            >
-                              + Add Photo
-                            </button>
-                          </div>
+                        <div className="w-full h-28 bg-stone-100 rounded-lg overflow-hidden flex items-center justify-center p-1">
+                          <img
+                            src={photo.thumb}
+                            alt={photo.title}
+                            onError={(e) => {
+                              const target = e.currentTarget;
+                              if (target.src !== photo.url && photo.url) {
+                                target.src = photo.url;
+                              } else {
+                                target.style.opacity = '0';
+                              }
+                            }}
+                            className="max-w-full max-h-full object-contain"
+                            referrerPolicy="no-referrer"
+                          />
+                        </div>
+
+                        <span className="text-[10px] font-bold text-stone-800 truncate px-1 block">{photo.title}</span>
+
+                        {/* PERMANENT 3-ACTION MOBILE TOUCH CONTROLS */}
+                        <div className="grid grid-cols-3 gap-1 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={() => setDesign({ ...design, backgroundImage: photo.url })}
+                            className="py-1 rounded-md bg-amber-400 hover:bg-amber-500 text-stone-950 text-[9px] font-extrabold transition cursor-pointer active:scale-95 text-center shadow-2xs"
+                            title="Set as Card Background"
+                          >
+                            Set BG
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newEl: CardElement = {
+                                id: `img_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+                                type: 'image',
+                                x: 50,
+                                y: 50,
+                                rotation: 0,
+                                zIndex: design.elements.length + 1,
+                                src: photo.url,
+                                width: 150,
+                                height: 110,
+                                borderRadius: 12
+                              };
+                              setDesign({ ...design, elements: [...design.elements, newEl] });
+                            }}
+                            className="py-1 rounded-md bg-stone-900 hover:bg-stone-800 text-white text-[9px] font-extrabold transition cursor-pointer active:scale-95 text-center shadow-2xs"
+                            title="Add Photo Element to Canvas"
+                          >
+                            + Photo
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDesign({ ...design, coverImage: photo.url })}
+                            className="py-1 rounded-md bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-800 text-[9px] font-extrabold transition cursor-pointer active:scale-95 text-center shadow-2xs"
+                            title="Set as Front Cover Image"
+                          >
+                            Cover
+                          </button>
                         </div>
                       </div>
                     ))}
