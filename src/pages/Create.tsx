@@ -26,7 +26,9 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
-  Minus
+  Minus,
+  ExternalLink,
+  X
 } from 'lucide-react';
 import { ColorAndStyleStudio } from '../components/ColorAndStyleStudio';
 import { RatioIcon } from '../components/RatioIcon';
@@ -97,16 +99,17 @@ export default function Create() {
     }
   }, [userUploadedPhotos]);
 
-  // Sharing & Alert States
+  // Sharing, Alert & Download States
   const [shareConfig, setShareConfig] = useState<{ url: string; copied: boolean } | null>(null);
   const [customAlert, setCustomAlert] = useState<{ title?: string; message: string } | null>(null);
+  const [downloadModalUrl, setDownloadModalUrl] = useState<string | null>(null);
 
   // Active Design State
   const [design, setDesignState] = useState<CardDesign>({
     occasion: 'birthday',
     backgroundColor: '#fffdfa',
     backgroundGradient: 'linear-gradient(135deg, #fffdfa, #f5efe6)',
-    aspectRatio: 'landscape',
+    aspectRatio: 'portrait',
     musicTrack: 'birthday',
     elements: [
       {
@@ -232,7 +235,9 @@ export default function Create() {
     if (templateId) {
       const match = QUICK_BUILD_TEMPLATES.find(t => t.id === templateId);
       if (match) {
-        setDesignState(JSON.parse(JSON.stringify(match.design)));
+        const loadedDesign = JSON.parse(JSON.stringify(match.design));
+        loadedDesign.aspectRatio = 'portrait';
+        setDesignState(loadedDesign);
         setMode('customize');
         window.scrollTo({ top: 0, behavior: 'instant' });
         return;
@@ -242,9 +247,11 @@ export default function Create() {
     if (occasionParam) {
       const templatesForOccasion = QUICK_BUILD_TEMPLATES.filter(t => t.occasion === occasionParam);
       if (templatesForOccasion.length > 0) {
-        setDesignState(JSON.parse(JSON.stringify(templatesForOccasion[0].design)));
+        const loadedDesign = JSON.parse(JSON.stringify(templatesForOccasion[0].design));
+        loadedDesign.aspectRatio = 'portrait';
+        setDesignState(loadedDesign);
       } else {
-        setDesignState(prev => ({ ...prev, occasion: occasionParam as CardOccasion }));
+        setDesignState(prev => ({ ...prev, occasion: occasionParam as CardOccasion, aspectRatio: 'portrait' }));
       }
       setMode('customize');
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -488,14 +495,21 @@ export default function Create() {
       });
       const dataUrl = canvas.toDataURL('image/png');
 
-      const a = document.createElement('a');
-      a.download = `preciouswishes_card.png`;
-      a.href = dataUrl;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } catch {
-      setCustomAlert({ message: 'Download ready! Right-click or long-press the image preview below to save.' });
+      setDownloadModalUrl(dataUrl);
+
+      try {
+        const a = document.createElement('a');
+        a.download = `preciouswishes_card.png`;
+        a.href = dataUrl;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } catch (clickErr) {
+        console.warn('Direct download link click intercepted by sandbox, modal preview activated:', clickErr);
+      }
+    } catch (err) {
+      console.error('Failed to render card canvas image:', err);
+      setCustomAlert({ title: 'Download Notice', message: 'You can right-click or long-press the card preview to save it directly!' });
     }
   };
 
@@ -1746,6 +1760,64 @@ export default function Create() {
         onClose={() => setIsCameraModalOpen(false)}
         onCapture={handleCameraCapture}
       />
+
+      {/* HIGH-RES CARD DOWNLOAD MODAL (Bypasses all iframe sandbox restrictions) */}
+      {downloadModalUrl && (
+        <div className="fixed inset-0 bg-stone-950/80 backdrop-blur-md z-[99999] flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-white border border-stone-200 rounded-3xl p-6 max-w-xl w-full space-y-5 shadow-2xl overflow-y-auto max-h-[90vh]">
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <div className="flex items-center gap-2 text-stone-900 font-bold text-base">
+                <Download size={18} className="text-amber-500" />
+                <span>Your HD E-Card is Ready!</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDownloadModalUrl(null)}
+                className="p-1.5 rounded-full hover:bg-stone-100 text-stone-500 hover:text-stone-900 transition cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <p className="text-xs text-stone-600 font-light leading-relaxed">
+              If your browser or sandbox blocked the auto-download, click <strong>"Open Image in New Tab"</strong> or long-press / right-click the image below to save it directly to your device!
+            </p>
+
+            <div className="bg-stone-100 p-3 rounded-2xl border border-stone-200/80 flex items-center justify-center overflow-hidden">
+              <img
+                src={downloadModalUrl}
+                alt="High-Resolution Generated PreciousWishes E-Card"
+                className="max-h-[50vh] object-contain rounded-xl shadow-md border border-stone-200/60"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const newTab = window.open();
+                  if (newTab) {
+                    newTab.document.write(`<title>PreciousWishes Card HD</title><body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="${downloadModalUrl}" style="max-width:100%;height:auto;margin:auto;" /></body>`);
+                  }
+                }}
+                className="px-4 py-2.5 rounded-xl border border-stone-300 hover:bg-stone-100 text-stone-800 text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+              >
+                <ExternalLink size={14} />
+                <span>Open Image in New Tab</span>
+              </button>
+
+              <a
+                href={downloadModalUrl}
+                download="preciouswishes_card_hd.png"
+                className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-950 text-xs font-black shadow-md transition cursor-pointer flex items-center gap-1.5"
+              >
+                <Download size={14} />
+                <span>Save PNG File</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

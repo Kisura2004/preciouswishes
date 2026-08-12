@@ -1,12 +1,21 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { 
   ArrowRight, 
   Search,
   X,
   Filter,
-  ChevronDown
+  ChevronDown,
+  ChevronUp,
+  Shield,
+  Heart,
+  Music,
+  HelpCircle,
+  Send,
+  CheckCircle,
+  Mail,
+  Gift
 } from 'lucide-react';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';
 import { CatHeartLogo } from '../components/CatHeartLogo';
@@ -18,12 +27,34 @@ import Interactive3DTiltCard from '../components/common/Interactive3DTiltCard';
 
 export default function Home() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedOccasionFilter, setSelectedOccasionFilter] = useState<string>('all');
   const [previewTemplate, setPreviewTemplate] = useState<QuickTemplate | null>(null);
   const [visibleCount, setVisibleCount] = useState<number>(6);
+
+  // Contact Form State
+  const [contactForm, setContactForm] = useState({ name: '', email: '', subject: 'General Inquiry', message: '' });
+  const [contactSubmitted, setContactSubmitted] = useState(false);
+
+  // FAQ Accordion State
+  const [faqSearch, setFaqSearch] = useState('');
+  const [faqActiveIdx, setFaqActiveIdx] = useState<number | null>(null);
+
+  // Auto Scroll to Hash (#about, #contact, #faq) on load or location hash change
+  useEffect(() => {
+    if (location.hash) {
+      const targetId = location.hash.replace('#', '');
+      const elem = document.getElementById(targetId);
+      if (elem) {
+        setTimeout(() => {
+          elem.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+      }
+    }
+  }, [location.hash]);
 
   // Optimized Search & Filter matching
   const filteredTemplates = QUICK_BUILD_TEMPLATES.filter((tpl) => {
@@ -425,6 +456,252 @@ export default function Home() {
                 Every card generates a clean, ultra-short link under 50 characters for seamless sharing across WhatsApp, iMessage, SMS, and email with zero ad clutter.
               </p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* HISTORICAL & CREATIVE GUIDES SECTION */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="bg-white border border-stone-200 rounded-3xl p-8 sm:p-10 space-y-8 shadow-xs">
+          <div className="space-y-3 border-b border-stone-100 pb-6">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-stone-500 bg-stone-100 px-3 py-1 rounded-full border border-stone-200">
+              A Brief History & Guide
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-serif text-stone-950">
+              The Evolution of Greeting Cards: From Woodblock Prints to Interactive Digital Keepsakes
+            </h2>
+            <p className="text-xs text-stone-500 font-light leading-relaxed max-w-3xl">
+              Greeting cards have connected loved ones across vast distances for centuries. Discover how card design evolved and how to craft heartfelt messages that leave lasting emotional impressions.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-xs text-stone-600 leading-relaxed font-light">
+            <div className="space-y-4">
+              <h3 className="text-sm font-bold text-stone-900 font-serif">1. The Origin of Physical Greeting Cards</h3>
+              <p>
+                The custom of sending written greetings dates back to ancient Egypt and China, where papyrus scrolls and woodblock prints conveyed New Year goodwill. By the Victorian era in the 1840s, Sir Henry Cole commissioned the first commercial Christmas card in London, launching a beloved global industry centered on physical paper texture, custom calligraphy, and wax seals.
+              </p>
+              <h3 className="text-sm font-bold text-stone-900 font-serif">2. The Rise & Modernization of E-Cards</h3>
+              <p>
+                As the early web emerged in the mid-1990s, digital e-cards became instant alternatives to traditional postal mail. However, early websites were often bogged down by heavy advertisements, pop-up windows, and low-fidelity images. PreciousWishes restores modern craftsmanship to online e-cards with high-contrast typography, interactive 3D envelope physics, and relaxing acoustic soundscapes—completely ad-free.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <h3 className="text-sm font-bold text-stone-900 font-serif">3. How to Write a Truly Heartfelt Wish</h3>
+              <ul className="space-y-2 list-disc list-inside text-stone-600">
+                <li><strong className="text-stone-850 font-medium">Be Specific:</strong> Reference a shared memory, inside joke, or particular quality you admire about the recipient.</li>
+                <li><strong className="text-stone-850 font-medium">Keep the Tone Natural:</strong> Write in your authentic voice—warm, sincere, or humorous—rather than copying generic cliché phrases.</li>
+                <li><strong className="text-stone-850 font-medium">Combine Visuals & Music:</strong> Pair your text with soft ambient piano or acoustic guitar music to give your message quiet, unhurried space.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ABOUT US SECTION */}
+      <section id="about" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8 scroll-mt-24">
+        <div className="bg-white border border-stone-200 rounded-3xl p-8 sm:p-10 space-y-10 shadow-xs">
+          <div className="text-center space-y-3 max-w-2xl mx-auto">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-stone-500 bg-stone-100 px-3 py-1 rounded-full border border-stone-200">
+              About Us
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-extralight tracking-tight text-stone-900">
+              About <span className="font-serif italic text-stone-950 font-light">PreciousWishes</span>
+            </h2>
+            <p className="text-xs text-stone-500 font-light leading-relaxed">
+              Reimagining digital greetings through beautiful physical-style physics, bespoke typography, and peaceful musical landscapes.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t border-stone-100">
+            <div className="space-y-3 bg-stone-50/60 p-6 border border-stone-150 rounded-2xl">
+              <div className="h-10 w-10 rounded-xl bg-white border border-stone-200/60 flex items-center justify-center">
+                <Shield size={16} className="text-stone-700" />
+              </div>
+              <h4 className="text-xs font-bold text-stone-950">Privacy First</h4>
+              <p className="text-[11px] text-stone-500 leading-relaxed font-light">
+                We never store cookies, tracker databases, or force sign-ups. Your designs are packaged safely in share links, ensuring sentiments remain strictly between you and your recipient.
+              </p>
+            </div>
+
+            <div className="space-y-3 bg-stone-50/60 p-6 border border-stone-150 rounded-2xl">
+              <div className="h-10 w-10 rounded-xl bg-white border border-stone-200/60 flex items-center justify-center">
+                <Heart size={16} className="text-rose-600" />
+              </div>
+              <h4 className="text-xs font-bold text-stone-950">No Aggressive Ads</h4>
+              <p className="text-[11px] text-stone-500 leading-relaxed font-light">
+                Flashing banners and popups ruin fragile emotional messages. PreciousWishes remains 100% ad-free, visual-first, and high-contrast.
+              </p>
+            </div>
+
+            <div className="space-y-3 bg-stone-50/60 p-6 border border-stone-150 rounded-2xl">
+              <div className="h-10 w-10 rounded-xl bg-white border border-stone-200/60 flex items-center justify-center">
+                <Music size={16} className="text-amber-600" />
+              </div>
+              <h4 className="text-xs font-bold text-stone-950">Procedural Soundscapes</h4>
+              <p className="text-[11px] text-stone-500 leading-relaxed font-light">
+                Our audio synthesis engine dynamically outputs warm chimes and piano chords to settle the mind and ensure your card is read with deep, unhurried attention.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CONTACT & FEEDBACK SECTION */}
+      <section id="contact" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8 scroll-mt-24">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {/* Direct Email Contact Card */}
+          <div className="bg-white border border-stone-200 rounded-3xl p-8 sm:p-10 space-y-6 shadow-xs flex flex-col justify-between">
+            <div className="space-y-4">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-stone-500 bg-stone-100 px-3 py-1 rounded-full border border-stone-200">
+                Contact Us
+              </span>
+              <h2 className="text-3xl font-extralight tracking-tight text-stone-900">
+                Direct <span className="font-serif italic font-light text-stone-950">Contact</span>
+              </h2>
+              <p className="text-xs text-stone-500 font-light leading-relaxed">
+                For support, business inquiries, or general questions, feel free to email our team directly.
+              </p>
+
+              <div className="pt-2">
+                <div className="p-5 rounded-2xl bg-amber-50/60 border border-amber-200/80 space-y-3">
+                  <div className="flex items-center gap-2 text-stone-500 text-xs">
+                    <Mail size={16} className="text-amber-600" />
+                    <span className="font-mono text-[11px] uppercase tracking-wider font-bold">Official Support Email</span>
+                  </div>
+                  <a
+                    href="mailto:preciouswishes.contactus@gmail.com"
+                    className="text-base sm:text-lg font-mono font-bold text-stone-950 hover:text-amber-700 transition break-all block"
+                  >
+                    preciouswishes.contactus@gmail.com
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-4 flex items-center gap-3">
+              <a
+                href="mailto:preciouswishes.contactus@gmail.com"
+                className="flex-1 rounded-xl bg-stone-950 hover:bg-stone-900 text-white py-3 px-4 text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+              >
+                <Mail size={14} />
+                <span>Send Email</span>
+              </a>
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText('preciouswishes.contactus@gmail.com');
+                  alert('Copied support email to clipboard!');
+                }}
+                className="rounded-xl border border-stone-200 bg-stone-100 hover:bg-stone-200 text-stone-800 py-3 px-4 text-xs font-bold transition cursor-pointer"
+              >
+                Copy Email
+              </button>
+            </div>
+          </div>
+
+          {/* Feedback Form Card */}
+          <div id="feedback" className="bg-white border border-stone-200 rounded-3xl p-8 sm:p-10 space-y-6 shadow-xs flex flex-col justify-between scroll-mt-24">
+            <div className="space-y-4">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">
+                Share Your Feedback
+              </span>
+              <h2 className="text-3xl font-extralight tracking-tight text-stone-900">
+                User <span className="font-serif italic font-light text-stone-950">Feedbacks</span>
+              </h2>
+              <p className="text-xs text-stone-500 font-light leading-relaxed">
+                We value your thoughts and ideas! Help us improve PreciousWishes by submitting your feedback through our official Google Form.
+              </p>
+
+              {/* Embedded Google Form or Callout */}
+              <div className="rounded-2xl border border-stone-200/80 bg-stone-50/50 p-4 space-y-3">
+                <div className="flex items-center gap-2 text-stone-700 text-xs font-bold font-serif">
+                  <Heart size={14} className="text-amber-500" />
+                  <span>Official PreciousWishes Feedback Form</span>
+                </div>
+                <p className="text-[11px] text-stone-500 font-light leading-relaxed">
+                  Tell us what features, sticker packs, or templates you want to see next.
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-4">
+              <a
+                href="https://docs.google.com/forms/d/e/1FAIpQLSeieb9DFtOs7euJQZPvr8MdDcI8qtwF5xDoajl84es03BZxJw/viewform?usp=publish-editor"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 py-3.5 px-4 text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+              >
+                <Gift size={14} />
+                <span>Open Feedback Form</span>
+                <ArrowRight size={14} />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FREQUENTLY ASKED QUESTIONS SECTION */}
+      <section id="faq" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8 scroll-mt-24">
+        <div className="bg-white border border-stone-200 rounded-3xl p-8 sm:p-10 space-y-8 shadow-xs">
+          <div className="text-center space-y-3 max-w-xl mx-auto">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-stone-500 bg-stone-100 px-3 py-1 rounded-full border border-stone-200">
+              Help Center
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-extralight tracking-tight text-stone-900">
+              Frequently Asked <span className="font-serif italic font-light text-stone-950">Questions</span>
+            </h2>
+            <p className="text-xs text-stone-500 font-light leading-relaxed">
+              Find answers to common questions about e-cards, 3D physics, music soundscapes, and sharing link parameters.
+            </p>
+          </div>
+
+          <div className="relative max-w-md mx-auto">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400" size={14} />
+            <input
+              type="text"
+              value={faqSearch}
+              onChange={(e) => setFaqSearch(e.target.value)}
+              placeholder="Search questions (e.g. free, music, links)..."
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50/30 pl-11 pr-4 py-2.5 text-xs outline-none focus:border-stone-900 focus:bg-white transition"
+            />
+          </div>
+
+          <div className="space-y-3 max-w-3xl mx-auto">
+            {[
+              { cat: "General", q: "What is PreciousWishes?", a: "PreciousWishes is a modern digital greeting card platform and free e-wish generator. We combine physical-style 3D folding card physics with customizable ambient soundscapes, allowing anyone to design and deliver heartfelt cards instantly without ads or app downloads." },
+              { cat: "General", q: "Is PreciousWishes completely free?", a: "Yes! Creating, customizing, 3D animating, and sharing digital greeting cards on PreciousWishes is 100% free with unlimited share link generation. There are no hidden subscription fees or forced account registrations." },
+              { cat: "Customization", q: "Can I customize fonts, stickers, and background images?", a: "Yes. Our interactive editor allows you to choose from curated Google Fonts, customize font sizes, colors, text glow effects, add emoji stickers, and pick high-resolution background wallpapers or solid colors." },
+              { cat: "Customization", q: "Can I upload custom music audio?", a: "Yes! You can choose from built-in ambient soundscapes or upload your own custom MP3 audio track (under 1.5MB) to give your card a personal soundtrack." },
+              { cat: "Delivery", q: "How do I send my finished card to a recipient?", a: "Click 'Make 3D & Share' or 'Copy Share Link'. This encodes your unique design into an ultra-short link under 50 characters that you can send via WhatsApp, SMS, iMessage, Email, or social media." },
+              { cat: "Delivery", q: "Does the recipient need to install an app?", a: "No! The recipient taps the shared URL link, and the 3D envelope opening animation and sound play instantly inside their native browser." },
+              { cat: "Privacy", q: "How long do shared links remain active?", a: "Shared links are encoded with persistent state parameters, meaning your shareable links never expire! They load reliably today, next month, or years into the future." }
+            ]
+            .filter(f => !faqSearch || f.q.toLowerCase().includes(faqSearch.toLowerCase()) || f.a.toLowerCase().includes(faqSearch.toLowerCase()))
+            .map((faq, idx) => {
+              const isOpen = faqActiveIdx === idx;
+              return (
+                <div key={idx} className="border border-stone-200/80 rounded-2xl bg-white hover:border-stone-300 transition overflow-hidden">
+                  <button
+                    onClick={() => setFaqActiveIdx(isOpen ? null : idx)}
+                    className="w-full px-5 py-3.5 flex items-center justify-between text-left font-sans gap-4 cursor-pointer"
+                  >
+                    <div className="space-y-0.5">
+                      <span className="text-[9px] font-mono font-bold text-stone-400 uppercase tracking-widest">{faq.cat}</span>
+                      <h4 className="text-xs font-bold text-stone-900">{faq.q}</h4>
+                    </div>
+                    <div className="text-stone-400 shrink-0">
+                      {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                    </div>
+                  </button>
+                  {isOpen && (
+                    <div className="px-5 pb-4 pt-1 border-t border-stone-100 bg-stone-50/30">
+                      <p className="text-xs text-stone-600 font-light leading-relaxed">{faq.a}</p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>

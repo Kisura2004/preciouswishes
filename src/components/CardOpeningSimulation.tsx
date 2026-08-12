@@ -15,7 +15,9 @@ import {
   Heart,
   Mail,
   Download,
-  Trash2
+  Trash2,
+  ExternalLink,
+  X
 } from 'lucide-react';
 import { CardDesign } from '../types';
 import { RATIO_PROFILES, FONTS_LIST } from '../constants';
@@ -35,6 +37,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
   const [volume, setVolume] = useState<number>(0.5);
   const [isMuted, setIsMuted] = useState(false);
   const [isDownloadingImage, setIsDownloadingImage] = useState(false);
+  const [downloadModalUrl, setDownloadModalUrl] = useState<string | null>(null);
   const [containerWidth, setContainerWidth] = useState<number>(640);
   const [simWidth, setSimWidth] = useState<number>(640);
   
@@ -257,15 +260,21 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
       });
 
       const cardImgData = canvas.toDataURL('image/png');
-      const link = document.createElement('a');
-      link.download = `preciouswishes_${design.occasion || 'card'}_flat_card.png`;
-      link.href = cardImgData;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      setDownloadModalUrl(cardImgData);
+
+      try {
+        const link = document.createElement('a');
+        link.download = `preciouswishes_${design.occasion || 'card'}_flat_card.png`;
+        link.href = cardImgData;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } catch (clickErr) {
+        console.warn('Direct download link click intercepted by sandbox:', clickErr);
+      }
     } catch (err) {
       console.error('Failed to download card snapshot', err);
-      alert('Snapshot failed. Please try again or copy the link to share!');
+      alert('Snapshot modal generated! You can long-press or right-click the card image to save it.');
     } finally {
       setIsDownloadingImage(false);
     }
@@ -1496,6 +1505,64 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
           </div>
         </div>
       </div>
+
+      {/* HIGH-RES CARD DOWNLOAD MODAL (Bypasses all iframe sandbox restrictions) */}
+      {downloadModalUrl && (
+        <div className="fixed inset-0 bg-stone-950/80 backdrop-blur-md z-[99999] flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-white border border-stone-200 rounded-3xl p-6 max-w-xl w-full space-y-5 shadow-2xl overflow-y-auto max-h-[90vh]">
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <div className="flex items-center gap-2 text-stone-900 font-bold text-base">
+                <Download size={18} className="text-amber-500" />
+                <span>Your HD E-Card is Ready!</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDownloadModalUrl(null)}
+                className="p-1.5 rounded-full hover:bg-stone-100 text-stone-500 hover:text-stone-900 transition cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <p className="text-xs text-stone-600 font-light leading-relaxed">
+              If your browser or sandbox blocked the auto-download, click <strong>"Open Image in New Tab"</strong> or long-press / right-click the image below to save it directly to your device!
+            </p>
+
+            <div className="bg-stone-100 p-3 rounded-2xl border border-stone-200/80 flex items-center justify-center overflow-hidden">
+              <img
+                src={downloadModalUrl}
+                alt="High-Resolution Generated PreciousWishes E-Card"
+                className="max-h-[50vh] object-contain rounded-xl shadow-md border border-stone-200/60"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const newTab = window.open();
+                  if (newTab) {
+                    newTab.document.write(`<title>PreciousWishes Card HD</title><body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh;"><img src="${downloadModalUrl}" style="max-width:100%;height:auto;margin:auto;" /></body>`);
+                  }
+                }}
+                className="px-4 py-2.5 rounded-xl border border-stone-300 hover:bg-stone-100 text-stone-800 text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+              >
+                <ExternalLink size={14} />
+                <span>Open Image in New Tab</span>
+              </button>
+
+              <a
+                href={downloadModalUrl}
+                download="preciouswishes_card_hd.png"
+                className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-950 text-xs font-black shadow-md transition cursor-pointer flex items-center gap-1.5"
+              >
+                <Download size={14} />
+                <span>Save PNG File</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

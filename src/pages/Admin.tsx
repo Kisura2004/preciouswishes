@@ -909,6 +909,7 @@ export default function Admin() {
 
     try {
       await setDoc(doc(db, 'templates', tplId), newTplObj);
+      await setDoc(doc(db, 'gallery_cards', tplId), newTplObj);
       savedOnFirestore = true;
     } catch (fbErr) {
       console.warn('Firestore template save warning:', fbErr);
@@ -963,6 +964,7 @@ export default function Admin() {
 
     try {
       await deleteDoc(doc(db, 'templates', id));
+      await deleteDoc(doc(db, 'gallery_cards', id));
     } catch (e) {
       console.warn('Firestore delete warning:', e);
     }

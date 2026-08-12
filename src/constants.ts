@@ -506,7 +506,13 @@ export const STICKERS_GALLERY = [
   { id: 'st_clover', emoji: '🍀', category: 'goodluck', label: 'Clover' },
   { id: 'st_flower', emoji: '🌸', category: 'getwell', label: 'Flower' },
   { id: 'st_bear', emoji: '🧸', category: 'general', label: 'Teddy' },
-  { id: 'st_crown', emoji: '👑', category: 'general', label: 'Crown' }
+  { id: 'st_crown', emoji: '👑', category: 'general', label: 'Crown' },
+  { id: 'st_cap', emoji: '🎓', category: 'graduation', label: 'Grad Cap' },
+  { id: 'st_trophy', emoji: '🏆', category: 'congratulations', label: 'Trophy' },
+  { id: 'st_bottle', emoji: '🍼', category: 'baby', label: 'Baby Bottle' },
+  { id: 'st_dove', emoji: '🕊️', category: 'apology', label: 'Peace Dove' },
+  { id: 'st_sunflower', emoji: '🌻', category: 'getwell', label: 'Sunflower' },
+  { id: 'st_coffee', emoji: '☕', category: 'general', label: 'Coffee Cup' }
 ];
 
 export interface QuickTemplate {
@@ -534,7 +540,7 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
       occasion: 'anniversary',
       backgroundColor: '#fdf2f8',
       backgroundImage: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1200&q=80',
-      aspectRatio: 'landscape',
+      aspectRatio: 'portrait',
       musicTrack: 'anniversary',
       elements: [
         { id: 'gfd1', type: 'text', x: 50, y: 22, rotation: 0, zIndex: 1, text: 'HAPPY ANNIVERSARY', fontFamily: 'font-dancing', fontSize: 36, color: '#ffffff', align: 'center', bold: true, textShadowColor: '#be123c', textShadowBlur: 8 },
@@ -556,7 +562,7 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
       occasion: 'anniversary',
       backgroundColor: '#fef3c7',
       backgroundImage: 'https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=1200&q=80',
-      aspectRatio: 'landscape',
+      aspectRatio: 'portrait',
       musicTrack: 'anniversary',
       elements: [
         { id: 'gfe1', type: 'text', x: 50, y: 18, rotation: 0, zIndex: 1, text: 'TO MY FAVORITE PERSON', fontFamily: 'font-cinzel', fontSize: 26, color: '#881337', align: 'center', bold: true },
@@ -577,7 +583,7 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
       occasion: 'anniversary',
       backgroundColor: '#fffbe3',
       backgroundImage: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1200&q=80',
-      aspectRatio: 'landscape',
+      aspectRatio: 'portrait',
       musicTrack: 'anniversary',
       elements: [
         { id: 'gfc1', type: 'text', x: 50, y: 25, rotation: 0, zIndex: 1, text: 'Home Is Wherever You Are', fontFamily: 'font-caveat', fontSize: 42, color: '#451a03', align: 'center', bold: true },
@@ -597,7 +603,7 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
       occasion: 'anniversary',
       backgroundColor: '#1e1b4b',
       backgroundImage: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=80',
-      aspectRatio: 'landscape',
+      aspectRatio: 'portrait',
       musicTrack: 'anniversary',
       elements: [
         { id: 'gfm1', type: 'text', x: 50, y: 20, rotation: 0, zIndex: 1, text: 'My Soulmate & Best Friend', fontFamily: 'font-vibes', fontSize: 44, color: '#fca5a5', align: 'center', textGlowColor: '#f43f5e', textGlowRadius: 12 },
@@ -619,7 +625,7 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
       occasion: 'birthday',
       backgroundColor: '#fffdfa',
       backgroundImage: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=1200&q=80',
-      aspectRatio: 'landscape',
+      aspectRatio: 'portrait',
       musicTrack: 'birthday',
       elements: [
         { id: 'fa1', type: 'text', x: 50, y: 28, rotation: 0, zIndex: 1, text: 'HAPPY BIRTHDAY', fontFamily: 'font-serif', fontSize: 34, color: '#3b0764', align: 'center', bold: true },
@@ -640,7 +646,7 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
       occasion: 'wedding',
       backgroundColor: '#ffffff',
       backgroundImage: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=80',
-      aspectRatio: 'landscape',
+      aspectRatio: 'portrait',
       musicTrack: 'wedding',
       elements: [
         { id: 'wg1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'TWO HEARTS, ONE JOURNEY', fontFamily: 'font-cinzel', fontSize: 28, color: '#1e293b', align: 'center', bold: true },
@@ -661,7 +667,7 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
       occasion: 'anniversary',
       backgroundColor: '#0f172a',
       backgroundImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80',
-      aspectRatio: 'landscape',
+      aspectRatio: 'portrait',
       musicTrack: 'anniversary',
       elements: [
         { id: 'sa1', type: 'text', x: 50, y: 28, rotation: 0, zIndex: 1, text: 'Happy Anniversary', fontFamily: 'font-vibes', fontSize: 42, color: '#ffffff', align: 'center' },
@@ -682,7 +688,7 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
       occasion: 'christmas',
       backgroundColor: '#1c1917',
       backgroundImage: 'https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=1200&q=80',
-      aspectRatio: 'landscape',
+      aspectRatio: 'portrait',
       musicTrack: 'christmas',
       elements: [
         { id: 'xw1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'WARM HOLIDAY WISHES', fontFamily: 'font-cinzel', fontSize: 32, color: '#fef08a', align: 'center', bold: true },
@@ -703,7 +709,7 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
       occasion: 'thankyou',
       backgroundColor: '#f0fdf4',
       backgroundImage: 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=1200&q=80',
-      aspectRatio: 'landscape',
+      aspectRatio: 'portrait',
       musicTrack: 'thankyou',
       elements: [
         { id: 'tb1', type: 'text', x: 50, y: 26, rotation: 0, zIndex: 1, text: 'THANK YOU SO MUCH', fontFamily: 'font-serif', fontSize: 32, color: '#14532d', align: 'center', bold: true },
@@ -1584,12 +1590,12 @@ export const QUICK_BUILD_TEMPLATES: QuickTemplate[] = [
 ];
 
 export const TEMPLATES_PRESETS: Record<string, CardDesign[]> = {
-  birthday: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'birthday').map(t => t.design),
-  mothersday: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'mothersday').map(t => t.design),
-  anniversary: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'anniversary').map(t => t.design),
-  thankyou: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'thankyou').map(t => t.design),
-  christmas: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'christmas').map(t => t.design),
-  wedding: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'wedding').map(t => t.design),
-  getwell: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'getwell').map(t => t.design),
-  congratulations: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'congratulations').map(t => t.design)
+  birthday: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'birthday').map(t => ({ ...t.design, aspectRatio: 'portrait' as const })),
+  mothersday: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'mothersday').map(t => ({ ...t.design, aspectRatio: 'portrait' as const })),
+  anniversary: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'anniversary').map(t => ({ ...t.design, aspectRatio: 'portrait' as const })),
+  thankyou: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'thankyou').map(t => ({ ...t.design, aspectRatio: 'portrait' as const })),
+  christmas: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'christmas').map(t => ({ ...t.design, aspectRatio: 'portrait' as const })),
+  wedding: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'wedding').map(t => ({ ...t.design, aspectRatio: 'portrait' as const })),
+  getwell: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'getwell').map(t => ({ ...t.design, aspectRatio: 'portrait' as const })),
+  congratulations: QUICK_BUILD_TEMPLATES.filter(t => t.occasion === 'congratulations').map(t => ({ ...t.design, aspectRatio: 'portrait' as const }))
 };

@@ -20,6 +20,7 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsOfService from './pages/TermsOfService';
 import Blog from './pages/Blog';
 import BlogPost from './pages/BlogPost';
+import Gallery from './pages/Gallery';
 import Admin from './pages/Admin';
 import NotFound from './pages/NotFound';
 
@@ -273,10 +274,11 @@ export default function App() {
               <Route path="/v/:shareId" element={<Create />} />
               <Route path="/templates" element={<Templates />} />
               <Route path="/templates/:category" element={<TemplateCategory />} />
-              <Route path="/pricing" element={<Pricing />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/contact" element={<Contact />} />
-              <Route path="/faq" element={<FAQ />} />
+              <Route path="/gallery" element={<Gallery />} />
+              <Route path="/pricing" element={<Templates />} />
+              <Route path="/about" element={<Home />} />
+              <Route path="/contact" element={<Home />} />
+              <Route path="/faq" element={<Home />} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
               <Route path="/terms-of-service" element={<TermsOfService />} />
               <Route path="/blog" element={<Blog />} />

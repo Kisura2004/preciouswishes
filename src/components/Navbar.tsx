@@ -14,9 +14,10 @@ export default function Navbar() {
     { label: 'Home', path: '/' },
     { label: 'Create Card', path: '/create' },
     { label: 'Templates', path: '/templates' },
+    { label: 'Gallery', path: '/gallery' },
     { label: 'Blog', path: '/blog' },
-    { label: 'Pricing', path: '/pricing' },
-    { label: 'About', path: '/about' },
+    { label: 'About', path: '/#about' },
+    { label: 'Feedback', path: '/#feedback' },
   ];
 
   const isActive = (path: string) => {

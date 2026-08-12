@@ -20,7 +20,6 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
-  Sparkles,
   Sliders,
   Plus,
   Minus
@@ -58,7 +57,31 @@ export default function CardWorkspace({
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
   const [floatingTextTab, setFloatingTextTab] = useState<'font' | 'effects'>('font');
 
+  const longPressTimerRef = useRef<Record<string, NodeJS.Timeout>>({});
+
+  const handleTextTouchStart = (e: React.TouchEvent, elId: string) => {
+    if (readOnly) return;
+    if (longPressTimerRef.current[elId]) {
+      clearTimeout(longPressTimerRef.current[elId]);
+    }
+    longPressTimerRef.current[elId] = setTimeout(() => {
+      onSelectElement?.(elId);
+      setEditingTextId(elId);
+      if (typeof window !== 'undefined' && 'vibrate' in navigator) {
+        try { navigator.vibrate(40); } catch {}
+      }
+    }, 400);
+  };
+
+  const handleTextTouchEndOrCancel = (elId: string) => {
+    if (longPressTimerRef.current[elId]) {
+      clearTimeout(longPressTimerRef.current[elId]);
+      delete longPressTimerRef.current[elId];
+    }
+  };
+
   const activeTextEl = design.elements.find((e) => e.id === openTextOptionsId);
+  const [snapLines, setSnapLines] = useState<{ x: boolean; y: boolean }>({ x: false, y: false });
 
   const currentRatio = design.aspectRatio || 'landscape';
   const profile = RATIO_PROFILES[currentRatio] || RATIO_PROFILES.landscape;
@@ -351,6 +374,16 @@ export default function CardWorkspace({
         let newRot = Math.round((initialRotation + angleDiffDeg) % 360);
         if (newRot < 0) newRot += 360;
         
+        // Snap rotation into place at 0, 90, 180, 270, 360 degrees
+        const snapAngles = [0, 90, 180, 270, 360];
+        const ROT_SNAP_THRESHOLD = 6;
+        for (const snap of snapAngles) {
+          if (Math.abs(newRot - snap) <= ROT_SNAP_THRESHOLD) {
+            newRot = snap % 360;
+            break;
+          }
+        }
+
         const updatedElements = design.elements.map((item) => {
           if (item.id !== elementId) return item;
           return { ...item, rotation: newRot };
@@ -362,6 +395,7 @@ export default function CardWorkspace({
     const handleWindowEnd = () => {
       interactionRef.current = null;
       gestureHistorySavedRef.current = false;
+      setSnapLines({ x: false, y: false });
       window.removeEventListener('mousemove', handleWindowMove);
       window.removeEventListener('mouseup', handleWindowEnd);
       window.removeEventListener('touchmove', handleWindowMove);
@@ -443,6 +477,19 @@ export default function CardWorkspace({
     newX = Math.max(0, Math.min(100, newX));
     newY = Math.max(0, Math.min(100, newY));
 
+    // SNAP TO EXACT CENTER (50%) IF WITHIN 2.5%
+    let isSnappedX = false;
+    let isSnappedY = false;
+    if (Math.abs(newX - 50) <= 2.5) {
+      newX = 50;
+      isSnappedX = true;
+    }
+    if (Math.abs(newY - 50) <= 2.5) {
+      newY = 50;
+      isSnappedY = true;
+    }
+    setSnapLines({ x: isSnappedX, y: isSnappedY });
+
     const updatedElements = design.elements.map((el) =>
       el.id === draggingId ? { ...el, x: newX, y: newY } : el
     );
@@ -480,6 +527,19 @@ export default function CardWorkspace({
       newX = Math.max(0, Math.min(100, newX));
       newY = Math.max(0, Math.min(100, newY));
 
+      // SNAP TO EXACT CENTER (50%) IF WITHIN 2.5%
+      let isSnappedX = false;
+      let isSnappedY = false;
+      if (Math.abs(newX - 50) <= 2.5) {
+        newX = 50;
+        isSnappedX = true;
+      }
+      if (Math.abs(newY - 50) <= 2.5) {
+        newY = 50;
+        isSnappedY = true;
+      }
+      setSnapLines({ x: isSnappedX, y: isSnappedY });
+
       const updatedElements = design.elements.map((el) =>
         el.id === draggingId ? { ...el, x: newX, y: newY } : el
       );
@@ -498,6 +558,15 @@ export default function CardWorkspace({
 
       let newRot = Math.round((initialRotation + angleDiff) % 360);
       if (newRot < 0) newRot += 360;
+
+      // Snap 2-finger touch rotation into place at 0, 90, 180, 270, 360 degrees
+      const snapAngles = [0, 90, 180, 270, 360];
+      for (const snap of snapAngles) {
+        if (Math.abs(newRot - snap) <= 6) {
+          newRot = snap % 360;
+          break;
+        }
+      }
 
       const updatedElements = design.elements.map((el) => {
         if (el.id !== draggingId) return el;
@@ -519,6 +588,7 @@ export default function CardWorkspace({
     setDraggingId(null);
     touchPinchRef.current = null;
     gestureHistorySavedRef.current = false;
+    setSnapLines({ x: false, y: false });
   };
 
   // Element actions
@@ -653,6 +723,14 @@ export default function CardWorkspace({
               setOpenTextOptionsId(null);
             }}
           >
+            {/* Center Snap Guide Lines */}
+            {snapLines.x && (
+              <div className="pointer-events-none absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[2px] bg-amber-500/90 shadow-sm z-40 animate-pulse border-r border-stone-900/40" />
+            )}
+            {snapLines.y && (
+              <div className="pointer-events-none absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[2px] bg-amber-500/90 shadow-sm z-40 animate-pulse border-b border-stone-900/40" />
+            )}
+
             {/* Custom Background Image Layer with fine-tuning opacity, blur, brightness, contrast, and fit */}
             {design.backgroundImage && (
               <div 
@@ -761,11 +839,21 @@ export default function CardWorkspace({
                           if (!readOnly) {
                             e.stopPropagation();
                             onSelectElement?.(el.id);
+                          }
+                        }}
+                        onDoubleClick={(e) => {
+                          if (!readOnly) {
+                            e.stopPropagation();
+                            onSelectElement?.(el.id);
                             setEditingTextId(el.id);
                           }
                         }}
+                        onTouchStart={(e) => handleTextTouchStart(e, el.id)}
+                        onTouchMove={() => handleTextTouchEndOrCancel(el.id)}
+                        onTouchEnd={() => handleTextTouchEndOrCancel(el.id)}
+                        onTouchCancel={() => handleTextTouchEndOrCancel(el.id)}
                         className="group/text relative cursor-text"
-                        title="Click to edit text directly"
+                        title="Double-click on PC or tap & hold on mobile to edit text"
                       >
                         <p
                           style={{
@@ -779,7 +867,7 @@ export default function CardWorkspace({
                         </p>
                         {!readOnly && (
                           <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-[9px] font-mono font-bold bg-amber-400 text-stone-900 px-1.5 py-0.5 rounded-full shadow opacity-0 group-hover/text:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                            Click to edit text
+                            Double-click or Tap & Hold to edit
                           </span>
                         )}
                       </div>
@@ -821,7 +909,7 @@ export default function CardWorkspace({
                       {/* Bounding box outline */}
                       <div className="absolute inset-0 border-2 border-amber-500/90 pointer-events-none rounded" style={{ borderStyle: 'dashed' }} />
                       
-                      {/* 4 CORNER RESIZE HANDLES (Diagonally scale font size / proportional dimensions) */}
+                      {/* 4 CORNER RESIZE HANDLES (Rotate WITH element) */}
                       {/* Top-Left */}
                       <div 
                         onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'tl')}
@@ -851,43 +939,47 @@ export default function CardWorkspace({
                         title="Drag corner diagonally to scale font size / dimension"
                       />
 
-                      {/* 4 MIDDLE EDGE SIDE HANDLES (Sideways drag stretches box width for line wrap, top/bottom adjusts height) */}
+                      {/* 4 MIDDLE EDGE SIDE HANDLES (Rotate WITH element) */}
                       {/* Middle-Left */}
                       <div 
                         onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'ml')}
                         onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'ml')}
-                        className="absolute top-1/2 -left-2.5 -translate-y-1/2 h-6 w-2.5 bg-amber-300 border-2 border-stone-900 rounded-full cursor-ew-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
+                        style={{ transform: 'translateY(-50%)' }}
+                        className="absolute top-1/2 -left-2.5 h-6 w-2.5 bg-amber-300 border-2 border-stone-900 rounded-full cursor-ew-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
                         title="Drag sideways to adjust width & text line wrapping"
                       />
                       {/* Middle-Right */}
                       <div 
                         onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'mr')}
                         onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'mr')}
-                        className="absolute top-1/2 -right-2.5 -translate-y-1/2 h-6 w-2.5 bg-amber-300 border-2 border-stone-900 rounded-full cursor-ew-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
+                        style={{ transform: 'translateY(-50%)' }}
+                        className="absolute top-1/2 -right-2.5 h-6 w-2.5 bg-amber-300 border-2 border-stone-900 rounded-full cursor-ew-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
                         title="Drag sideways to adjust width & text line wrapping"
                       />
                       {/* Middle-Top */}
                       <div 
                         onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'mt')}
                         onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'mt')}
-                        className="absolute -top-2.5 left-1/2 -translate-x-1/2 h-2.5 w-6 bg-amber-300 border-2 border-stone-900 rounded-full cursor-ns-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
+                        style={{ transform: 'translateX(-50%)' }}
+                        className="absolute -top-2.5 left-1/2 h-2.5 w-6 bg-amber-300 border-2 border-stone-900 rounded-full cursor-ns-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
                         title="Drag vertically to adjust height / size"
                       />
                       {/* Middle-Bottom */}
                       <div 
                         onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'mb')}
                         onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'mb')}
-                        className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 h-2.5 w-6 bg-amber-300 border-2 border-stone-900 rounded-full cursor-ns-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
+                        style={{ transform: 'translateX(-50%)' }}
+                        className="absolute -bottom-2.5 left-1/2 h-2.5 w-6 bg-amber-300 border-2 border-stone-900 rounded-full cursor-ns-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
                         title="Drag vertically to adjust height / size"
                       />
 
-                      {/* 4 DIRECTIONAL ARROW BUTTONS FOR PRECISION ADJUSTMENT (when not covering full canvas) */}
+                      {/* 4 DIRECTIONAL ARROW BUTTONS FOR PRECISION ADJUSTMENT (Rotate WITH element) */}
                       {(!el.width || el.width < 340) && (!el.height || el.height < 260) && (
                         <>
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'up'); }}
-                            style={{ transform: `translateX(-50%) rotate(${-el.rotation || 0}deg)` }}
+                            style={{ transform: 'translateX(-50%)' }}
                             className="absolute -top-7 left-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 active:scale-95 transition-transform z-30"
                             title="Move Up"
                           >
@@ -896,7 +988,7 @@ export default function CardWorkspace({
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'down'); }}
-                            style={{ transform: `translateX(-50%) rotate(${-el.rotation || 0}deg)` }}
+                            style={{ transform: 'translateX(-50%)' }}
                             className="absolute -bottom-7 left-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 active:scale-95 transition-transform z-30"
                             title="Move Down"
                           >
@@ -905,7 +997,7 @@ export default function CardWorkspace({
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'left'); }}
-                            style={{ transform: `translateY(-50%) rotate(${-el.rotation || 0}deg)` }}
+                            style={{ transform: 'translateY(-50%)' }}
                             className="absolute top-1/2 -left-7 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 active:scale-95 transition-transform z-30"
                             title="Move Left"
                           >
@@ -914,7 +1006,7 @@ export default function CardWorkspace({
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'right'); }}
-                            style={{ transform: `translateY(-50%) rotate(${-el.rotation || 0}deg)` }}
+                            style={{ transform: 'translateY(-50%)' }}
                             className="absolute top-1/2 -right-7 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 active:scale-95 transition-transform z-30"
                             title="Move Right"
                           >
@@ -923,12 +1015,11 @@ export default function CardWorkspace({
                         </>
                       )}
 
-                      {/* ROTATION HANDLE - Adaptive position (Inside top-right if near top or full canvas, else stem top) */}
+                      {/* ROTATION HANDLE - Rotate WITH element */}
                       {el.y <= 20 || (el.width && el.width >= 320) ? (
                         <div 
                           onMouseDown={(e) => handleHandleStart(e, el, 'rotate', 'rotate')}
                           onTouchStart={(e) => handleHandleStart(e, el, 'rotate', 'rotate')}
-                          style={{ transform: `rotate(${-el.rotation || 0}deg)` }}
                           className="absolute top-2 right-2 h-7 w-7 bg-stone-900 text-amber-400 border-2 border-amber-400 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing z-50 shadow-xl hover:scale-110 transition-transform animate-fadeIn"
                           title="Click & Drag to Rotate"
                         >
@@ -940,7 +1031,7 @@ export default function CardWorkspace({
                           <div 
                             onMouseDown={(e) => handleHandleStart(e, el, 'rotate', 'rotate')}
                             onTouchStart={(e) => handleHandleStart(e, el, 'rotate', 'rotate')}
-                            style={{ transform: `translateX(-50%) rotate(${-el.rotation || 0}deg)` }}
+                            style={{ transform: 'translateX(-50%)' }}
                             className="absolute -top-14 left-1/2 h-6 w-6 bg-stone-900 text-amber-400 border-2 border-amber-400 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing z-50 shadow-md hover:scale-110 transition-transform animate-fadeIn"
                             title="Click & Drag to Rotate"
                           >
@@ -948,75 +1039,95 @@ export default function CardWorkspace({
                           </div>
                         </>
                       )}
-
-                      {/* QUICK LAYER & ACTION BAR - Counter-rotated so controls do NOT rotate with element */}
-                      <div 
-                        style={{ transform: `translateX(-50%) rotate(${-el.rotation || 0}deg)` }}
-                        className={`absolute left-1/2 bg-stone-900/95 backdrop-blur-md border border-stone-700/80 rounded-xl px-2.5 py-1 flex items-center gap-2 text-white z-50 shadow-2xl whitespace-nowrap animate-fadeIn ${
-                        (el.y >= 75 || (el.height && el.height >= 240) || (el.width && el.width >= 320))
-                          ? 'top-3' 
-                          : '-bottom-11'
-                      }`}>
-                        {el.type === 'text' && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setOpenTextOptionsId(openTextOptionsId === el.id ? null : el.id);
-                              }}
-                              className="px-2 py-0.5 hover:bg-stone-700 rounded text-[10px] font-bold flex items-center gap-1.5 cursor-pointer text-stone-200 hover:text-white"
-                              title="Text Options, Font & Effects"
-                            >
-                              <Type size={11} className="text-amber-400" />
-                              <span>Text Options</span>
-                            </button>
-                            <div className="w-[1px] h-3 bg-stone-700" />
-                          </>
-                        )}
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); handleBringToFront(el.id); }}
-                          className="px-2 py-0.5 hover:bg-stone-700 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer text-stone-200 hover:text-white"
-                          title="Bring to Front"
-                        >
-                          <BringToFront size={11} className="text-amber-400" />
-                          <span>Front</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); handleSendToBack(el.id); }}
-                          className="px-2 py-0.5 hover:bg-stone-700 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer text-stone-200 hover:text-white"
-                          title="Send to Back"
-                        >
-                          <SendToBack size={11} className="text-amber-400" />
-                          <span>Back</span>
-                        </button>
-                        <div className="w-[1px] h-3 bg-stone-700" />
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); handleDuplicateElement(el.id); }}
-                          className="px-2 py-0.5 hover:bg-stone-700 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer text-stone-200 hover:text-white"
-                          title="Duplicate (Cmd/Ctrl + C / V or Cmd/Ctrl + D)"
-                        >
-                          <Copy size={11} />
-                          <span>Duplicate</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); handleDeleteElement(el.id); }}
-                          className="px-2 py-0.5 bg-rose-600/80 hover:bg-rose-600 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer text-white"
-                          title="Delete Element (Delete key)"
-                        >
-                          <Trash2 size={11} />
-                          <span>Delete</span>
-                        </button>
-                      </div>
                     </>
                   )}
                 </div>
               );
             })}
+
+            {/* CANVAS OVERLAY CONTROL BAR FOR SELECTED ELEMENT (Un-rotated & strictly constrained inside canvas boundaries) */}
+            {selectedElementId && !readOnly && (() => {
+              const selEl = design.elements.find((e) => e.id === selectedElementId);
+              if (!selEl) return null;
+
+              // Clamp horizontal position percentage so control bar (approx 280-320px) never overflows left/right canvas edges
+              const leftPct = Math.max(26, Math.min(74, selEl.x));
+
+              // Determine Y position: if element is near bottom (selEl.y > 65%), place control bar above element, else below
+              const isNearBottom = selEl.y > 65 || (selEl.height && selEl.height >= 220);
+              const topPct = isNearBottom 
+                ? Math.max(8, selEl.y - 14)
+                : Math.min(92, selEl.y + 14);
+
+              return (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                  style={{
+                    left: `${leftPct}%`,
+                    top: `${topPct}%`,
+                    transform: 'translate(-50%, -50%)',
+                  }}
+                  className="absolute bg-stone-900/95 backdrop-blur-md border border-stone-700/80 rounded-xl px-2.5 py-1.5 flex items-center gap-2 text-white z-[9990] shadow-2xl whitespace-nowrap animate-fadeIn"
+                >
+                  {selEl.type === 'text' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenTextOptionsId(openTextOptionsId === selEl.id ? null : selEl.id);
+                        }}
+                        className="px-2 py-0.5 hover:bg-stone-700 rounded text-[10px] font-bold flex items-center gap-1.5 cursor-pointer text-stone-200 hover:text-white"
+                        title="Text Options, Font & Effects"
+                      >
+                        <Type size={11} className="text-amber-400" />
+                        <span>Text Options</span>
+                      </button>
+                      <div className="w-[1px] h-3 bg-stone-700" />
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); handleBringToFront(selEl.id); }}
+                    className="px-2 py-0.5 hover:bg-stone-700 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer text-stone-200 hover:text-white"
+                    title="Bring to Front"
+                  >
+                    <BringToFront size={11} className="text-amber-400" />
+                    <span>Front</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); handleSendToBack(selEl.id); }}
+                    className="px-2 py-0.5 hover:bg-stone-700 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer text-stone-200 hover:text-white"
+                    title="Send to Back"
+                  >
+                    <SendToBack size={11} className="text-amber-400" />
+                    <span>Back</span>
+                  </button>
+                  <div className="w-[1px] h-3 bg-stone-700" />
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); handleDuplicateElement(selEl.id); }}
+                    className="px-2 py-0.5 hover:bg-stone-700 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer text-stone-200 hover:text-white"
+                    title="Duplicate Element"
+                  >
+                    <Copy size={11} />
+                    <span>Duplicate</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); handleDeleteElement(selEl.id); }}
+                    className="px-2 py-0.5 bg-rose-600/80 hover:bg-rose-600 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer text-white"
+                    title="Delete Element"
+                  >
+                    <Trash2 size={11} />
+                    <span>Delete</span>
+                  </button>
+                </div>
+              );
+            })()}
 
             {/* FLOATING TEXT OPTIONS & EFFECTS POPOVER - ULTRA COMPACT (50% SMALLER) & SAFE BOUNDS */}
             {activeTextEl && selectedElementId === activeTextEl.id && !readOnly && (

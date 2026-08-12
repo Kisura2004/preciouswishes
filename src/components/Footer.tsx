@@ -10,10 +10,11 @@ export default function Footer() {
   const siteName = siteConfig?.branding?.siteName || 'PreciousWishes';
 
   const linksGroup1 = [
-    { label: 'About Us', path: '/about' },
-    { label: 'Contact Support', path: '/contact' },
-    { label: 'Frequently Asked Questions', path: '/faq' },
-    { label: 'Pricing Plans', path: '/pricing' },
+    { label: 'About Us', path: '/#about' },
+    { label: 'Contact Support', path: '/#contact' },
+    { label: 'Share Feedback', path: '/#feedback' },
+    { label: 'Frequently Asked Questions', path: '/#faq' },
+    { label: 'Curated E-Card Gallery', path: '/gallery' },
   ];
 
   const linksGroup2 = [

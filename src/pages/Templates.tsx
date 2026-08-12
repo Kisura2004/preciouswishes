@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Gift, Search, ArrowRight, Filter, X } from 'lucide-react';
 import { OCCASIONS_LIST, QUICK_BUILD_TEMPLATES } from '../constants';
@@ -6,11 +6,19 @@ import EmojiImage from '../components/EmojiImage';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';
 import ScrollFade from '../components/common/ScrollFade';
 import Interactive3DTiltCard from '../components/common/Interactive3DTiltCard';
+import { TemplateCardSkeleton } from '../components/common/Skeleton';
 
 export default function Templates() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedOccasionFilter, setSelectedOccasionFilter] = useState('all');
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    setIsLoading(true);
+    const timer = setTimeout(() => setIsLoading(false), 200);
+    return () => clearTimeout(timer);
+  }, [searchQuery, selectedOccasionFilter]);
 
   useDocumentMetadata({
     title: "Free E-Card Generator & Wish Templates | Birthday Wishes & Greeting Cards",
@@ -152,53 +160,70 @@ export default function Templates() {
 
         {/* TEMPLATES GRID */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-2">
-          {filteredTemplates.map((template, index) => (
-            <ScrollFade key={template.id} delayMs={(index % 3) * 80}>
-              <Interactive3DTiltCard className="h-full">
-                <div className="border border-stone-200 rounded-2xl bg-white p-5 flex flex-col justify-between hover:border-amber-400 transition duration-200 group relative h-full">
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-start gap-2">
-                      <span className="inline-block px-2.5 py-0.5 rounded-md bg-stone-100 border border-stone-200 text-[10px] font-bold text-stone-700 uppercase tracking-wider">
-                        {template.tag}
-                      </span>
-                      <span className="text-xs text-stone-400 capitalize">
-                        {template.occasion}
-                      </span>
+          {isLoading ? (
+            Array.from({ length: 6 }).map((_, idx) => (
+              <TemplateCardSkeleton key={`skel_${idx}`} />
+            ))
+          ) : filteredTemplates.length === 0 ? (
+            <div className="col-span-full text-center py-12 space-y-3 bg-stone-50 rounded-2xl border border-stone-200">
+              <p className="text-sm font-bold text-stone-700">No matching card templates found</p>
+              <p className="text-xs text-stone-500 font-light">Try searching for keywords like "floral", "sunset", "dog", "coffee", or "birthday".</p>
+              <button
+                onClick={() => { setSearchQuery(''); setSelectedOccasionFilter('all'); }}
+                className="mt-2 text-xs font-bold text-amber-600 hover:text-amber-700 underline"
+              >
+                Reset Search Filters
+              </button>
+            </div>
+          ) : (
+            filteredTemplates.map((template, index) => (
+              <ScrollFade key={template.id} delayMs={(index % 3) * 80}>
+                <Interactive3DTiltCard className="h-full">
+                  <div className="border border-stone-200 rounded-2xl bg-white p-5 flex flex-col justify-between hover:border-amber-400 transition duration-200 group relative h-full">
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-start gap-2">
+                        <span className="inline-block px-2.5 py-0.5 rounded-md bg-stone-100 border border-stone-200 text-[10px] font-bold text-stone-700 uppercase tracking-wider">
+                          {template.tag}
+                        </span>
+                        <span className="text-xs text-stone-400 capitalize">
+                          {template.occasion}
+                        </span>
+                      </div>
+
+                      {/* Preview box */}
+                      <div 
+                        onClick={() => navigate(`/create?template=${template.id}`)}
+                        className="h-32 rounded-xl border border-stone-200 p-4 flex flex-col justify-center items-center text-center cursor-pointer relative overflow-hidden transition-transform group-hover:scale-[1.01] shadow-inner"
+                        style={{
+                          background: template.design.backgroundImage 
+                            ? `url('${template.design.backgroundImage}') center/cover` 
+                            : (template.design.backgroundGradient || template.design.backgroundColor)
+                        }}
+                      >
+                        <h4 className="text-xs font-serif font-bold text-stone-900 line-clamp-1 px-2.5 py-1 rounded-lg bg-white/85 backdrop-blur-xs border border-stone-200/60 shadow-2xs">
+                          {template.title}
+                        </h4>
+                      </div>
+
+                      <p className="text-xs text-stone-500 font-light leading-snug">
+                        {template.description}
+                      </p>
                     </div>
 
-                    {/* Preview box */}
-                    <div 
-                      onClick={() => navigate(`/create?template=${template.id}`)}
-                      className="h-32 rounded-xl border border-stone-200 p-4 flex flex-col justify-center items-center text-center cursor-pointer relative overflow-hidden transition-transform group-hover:scale-[1.01] shadow-inner"
-                      style={{
-                        background: template.design.backgroundImage 
-                          ? `url('${template.design.backgroundImage}') center/cover` 
-                          : (template.design.backgroundGradient || template.design.backgroundColor)
-                      }}
-                    >
-                      <h4 className="text-xs font-serif font-bold text-stone-900 line-clamp-1 px-2.5 py-1 rounded-lg bg-white/85 backdrop-blur-xs border border-stone-200/60 shadow-2xs">
-                        {template.title}
-                      </h4>
+                    <div className="pt-4 flex items-center gap-2">
+                      <Link
+                        to={`/create?template=${template.id}`}
+                        className="flex-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 py-2.5 px-3 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+                      >
+                        <span>Use Template</span>
+                        <ArrowRight size={12} />
+                      </Link>
                     </div>
-
-                    <p className="text-xs text-stone-500 font-light leading-snug">
-                      {template.description}
-                    </p>
                   </div>
-
-                  <div className="pt-4 flex items-center gap-2">
-                    <Link
-                      to={`/create?template=${template.id}`}
-                      className="flex-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 py-2.5 px-3 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
-                    >
-                      <span>Use Template</span>
-                      <ArrowRight size={12} />
-                    </Link>
-                  </div>
-                </div>
-              </Interactive3DTiltCard>
-            </ScrollFade>
-          ))}
+                </Interactive3DTiltCard>
+              </ScrollFade>
+            ))
+          )}
         </div>
       </div>
 
