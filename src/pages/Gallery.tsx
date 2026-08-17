@@ -31,9 +31,9 @@ export default function Gallery() {
   const [activeFilter, setActiveFilter] = useState<string>('all');
 
   useDocumentMetadata({
-    title: "Curated E-Card Gallery | Admin Showcase",
-    description: "Explore official e-cards published through the PreciousWishes Admin Portal. Experience physical envelope opening physics, customized typography, and peaceful soundscapes.",
-    keywords: "ecard gallery, admin showcase cards, digital greeting cards, e-card gallery, preciouswishes gallery"
+    title: "Curated E-Card Gallery | PreciousWishes",
+    description: "Explore our collection of handcrafted digital e-cards. Experience physical envelope opening physics, customized typography, and peaceful soundscapes.",
+    keywords: "ecard gallery, digital greeting cards, e-card showcase, birthday card gallery, digital wish gallery"
   });
 
   useEffect(() => {
@@ -92,13 +92,13 @@ export default function Gallery() {
       <div className="text-center space-y-4 max-w-2xl mx-auto">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-3.5 py-1 text-[10px] font-mono font-bold uppercase tracking-widest text-stone-600 border border-stone-200">
           <Heart size={12} className="text-amber-500" />
-          <span>Admin Curated Showcase</span>
+          <span>Curated E-Card Collection</span>
         </div>
         <h1 className="text-4xl sm:text-5xl font-extralight tracking-tight text-stone-900 leading-tight">
           E-Card <span className="font-serif italic font-light text-stone-950">Gallery</span>
         </h1>
         <p className="text-sm font-light text-stone-500 leading-relaxed">
-          Official cards created and published directly via the Admin Portal.
+          Explore our collection of handcrafted digital e-cards. Every card features physical envelope opening physics, rich typography, and gentle musical soundscapes.
         </p>
       </div>
 
@@ -136,24 +136,24 @@ export default function Gallery() {
           <div className="space-y-2">
             <h3 className="text-xl font-serif font-bold text-stone-950">No Gallery Cards Added Yet</h3>
             <p className="text-xs text-stone-500 font-light leading-relaxed">
-              Cards added through the Admin Portal will appear here automatically for public showcase.
+              Explore our template collection or create your own custom greeting card.
             </p>
           </div>
 
           <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
             <Link
-              to="/admin"
+              to="/create"
               className="inline-flex items-center justify-center gap-2 rounded-full bg-stone-950 hover:bg-stone-900 text-white px-6 py-3 text-xs font-bold transition cursor-pointer shadow-xs"
             >
-              <ShieldCheck size={14} className="text-amber-400" />
-              <span>Go to Admin Portal</span>
+              <PlusCircle size={14} className="text-amber-400" />
+              <span>Create Your Own Card</span>
             </Link>
             <Link
-              to="/create"
+              to="/templates"
               className="inline-flex items-center justify-center gap-2 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-800 px-6 py-3 text-xs font-bold transition cursor-pointer"
             >
-              <PlusCircle size={14} />
-              <span>Create Card</span>
+              <Eye size={14} />
+              <span>Browse Templates</span>
             </Link>
           </div>
         </div>

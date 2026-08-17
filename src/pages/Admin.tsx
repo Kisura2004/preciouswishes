@@ -29,14 +29,23 @@ import {
   Layers,
   Check,
   X,
-  RotateCcw
+  RotateCcw,
+  Copy,
+  Heart,
+  Sparkles,
+  Search,
+  Filter
 } from 'lucide-react';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import { ColorAndStyleStudio } from '../components/ColorAndStyleStudio';
 import { CatHeartLogo } from '../components/CatHeartLogo';
-import { OCCASIONS_LIST, PRESET_GRADIENTS } from '../constants';
+import { OCCASIONS_LIST, PRESET_GRADIENTS, STICKERS_GALLERY, RATIO_PROFILES, FONTS_LIST } from '../constants';
 import { db, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot } from '../lib/firebase';
 import { compressImageBase64, compressFaviconBase64 } from '../utils';
+import CardWorkspace from '../components/CardWorkspace';
+import CardOpeningSimulation from '../components/CardOpeningSimulation';
+import { RatioIcon } from '../components/RatioIcon';
+import { CardDesign, CardElement } from '../types';
 
 const AUDIO_TRACKS = [
   { id: 'birthday', title: 'Happy Birthday Melody', category: 'Birthday' },
@@ -70,8 +79,14 @@ export default function Admin() {
   const [authSuccess, setAuthSuccess] = useState<string>('');
   const [authLoading, setAuthLoading] = useState<boolean>(false);
 
-  // Tab Navigation: 'overview' | 'branding' | 'templates' | 'elements' | 'admins'
-  const [activeTab, setActiveTab] = useState<'overview' | 'branding' | 'templates' | 'elements' | 'admins'>('overview');
+  // Tab Navigation: 'overview' | 'branding' | 'templates' | 'gallery' | 'elements' | 'admins'
+  const [activeTab, setActiveTab] = useState<'overview' | 'branding' | 'templates' | 'gallery' | 'elements' | 'admins'>('overview');
+
+  // Gallery Cards Live State
+  const [galleryCards, setGalleryCards] = useState<any[]>([]);
+  const [galleryFilter, setGalleryFilter] = useState<string>('all');
+  const [gallerySearch, setGallerySearch] = useState<string>('');
+  const [publishToGallery, setPublishToGallery] = useState<boolean>(true);
 
   // Admin Account List
   const [adminList, setAdminList] = useState<AdminAccount[]>([]);
@@ -106,35 +121,22 @@ export default function Admin() {
   const [editingTplId, setEditingTplId] = useState<string | null>(null);
   const [tplTitle, setTplTitle] = useState<string>('');
   const [tplOccasion, setTplOccasion] = useState<string>('birthday');
-  const [tplTag, setTplTag] = useState<string>('Featured');
+  const [tplTag, setTplTag] = useState<string>('Gallery Showcase');
   const [tplDesc, setTplDesc] = useState<string>('');
-  const [tplBgColor, setTplBgColor] = useState<string>('#ffffff');
-  const [tplBgGradient, setTplBgGradient] = useState<string | undefined>(undefined);
-  const [tplBgPattern, setTplBgPattern] = useState<string | undefined>(undefined);
-  const [tplBgImage, setTplBgImage] = useState<string>('');
   const [tplMusic, setTplMusic] = useState<string>('birthday');
   
-  // Headline Text Configuration
-  const [tplHeadline, setTplHeadline] = useState<string>('HAPPY BIRTHDAY!');
-  const [tplHeadlineFont, setTplHeadlineFont] = useState<string>('font-serif');
-  const [tplHeadlineColor, setTplHeadlineColor] = useState<string>('#1c1917');
-  const [tplHeadlineSize, setTplHeadlineSize] = useState<number>(32);
-
-  // Subtext Message Configuration
-  const [tplSubtext, setTplSubtext] = useState<string>('Wishing you endless joy, peace, and warmth on your special day.');
-  const [tplSubtextFont, setTplSubtextFont] = useState<string>('font-sans');
-  const [tplSubtextColor, setTplSubtextColor] = useState<string>('#44403c');
-  const [tplSubtextSize, setTplSubtextSize] = useState<number>(16);
-
-  // Canvas Image Stickers / Graphics Array
-  const [tplStickers, setTplStickers] = useState<Array<{
-    id: string;
-    imageSrc: string;
-    label?: string;
-    x: number;
-    y: number;
-    size: number;
-  }>>([]);
+  // Interactive Canvas State
+  const [canvasDesign, setCanvasDesign] = useState<CardDesign>({
+    occasion: 'birthday',
+    backgroundColor: '#fffdfa',
+    backgroundGradient: 'linear-gradient(135deg, #fffdfa, #f5efe6)',
+    aspectRatio: 'portrait',
+    musicTrack: 'birthday',
+    elements: []
+  });
+  const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
+  const [showEnvelopePreview, setShowEnvelopePreview] = useState<boolean>(false);
+  const [showStickerModal, setShowStickerModal] = useState<boolean>(false);
 
   const [tplStatus, setTplStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
@@ -704,9 +706,9 @@ export default function Admin() {
       if (evt.target?.result) {
         try {
           const compressed = await compressImageBase64(evt.target.result as string, 800);
-          setTplBgImage(compressed);
+          setCanvasDesign(prev => ({ ...prev, backgroundImage: compressed }));
         } catch (_) {
-          setTplBgImage(evt.target.result as string);
+          setCanvasDesign(prev => ({ ...prev, backgroundImage: evt.target?.result as string }));
         }
       }
     };
@@ -722,15 +724,7 @@ export default function Admin() {
       if (evt.target?.result) {
         try {
           const compressed = await compressImageBase64(evt.target.result as string, 350);
-          const newSticker = {
-            id: 'sticker_' + Date.now(),
-            imageSrc: compressed,
-            label: file.name,
-            x: 50,
-            y: 50,
-            size: 80
-          };
-          setTplStickers((prev) => [...prev, newSticker]);
+          handleAdminAddSticker(compressed, true);
         } catch (err) {
           console.error('Compress sticker error:', err);
         }
@@ -762,27 +756,151 @@ export default function Admin() {
     reader.readAsDataURL(file);
   };
 
+  // --- INTERACTIVE CANVAS ELEMENT HELPERS ---
+  const handleAdminAddText = () => {
+    const newEl: CardElement = {
+      id: 'txt_' + Date.now(),
+      type: 'text',
+      x: 50,
+      y: 50,
+      rotation: 0,
+      zIndex: (canvasDesign.elements?.length || 0) + 1,
+      text: 'Click to edit message',
+      fontFamily: 'font-serif',
+      fontSize: 24,
+      color: '#1c1917',
+      align: 'center'
+    };
+    setCanvasDesign(prev => ({
+      ...prev,
+      elements: [...(prev.elements || []), newEl]
+    }));
+    setSelectedElementId(newEl.id);
+  };
+
+  const handleAdminAddSticker = (emojiOrSrc: string, isImage = false) => {
+    const newEl: CardElement = isImage ? {
+      id: 'img_' + Date.now(),
+      type: 'image',
+      x: 50,
+      y: 50,
+      width: 120,
+      height: 120,
+      src: emojiOrSrc,
+      rotation: 0,
+      zIndex: (canvasDesign.elements?.length || 0) + 1
+    } : {
+      id: 'stk_' + Date.now(),
+      type: 'sticker',
+      x: 50,
+      y: 50,
+      src: emojiOrSrc,
+      fontSize: 48,
+      rotation: 0,
+      zIndex: (canvasDesign.elements?.length || 0) + 1
+    };
+    setCanvasDesign(prev => ({
+      ...prev,
+      elements: [...(prev.elements || []), newEl]
+    }));
+    setSelectedElementId(newEl.id);
+    setShowStickerModal(false);
+  };
+
+  const handleAdminStickerFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      if (evt.target?.result) {
+        try {
+          const compressed = await compressImageBase64(evt.target.result as string, 500);
+          handleAdminAddSticker(compressed, true);
+        } catch {
+          handleAdminAddSticker(evt.target?.result as string, true);
+        }
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAdminBgImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      if (evt.target?.result) {
+        try {
+          const compressed = await compressImageBase64(evt.target.result as string, 1200);
+          setCanvasDesign(prev => ({ ...prev, backgroundImage: compressed }));
+        } catch {
+          setCanvasDesign(prev => ({ ...prev, backgroundImage: evt.target?.result as string }));
+        }
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   // --- OPEN TEMPLATE EDITOR STUDIO ---
   const openNewTemplateStudio = () => {
     setEditingTplId(null);
-    setTplTitle('');
+    setTplTitle('New Custom E-Card');
     setTplOccasion('birthday');
-    setTplTag('Featured');
-    setTplDesc('');
-    setTplBgColor('#ffffff');
-    setTplBgGradient(undefined);
-    setTplBgPattern(undefined);
-    setTplBgImage('');
+    setTplTag('Gallery Showcase');
+    setTplDesc('Handcrafted custom card design for gallery showcase');
     setTplMusic('birthday');
-    setTplHeadline('HAPPY BIRTHDAY!');
-    setTplHeadlineFont('font-serif');
-    setTplHeadlineColor('#1c1917');
-    setTplHeadlineSize(32);
-    setTplSubtext('Wishing you endless joy, warmth, and peace on your special day.');
-    setTplSubtextFont('font-sans');
-    setTplSubtextColor('#44403c');
-    setTplSubtextSize(16);
-    setTplStickers([]);
+    setPublishToGallery(true);
+
+    const initialDesign: CardDesign = {
+      occasion: 'birthday',
+      backgroundColor: '#fffdfa',
+      backgroundGradient: 'linear-gradient(135deg, #fffdfa, #f5efe6)',
+      aspectRatio: 'portrait',
+      musicTrack: 'birthday',
+      elements: [
+        {
+          id: 'txt_title_' + Date.now(),
+          type: 'text',
+          x: 50,
+          y: 28,
+          rotation: 0,
+          zIndex: 1,
+          text: 'HAPPY BIRTHDAY',
+          fontFamily: 'font-serif',
+          fontSize: 32,
+          color: '#1c1917',
+          align: 'center',
+          bold: true
+        },
+        {
+          id: 'txt_msg_' + Date.now(),
+          type: 'text',
+          x: 50,
+          y: 68,
+          rotation: 0,
+          zIndex: 2,
+          text: 'Wishing you endless joy, peace, and warmth on your special day.',
+          fontFamily: 'font-sans',
+          fontSize: 16,
+          color: '#44403c',
+          align: 'center'
+        },
+        {
+          id: 'stk_init_' + Date.now(),
+          type: 'sticker',
+          x: 50,
+          y: 48,
+          rotation: 0,
+          zIndex: 3,
+          src: '🎂',
+          fontSize: 48
+        }
+      ]
+    };
+
+    setCanvasDesign(initialDesign);
+    setSelectedElementId(null);
+    setShowEnvelopePreview(false);
     setTplStatus(null);
     setTplStudioOpen(true);
   };
@@ -791,108 +909,108 @@ export default function Admin() {
     setEditingTplId(tpl.id);
     setTplTitle(tpl.title || '');
     setTplOccasion(tpl.occasion || 'birthday');
-    setTplTag(tpl.tag || 'Custom');
+    setTplTag(tpl.tag || 'Gallery Showcase');
     setTplDesc(tpl.description || '');
-    setTplBgColor(tpl.design?.backgroundColor || '#ffffff');
-    setTplBgGradient(tpl.design?.backgroundGradient);
-    setTplBgPattern(tpl.design?.backgroundPattern);
-    setTplBgImage(tpl.design?.backgroundImage || '');
     setTplMusic(tpl.design?.musicTrack || 'birthday');
+    setPublishToGallery(galleryCards.some(g => g.id === tpl.id));
 
-    // Parse text elements from design if present
-    const elements = tpl.design?.elements || [];
-    const text1 = elements.find((e: any) => e.type === 'text' && e.id === 'tpl_txt_1') || elements[0];
-    const text2 = elements.find((e: any) => e.type === 'text' && e.id === 'tpl_txt_2') || elements[1];
-
-    if (text1) {
-      setTplHeadline(text1.text || 'HAPPY BIRTHDAY!');
-      setTplHeadlineFont(text1.fontFamily || 'font-serif');
-      setTplHeadlineColor(text1.color || '#1c1917');
-      setTplHeadlineSize(text1.fontSize || 32);
+    if (tpl.design && Array.isArray(tpl.design.elements)) {
+      setCanvasDesign({
+        occasion: (tpl.occasion || tpl.design.occasion || 'birthday') as any,
+        backgroundColor: tpl.design.backgroundColor || '#ffffff',
+        backgroundGradient: tpl.design.backgroundGradient,
+        backgroundPattern: tpl.design.backgroundPattern,
+        backgroundImage: tpl.design.backgroundImage,
+        aspectRatio: tpl.design.aspectRatio || 'portrait',
+        musicTrack: tpl.design.musicTrack || 'birthday',
+        elements: tpl.design.elements
+      });
+    } else {
+      setCanvasDesign({
+        occasion: (tpl.occasion || 'birthday') as any,
+        backgroundColor: '#ffffff',
+        aspectRatio: 'portrait',
+        musicTrack: 'birthday',
+        elements: [
+          {
+            id: 'txt_1',
+            type: 'text',
+            x: 50,
+            y: 35,
+            rotation: 0,
+            zIndex: 1,
+            text: tpl.title || 'Special Greeting',
+            fontFamily: 'font-serif',
+            fontSize: 32,
+            color: '#1c1917',
+            align: 'center',
+            bold: true
+          }
+        ]
+      });
     }
-    if (text2) {
-      setTplSubtext(text2.text || 'Wishing you joy and happiness.');
-      setTplSubtextFont(text2.fontFamily || 'font-sans');
-      setTplSubtextColor(text2.color || '#44403c');
-      setTplSubtextSize(text2.fontSize || 16);
-    }
 
-    // Parse image elements/stickers
-    const stickerElems = elements
-      .filter((e: any) => e.type === 'image' || e.type === 'sticker')
-      .map((e: any, idx: number) => ({
-        id: e.id || 'stk_' + idx,
-        imageSrc: e.imageSrc || e.src || '',
-        label: e.label || 'Sticker',
-        x: e.x ?? 50,
-        y: e.y ?? 50,
-        size: e.width || e.size || 80
-      }));
-    setTplStickers(stickerElems);
-
+    setSelectedElementId(null);
+    setShowEnvelopePreview(false);
     setTplStatus(null);
     setTplStudioOpen(true);
   };
 
-  // --- SAVE TEMPLATE ---
+  // --- ADD / REMOVE DIRECTLY TO PUBLIC GALLERY ---
+  const handleAddToGallery = async (cardObj: any) => {
+    const cardId = cardObj.id || 'card_gal_' + Date.now();
+    const payload = {
+      id: cardId,
+      title: cardObj.title || 'Showcase E-Card',
+      occasion: cardObj.occasion || 'birthday',
+      description: cardObj.description || 'Curated e-card in the public gallery',
+      tag: cardObj.tag || 'Gallery Showcase',
+      design: cardObj.design || canvasDesign,
+      createdAt: cardObj.createdAt || new Date().toISOString()
+    };
+
+    try {
+      await setDoc(doc(db, 'gallery_cards', cardId), payload);
+      setTplStatus({
+        type: 'success',
+        message: `Card "${payload.title}" successfully added to Public Gallery!`
+      });
+    } catch (err) {
+      console.error('Add to gallery error:', err);
+      setTplStatus({
+        type: 'error',
+        message: 'Failed to add card to Public Gallery.'
+      });
+    }
+  };
+
+  const handleRemoveFromGallery = async (cardId: string, title?: string) => {
+    if (!window.confirm(`Remove "${title || 'this card'}" from the Public Gallery?`)) return;
+    try {
+      await deleteDoc(doc(db, 'gallery_cards', cardId));
+      setTplStatus({
+        type: 'success',
+        message: 'Card removed from Public Gallery.'
+      });
+    } catch (err) {
+      console.error('Remove from gallery error:', err);
+      setTplStatus({
+        type: 'error',
+        message: 'Failed to remove card from Public Gallery.'
+      });
+    }
+  };
+
+  // --- SAVE TEMPLATE / GALLERY CARD ---
   const handleSaveTemplateStudio = async (e: React.FormEvent) => {
     e.preventDefault();
     setTplStatus(null);
 
-    const elementsArray: any[] = [
-      {
-        id: 'tpl_txt_1',
-        type: 'text',
-        x: 50,
-        y: 30,
-        rotation: 0,
-        zIndex: 1,
-        text: tplHeadline,
-        fontFamily: tplHeadlineFont,
-        fontSize: tplHeadlineSize,
-        color: tplHeadlineColor,
-        align: 'center',
-        bold: true
-      },
-      {
-        id: 'tpl_txt_2',
-        type: 'text',
-        x: 50,
-        y: 70,
-        rotation: 0,
-        zIndex: 2,
-        text: tplSubtext,
-        fontFamily: tplSubtextFont,
-        fontSize: tplSubtextSize,
-        color: tplSubtextColor,
-        align: 'center'
-      }
-    ];
-
-    // Add stickers to elements array
-    tplStickers.forEach((s) => {
-      elementsArray.push({
-        id: s.id,
-        type: 'image',
-        x: s.x,
-        y: s.y,
-        width: s.size,
-        height: s.size,
-        imageSrc: s.imageSrc,
-        label: s.label || 'Custom Sticker',
-        zIndex: 3
-      });
-    });
-
-    const designPayload = {
+    const designPayload: CardDesign = {
+      ...canvasDesign,
       occasion: tplOccasion as any,
-      backgroundColor: tplBgColor,
-      backgroundGradient: tplBgGradient,
-      backgroundPattern: tplBgPattern,
-      backgroundImage: tplBgImage || undefined,
-      aspectRatio: 'landscape',
-      musicTrack: tplMusic,
-      elements: elementsArray
+      title: tplTitle,
+      musicTrack: tplMusic
     };
 
     let savedOnFirestore = false;
@@ -901,7 +1019,7 @@ export default function Admin() {
       id: tplId,
       title: tplTitle,
       occasion: tplOccasion,
-      description: tplDesc || 'Custom card template created in Admin Studio',
+      description: tplDesc || 'Custom card design created in Admin Studio',
       tag: tplTag,
       design: designPayload,
       createdAt: new Date().toISOString()
@@ -909,7 +1027,11 @@ export default function Admin() {
 
     try {
       await setDoc(doc(db, 'templates', tplId), newTplObj);
-      await setDoc(doc(db, 'gallery_cards', tplId), newTplObj);
+      if (publishToGallery) {
+        await setDoc(doc(db, 'gallery_cards', tplId), newTplObj);
+      } else {
+        await deleteDoc(doc(db, 'gallery_cards', tplId)).catch(() => {});
+      }
       savedOnFirestore = true;
     } catch (fbErr) {
       console.warn('Firestore template save warning:', fbErr);
@@ -949,8 +1071,10 @@ export default function Admin() {
     setTplStatus({
       type: 'success',
       message: savedOnFirestore
-        ? (editingTplId ? 'Template updated successfully in Cloud Database worldwide!' : 'Template published successfully in Cloud Database worldwide!')
-        : 'Template saved successfully!'
+        ? (publishToGallery
+            ? 'Card saved and published directly to Public Gallery & Templates!'
+            : 'Card saved to Templates (not visible in public gallery).')
+        : 'Card saved successfully!'
     });
 
     setTimeout(() => {
@@ -1297,6 +1421,7 @@ export default function Admin() {
           {[
             { id: 'overview', label: 'System Overview', icon: Globe },
             { id: 'templates', label: 'Template Studio', icon: Layout },
+            { id: 'gallery', label: 'Public Gallery Cards', icon: Heart },
             { id: 'branding', label: 'Logo & Favicon Branding', icon: Palette },
             { id: 'elements', label: 'Elements & Stickers', icon: Smile },
             { id: 'admins', label: 'Admin Accounts', icon: Users },
@@ -1502,14 +1627,22 @@ export default function Admin() {
                         {/* Card Info Details */}
                         <div className="p-4 space-y-3">
                           <div>
-                            <div className="flex items-center justify-between mb-1">
-                              <h4 className="text-sm font-bold text-stone-900">{tpl.title}</h4>
-                              <span className="text-[10px] text-stone-400 font-mono">{tpl.tag || 'Custom'}</span>
+                            <div className="flex items-center justify-between mb-1 gap-2">
+                              <h4 className="text-sm font-bold text-stone-900 truncate">{tpl.title}</h4>
+                              {galleryCards.some((g: any) => g.id === tpl.id) ? (
+                                <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0 flex items-center gap-1">
+                                  <Check size={9} /> In Gallery
+                                </span>
+                              ) : (
+                                <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-stone-200/80 text-stone-600 shrink-0">
+                                  Template
+                                </span>
+                              )}
                             </div>
                             <p className="text-xs text-stone-500 line-clamp-2">{tpl.description}</p>
                           </div>
 
-                          <div className="pt-2 border-t border-stone-200/80 flex items-center justify-between">
+                          <div className="pt-2 border-t border-stone-200/80 flex items-center justify-between gap-1">
                             <button
                               onClick={() => openEditTemplateStudio(tpl)}
                               className="text-stone-700 hover:text-stone-950 text-xs font-bold flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-200/70 hover:bg-stone-200 transition cursor-pointer"
@@ -1518,12 +1651,30 @@ export default function Admin() {
                               <span>Edit Design</span>
                             </button>
 
+                            {galleryCards.some((g: any) => g.id === tpl.id) ? (
+                              <button
+                                onClick={() => handleRemoveFromGallery(tpl.id, tpl.title)}
+                                className="text-stone-600 hover:text-stone-900 text-[11px] font-bold flex items-center gap-1 px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 transition cursor-pointer"
+                                title="Remove from public showcase gallery"
+                              >
+                                <span>Remove</span>
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => handleAddToGallery(tpl)}
+                                className="text-amber-950 hover:text-amber-900 text-[11px] font-bold flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-300 hover:bg-amber-400 transition cursor-pointer shadow-2xs"
+                                title="Publish to public showcase gallery"
+                              >
+                                <Plus size={11} />
+                                <span>+ Add to Gallery</span>
+                              </button>
+                            )}
+
                             <button
                               onClick={() => handleDeleteTemplate(tpl.id)}
-                              className="text-rose-600 hover:text-rose-800 text-xs font-bold flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-rose-50 transition cursor-pointer"
+                              className="text-rose-600 hover:text-rose-800 text-xs font-bold flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-rose-50 transition cursor-pointer"
                             >
                               <Trash2 size={12} />
-                              <span>Delete</span>
                             </button>
                           </div>
                         </div>
@@ -1536,7 +1687,205 @@ export default function Admin() {
           </div>
         )}
 
-        {/* TAB 3: BRANDING (LOGO & FAVICON) */}
+        {/* TAB 3: PUBLIC GALLERY CARDS */}
+        {activeTab === 'gallery' && (
+          <div className="bg-white border border-stone-200 rounded-3xl p-6 shadow-sm space-y-6 animate-fadeIn">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-150 pb-4">
+              <div>
+                <h2 className="text-lg font-serif font-bold text-stone-900 flex items-center gap-2">
+                  <Heart size={20} className="text-rose-500 fill-rose-500" />
+                  <span>Public E-Card Gallery Manager</span>
+                </h2>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Manage cards displayed on the public showcase gallery. Add new cards, feature templates, or remove entries.
+                </p>
+              </div>
+              <button
+                onClick={openNewTemplateStudio}
+                className="px-5 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-bold shadow-md transition flex items-center gap-2 cursor-pointer shrink-0 active:scale-95"
+              >
+                <Plus size={16} />
+                <span>+ Design & Add Card to Gallery</span>
+              </button>
+            </div>
+
+            {/* Quick Stats & Search Bar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-stone-50/80 border border-stone-200/80 p-4 rounded-2xl">
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-bold text-stone-700 uppercase tracking-wider">
+                  Live Gallery Cards ({galleryCards.length})
+                </span>
+                <span className="text-[11px] bg-emerald-100 text-emerald-800 font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Synced with Firestore
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <div className="relative flex-1 sm:w-64">
+                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
+                  <input
+                    type="text"
+                    value={gallerySearch}
+                    onChange={(e) => setGallerySearch(e.target.value)}
+                    placeholder="Search gallery cards..."
+                    className="w-full pl-9 pr-3 py-1.5 bg-white border border-stone-200 rounded-xl text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+
+                <select
+                  value={galleryFilter}
+                  onChange={(e) => setGalleryFilter(e.target.value)}
+                  className="px-3 py-1.5 bg-white border border-stone-200 rounded-xl text-xs text-stone-900 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer"
+                >
+                  <option value="all">All Occasions</option>
+                  {OCCASIONS_LIST.map(occ => (
+                    <option key={occ.id} value={occ.id}>{occ.label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Gallery Cards Grid */}
+            {galleryCards.length === 0 ? (
+              <div className="p-12 rounded-3xl bg-stone-50 border border-dashed border-stone-300 text-center space-y-3">
+                <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-700 mx-auto flex items-center justify-center">
+                  <Heart size={24} />
+                </div>
+                <h4 className="text-sm font-bold text-stone-800">Public Gallery is Empty</h4>
+                <p className="text-xs text-stone-500 max-w-md mx-auto">
+                  There are currently no cards in the public showcase gallery. Click below to design a new card or add existing templates into the gallery.
+                </p>
+                <button
+                  onClick={openNewTemplateStudio}
+                  className="mt-2 px-4 py-2 rounded-xl bg-stone-900 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus size={14} className="text-amber-400" />
+                  <span>Add First Gallery Card</span>
+                </button>
+              </div>
+            ) : (
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-4 flex items-center justify-between">
+                  <span>Currently Live in Public Showcase ({galleryCards.length})</span>
+                  <span className="text-[11px] font-normal text-stone-400 lowercase">Visible on public gallery</span>
+                </h3>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {galleryCards
+                    .filter(item => {
+                      if (galleryFilter !== 'all' && item.occasion !== galleryFilter) return false;
+                      if (gallerySearch.trim()) {
+                        const q = gallerySearch.toLowerCase();
+                        return (item.title || '').toLowerCase().includes(q) || (item.description || '').toLowerCase().includes(q);
+                      }
+                      return true;
+                    })
+                    .map((item: any) => {
+                      const bgImg = item.design?.backgroundImage;
+                      const bgColor = item.design?.backgroundColor || '#ffffff';
+                      const elements = item.design?.elements || [];
+                      const headline = elements.find((e: any) => e.type === 'text' && e.id === 'tpl_txt_1')?.text || item.title;
+
+                      return (
+                        <div
+                          key={item.id}
+                          className="border border-stone-200/90 rounded-3xl bg-stone-50/60 hover:bg-white transition shadow-xs hover:shadow-md flex flex-col justify-between overflow-hidden group"
+                        >
+                          <div
+                            className="h-36 w-full relative p-4 flex flex-col justify-center items-center text-center bg-cover bg-center border-b border-stone-200/60"
+                            style={{
+                              backgroundColor: bgColor,
+                              backgroundImage: bgImg ? `url(${bgImg})` : undefined
+                            }}
+                          >
+                            {bgImg && <div className="absolute inset-0 bg-black/25 rounded-t-3xl" />}
+                            <span
+                              className={`relative z-10 font-serif font-bold text-base px-3 py-1 rounded-lg ${
+                                bgImg ? 'text-white drop-shadow-md' : 'text-stone-900'
+                              }`}
+                            >
+                              {headline}
+                            </span>
+                            <span className="absolute top-3 right-3 z-10 text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-950/90 text-emerald-300 backdrop-blur-xs uppercase tracking-wider flex items-center gap-1">
+                              <Check size={10} /> Live
+                            </span>
+                          </div>
+
+                          <div className="p-4 space-y-3">
+                            <div>
+                              <div className="flex items-center justify-between mb-1">
+                                <h4 className="text-sm font-bold text-stone-900">{item.title}</h4>
+                                <span className="text-[10px] text-stone-400 font-mono capitalize">{item.occasion}</span>
+                              </div>
+                              <p className="text-xs text-stone-500 line-clamp-2">{item.description}</p>
+                            </div>
+
+                            <div className="pt-2 border-t border-stone-200/80 flex items-center justify-between gap-1">
+                              <button
+                                onClick={() => openEditTemplateStudio(item)}
+                                className="text-stone-700 hover:text-stone-950 text-xs font-bold flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-200/70 hover:bg-stone-200 transition cursor-pointer"
+                              >
+                                <Edit2 size={12} className="text-amber-600" />
+                                <span>Edit Canvas</span>
+                              </button>
+
+                              <button
+                                onClick={() => handleRemoveFromGallery(item.id, item.title)}
+                                className="text-rose-600 hover:text-rose-800 text-xs font-bold flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-rose-50 transition cursor-pointer"
+                                title="Remove from public gallery"
+                              >
+                                <Trash2 size={12} />
+                                <span>Remove</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+
+            {/* Quick Add Section for Existing Templates not in Gallery */}
+            {siteConfig.templates.some((t: any) => !galleryCards.some((g: any) => g.id === t.id)) && (
+              <div className="pt-6 border-t border-stone-200 space-y-4">
+                <h3 className="text-sm font-serif font-bold text-stone-900 flex items-center gap-2">
+                  <Sparkles size={16} className="text-amber-600" />
+                  <span>Available Templates Not Yet in Gallery</span>
+                </h3>
+                <p className="text-xs text-stone-500">
+                  Click "+ Add into Gallery" on any template below to publish it into the public showcase gallery with 1 click.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  {siteConfig.templates
+                    .filter((t: any) => !galleryCards.some((g: any) => g.id === t.id))
+                    .map((tpl: any) => (
+                      <div
+                        key={tpl.id}
+                        className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-3"
+                      >
+                        <div className="truncate">
+                          <h4 className="text-xs font-bold text-stone-900 truncate">{tpl.title}</h4>
+                          <span className="text-[10px] text-stone-400 capitalize">{tpl.occasion}</span>
+                        </div>
+                        <button
+                          onClick={() => handleAddToGallery(tpl)}
+                          className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs font-bold transition flex items-center gap-1 cursor-pointer shrink-0 shadow-xs"
+                        >
+                          <Plus size={12} />
+                          <span>+ Add into Gallery</span>
+                        </button>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 4: BRANDING (LOGO & FAVICON) */}
         {activeTab === 'branding' && (
           <div className="bg-white border border-stone-200 rounded-3xl p-6 shadow-sm space-y-6 animate-fadeIn">
             <div>
@@ -1932,27 +2281,39 @@ export default function Admin() {
 
       </div>
 
-      {/* --- FULLSCREEN MODAL: VISUAL TEMPLATE DESIGN STUDIO --- */}
+      {/* --- FULLSCREEN MODAL: INTERACTIVE CARD DESIGN CANVAS STUDIO --- */}
       {tplStudioOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4 overflow-y-auto">
-          <div className="w-full max-w-5xl bg-white border border-stone-200 rounded-3xl p-6 shadow-2xl space-y-6 animate-fadeIn my-4 max-h-[92vh] overflow-y-auto">
+          <div className="w-full max-w-6xl bg-[#fffdfa] border border-stone-200 rounded-3xl p-4 sm:p-6 shadow-2xl space-y-5 animate-fadeIn my-4 max-h-[95vh] overflow-y-auto">
             
-            <div className="flex items-center justify-between border-b border-stone-200 pb-4">
+            {/* STUDIO HEADER */}
+            <div className="flex items-center justify-between border-b border-stone-200/80 pb-4">
               <div>
                 <h3 className="text-lg font-serif font-bold text-stone-900 flex items-center gap-2">
-                  <Layout size={22} className="text-amber-600" />
-                  <span>{editingTplId ? 'Edit Card Template Design' : 'Interactive Card Design Studio'}</span>
+                  <Layout size={20} className="text-amber-600" />
+                  <span>{editingTplId ? 'Edit Showcase Card Canvas' : 'Interactive Card Design Studio'}</span>
                 </h3>
-                <p className="text-xs text-stone-500">
-                  Upload custom background images, attach graphic stickers, edit headline fonts, and select music tracks.
+                <p className="text-xs text-stone-500 font-light">
+                  Design e-cards visually on the canvas to publish directly to the public showcase gallery.
                 </p>
               </div>
-              <button
-                onClick={() => setTplStudioOpen(false)}
-                className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center font-bold text-sm cursor-pointer transition"
-              >
-                ✕
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowEnvelopePreview(true)}
+                  className="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Eye size={14} className="text-amber-700" />
+                  <span>Test 3D Envelope Physics</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTplStudioOpen(false)}
+                  className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center font-bold text-sm cursor-pointer transition"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
 
             {tplStatus && (
@@ -1969,389 +2330,430 @@ export default function Admin() {
             )}
 
             <form onSubmit={handleSaveTemplateStudio} className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                
-                {/* LEFT COLUMN: DESIGN CONTROLS (7 Cols) */}
-                <div className="lg:col-span-7 space-y-5 text-xs">
-                  
-                  {/* METADATA SECTION */}
-                  <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
-                    <h4 className="font-bold uppercase tracking-wider text-[11px] text-stone-700 flex items-center gap-1.5">
-                      <FileText size={14} className="text-amber-600" />
-                      <span>Template Information</span>
-                    </h4>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-semibold text-stone-700 mb-1">Title</label>
-                        <input
-                          type="text"
-                          required
-                          value={tplTitle}
-                          onChange={(e) => setTplTitle(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-stone-900 focus:ring-2 focus:ring-amber-500"
-                          placeholder="e.g. Elegant Floral Birthday"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block font-semibold text-stone-700 mb-1">Occasion</label>
-                        <select
-                          value={tplOccasion}
-                          onChange={(e) => setTplOccasion(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-stone-900 focus:ring-2 focus:ring-amber-500"
-                        >
-                          {OCCASIONS_LIST.map((occ) => (
-                            <option key={occ.id} value={occ.id}>
-                              {occ.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-semibold text-stone-700 mb-1">Category Tag</label>
-                        <input
-                          type="text"
-                          value={tplTag}
-                          onChange={(e) => setTplTag(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-stone-900 focus:ring-2 focus:ring-amber-500"
-                          placeholder="e.g. Featured, Luxury, Floral"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block font-semibold text-stone-700 mb-1">Description</label>
-                        <input
-                          type="text"
-                          value={tplDesc}
-                          onChange={(e) => setTplDesc(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-stone-900 focus:ring-2 focus:ring-amber-500"
-                          placeholder="Short summary"
-                        />
-                      </div>
-                    </div>
+              
+              {/* TOP METADATA BAR */}
+              <div className="p-4 rounded-2xl bg-white border border-stone-200 shadow-2xs space-y-3 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Card Title</label>
+                    <input
+                      type="text"
+                      required
+                      value={tplTitle}
+                      onChange={(e) => setTplTitle(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-stone-900 font-medium focus:ring-2 focus:ring-amber-500"
+                      placeholder="e.g. Elegant Floral Birthday"
+                    />
                   </div>
 
-                  {/* BACKGROUND PHOTO & COLOR */}
-                  <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
-                    <h4 className="font-bold uppercase tracking-wider text-[11px] text-stone-700 flex items-center gap-1.5">
-                      <ImageIcon size={14} className="text-amber-600" />
-                      <span>Direct Background Image Upload & Colors</span>
-                    </h4>
-
-                    {/* Direct Image File Upload */}
-                    <div className="flex items-center gap-3">
-                      <label className="flex-1 px-4 py-2.5 rounded-xl border border-dashed border-amber-400 bg-amber-50/50 hover:bg-amber-100/60 text-amber-900 text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-xs">
-                        <Upload size={15} className="text-amber-600" />
-                        <span>Upload Background Photo File</span>
-                        <input type="file" accept="image/*" onChange={handleDirectBgUpload} className="hidden" />
-                      </label>
-
-                      {tplBgImage && (
-                        <button
-                          type="button"
-                          onClick={() => setTplBgImage('')}
-                          className="px-3 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-600 hover:text-stone-900 font-semibold cursor-pointer text-xs"
-                        >
-                          Clear Image
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Or URL input */}
-                    <div>
-                      <label className="block text-[11px] font-semibold text-stone-600 mb-1">
-                        Or Image URL
-                      </label>
-                      <input
-                        type="text"
-                        value={tplBgImage}
-                        onChange={(e) => setTplBgImage(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-mono text-[11px] text-stone-800"
-                        placeholder="https://images.unsplash.com/... or Data URL"
-                      />
-                    </div>
-
-                    {/* Background Color, Gradients & Pattern Studio */}
-                    <div className="pt-2 border-t border-stone-200">
-                      <label className="block text-[11px] font-bold text-stone-700 mb-2 uppercase tracking-wider font-mono">
-                        Template Theme, Hex Colors, Gradients & Grids
-                      </label>
-                      <ColorAndStyleStudio
-                        design={{
-                          occasion: tplOccasion as any,
-                          backgroundColor: tplBgColor,
-                          backgroundGradient: tplBgGradient,
-                          backgroundPattern: tplBgPattern,
-                          backgroundImage: tplBgImage,
-                          elements: []
-                        }}
-                        onChangeDesign={(updated) => {
-                          if (updated.backgroundColor !== undefined) setTplBgColor(updated.backgroundColor);
-                          if (updated.backgroundGradient !== undefined) setTplBgGradient(updated.backgroundGradient);
-                          if (updated.backgroundPattern !== undefined) setTplBgPattern(updated.backgroundPattern);
-                          if (updated.backgroundImage !== undefined) setTplBgImage(updated.backgroundImage || '');
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* STICKERS & GRAPHICS UPLOAD */}
-                  <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h4 className="font-bold uppercase tracking-wider text-[11px] text-stone-700 flex items-center gap-1.5">
-                        <Smile size={14} className="text-amber-600" />
-                        <span>Add Direct Stickers / Graphic Photos ({tplStickers.length})</span>
-                      </h4>
-                      <label className="px-3 py-1.5 rounded-xl bg-stone-900 text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs hover:bg-stone-800 transition">
-                        <Upload size={13} className="text-amber-400" />
-                        <span>Upload Sticker Image</span>
-                        <input type="file" accept="image/*" onChange={handleDirectStickerUpload} className="hidden" />
-                      </label>
-                    </div>
-
-                    {tplStickers.length === 0 ? (
-                      <p className="text-[11px] text-stone-500 italic">
-                        No graphic stickers added yet. Upload custom PNG/JPEG icons or logos to place directly on the card canvas.
-                      </p>
-                    ) : (
-                      <div className="flex items-center gap-3 overflow-x-auto pb-1">
-                        {tplStickers.map((stk, idx) => (
-                          <div
-                            key={stk.id}
-                            className="flex items-center gap-2 p-2 rounded-xl bg-white border border-stone-200 shrink-0 shadow-xs"
-                          >
-                            <img src={stk.imageSrc} alt="Sticker" className="w-8 h-8 object-contain" />
-                            <div className="text-[10px]">
-                              <p className="font-bold text-stone-800 truncate max-w-[80px]">{stk.label || `Sticker ${idx + 1}`}</p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setTplStickers((prev) => prev.filter((s) => s.id !== stk.id))}
-                              className="text-rose-500 hover:text-rose-700 p-1 font-bold"
-                            >
-                              ✕
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* TYPOGRAPHY & MESSAGE SECTION */}
-                  <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
-                    <h4 className="font-bold uppercase tracking-wider text-[11px] text-stone-700 flex items-center gap-1.5">
-                      <Type size={14} className="text-amber-600" />
-                      <span>Typography & Messages</span>
-                    </h4>
-
-                    {/* Headline Text */}
-                    <div className="space-y-2">
-                      <label className="block font-semibold text-stone-700">Headline Text</label>
-                      <input
-                        type="text"
-                        value={tplHeadline}
-                        onChange={(e) => setTplHeadline(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-bold text-stone-900"
-                      />
-                      <div className="grid grid-cols-3 gap-2">
-                        <select
-                          value={tplHeadlineFont}
-                          onChange={(e) => setTplHeadlineFont(e.target.value)}
-                          className="px-2 py-1.5 rounded-lg border border-stone-300 bg-white text-[11px]"
-                        >
-                          <option value="font-serif">Serif Elegant</option>
-                          <option value="font-sans">Modern Sans</option>
-                          <option value="font-mono">Classic Mono</option>
-                        </select>
-                        <input
-                          type="color"
-                          value={tplHeadlineColor}
-                          onChange={(e) => setTplHeadlineColor(e.target.value)}
-                          className="w-full h-8 rounded-lg cursor-pointer border border-stone-300 p-0.5"
-                        />
-                        <div className="flex items-center gap-1">
-                          <span className="text-[10px] text-stone-500">Size:</span>
-                          <input
-                            type="number"
-                            min={18}
-                            max={60}
-                            value={tplHeadlineSize}
-                            onChange={(e) => setTplHeadlineSize(Number(e.target.value))}
-                            className="w-16 px-2 py-1 rounded-lg border border-stone-300 text-[11px] text-center"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Subtext Message */}
-                    <div className="space-y-2 pt-2 border-t border-stone-200">
-                      <label className="block font-semibold text-stone-700">Subtext Message</label>
-                      <textarea
-                        rows={2}
-                        value={tplSubtext}
-                        onChange={(e) => setTplSubtext(e.target.value)}
-                        className="w-full p-2.5 rounded-xl border border-stone-300 bg-white text-stone-800"
-                      />
-                      <div className="grid grid-cols-3 gap-2">
-                        <select
-                          value={tplSubtextFont}
-                          onChange={(e) => setTplSubtextFont(e.target.value)}
-                          className="px-2 py-1.5 rounded-lg border border-stone-300 bg-white text-[11px]"
-                        >
-                          <option value="font-sans">Modern Sans</option>
-                          <option value="font-serif">Serif Elegant</option>
-                          <option value="font-mono">Classic Mono</option>
-                        </select>
-                        <input
-                          type="color"
-                          value={tplSubtextColor}
-                          onChange={(e) => setTplSubtextColor(e.target.value)}
-                          className="w-full h-8 rounded-lg cursor-pointer border border-stone-300 p-0.5"
-                        />
-                        <div className="flex items-center gap-1">
-                          <span className="text-[10px] text-stone-500">Size:</span>
-                          <input
-                            type="number"
-                            min={12}
-                            max={32}
-                            value={tplSubtextSize}
-                            onChange={(e) => setTplSubtextSize(Number(e.target.value))}
-                            className="w-16 px-2 py-1 rounded-lg border border-stone-300 text-[11px] text-center"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* MUSIC TRACK */}
-                  <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-                    <h4 className="font-bold uppercase tracking-wider text-[11px] text-stone-700 flex items-center gap-1.5">
-                      <Music size={14} className="text-amber-600" />
-                      <span>Audio Music Soundtrack</span>
-                    </h4>
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Occasion</label>
                     <select
-                      value={tplMusic}
-                      onChange={(e) => setTplMusic(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-medium"
+                      value={tplOccasion}
+                      onChange={(e) => setTplOccasion(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-stone-900 font-medium focus:ring-2 focus:ring-amber-500"
                     >
-                      {AUDIO_TRACKS.map((trk) => (
-                        <option key={trk.id} value={trk.id}>
-                          {trk.title} ({trk.category})
+                      {OCCASIONS_LIST.map((occ) => (
+                        <option key={occ.id} value={occ.id}>
+                          {occ.label}
                         </option>
                       ))}
                     </select>
                   </div>
 
-                </div>
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Category Tag</label>
+                    <input
+                      type="text"
+                      value={tplTag}
+                      onChange={(e) => setTplTag(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-stone-900 font-medium focus:ring-2 focus:ring-amber-500"
+                      placeholder="e.g. Gallery Showcase, Luxury"
+                    />
+                  </div>
 
-                {/* RIGHT COLUMN: LIVE CANVAS PREVIEW (5 Cols) */}
-                <div className="lg:col-span-5 space-y-4">
-                  <div className="sticky top-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-bold text-stone-900 uppercase tracking-wider flex items-center gap-1.5">
-                        <Eye size={15} className="text-amber-600" />
-                        <span>Live Card Studio Preview</span>
-                      </h4>
-                      <span className="text-[10px] bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full font-bold">
-                        1:1 Realtime Canvas
-                      </span>
-                    </div>
-
-                    {/* LIVE CANVAS CONTAINER */}
-                    <div
-                      className="w-full aspect-[4/3] rounded-3xl p-6 shadow-xl relative overflow-hidden border-2 border-stone-300 flex flex-col justify-between items-center text-center transition-all"
-                      style={{
-                        backgroundColor: tplBgColor,
-                        background: tplBgImage
-                          ? `url(${tplBgImage}) center/cover`
-                          : tplBgGradient || tplBgColor
-                      }}
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Audio Soundtrack</label>
+                    <select
+                      value={tplMusic}
+                      onChange={(e) => setTplMusic(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-stone-900 font-medium focus:ring-2 focus:ring-amber-500"
                     >
-                      {/* Pattern Overlay */}
-                      {tplBgPattern && tplBgPattern !== 'none' && (
-                        <div className={`absolute inset-0 pointer-events-none pattern-${tplBgPattern}`} />
-                      )}
-
-                      {/* Dark overlay if photo is background */}
-                      {tplBgImage && <div className="absolute inset-0 bg-black/25 pointer-events-none" />}
-
-                      {/* Headline */}
-                      <div className="z-10 mt-4 w-full px-2">
-                        <h2
-                          className={`${tplHeadlineFont} font-bold transition-all drop-shadow-xs`}
-                          style={{
-                            color: tplHeadlineColor,
-                            fontSize: `${Math.min(tplHeadlineSize, 28)}px`,
-                            lineHeight: 1.2
-                          }}
-                        >
-                          {tplHeadline}
-                        </h2>
-                      </div>
-
-                      {/* Stickers / Image Graphics */}
-                      {tplStickers.length > 0 && (
-                        <div className="z-10 flex items-center justify-center gap-3 my-2 flex-wrap max-w-full">
-                          {tplStickers.map((s) => (
-                            <img
-                              key={s.id}
-                              src={s.imageSrc}
-                              alt="Sticker"
-                              className="object-contain drop-shadow-md"
-                              style={{ width: `${s.size}px`, height: `${s.size}px` }}
-                            />
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Subtext Message */}
-                      <div className="z-10 mb-4 w-full px-3">
-                        <p
-                          className={`${tplSubtextFont} font-medium leading-relaxed transition-all drop-shadow-xs`}
-                          style={{
-                            color: tplSubtextColor,
-                            fontSize: `${Math.min(tplSubtextSize, 16)}px`
-                          }}
-                        >
-                          {tplSubtext}
-                        </p>
-                      </div>
-
-                      {/* Footer Badge */}
-                      <div className="z-10 absolute bottom-2 right-3 text-[9px] font-mono text-stone-400 opacity-70">
-                        PreciousWishes Template
-                      </div>
-                    </div>
-
-                    {/* Action Buttons */}
-                    <div className="pt-2 flex items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setTplStudioOpen(false)}
-                        className="flex-1 py-3 rounded-2xl border border-stone-300 text-stone-700 hover:bg-stone-100 font-bold text-xs cursor-pointer text-center"
-                      >
-                        Cancel
-                      </button>
-
-                      <button
-                        type="submit"
-                        className="flex-2 py-3 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs shadow-lg transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
-                      >
-                        <CheckCircle2 size={16} className="text-amber-400" />
-                        <span>{editingTplId ? 'Save Template Changes' : 'Publish Custom Template'}</span>
-                      </button>
-                    </div>
-
+                      {AUDIO_TRACKS.map((trk) => (
+                        <option key={trk.id} value={trk.id}>
+                          {trk.title}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
+                <div>
+                  <label className="block font-bold text-stone-700 mb-1">Gallery Description</label>
+                  <input
+                    type="text"
+                    value={tplDesc}
+                    onChange={(e) => setTplDesc(e.target.value)}
+                    className="w-full px-3 py-1.5 rounded-xl border border-stone-300 bg-white text-stone-800 text-xs"
+                    placeholder="Short summary displayed on public gallery cards"
+                  />
+                </div>
+
+                {/* Option to Publish directly to Gallery */}
+                <div className="pt-2 border-t border-stone-200/80 flex items-center justify-between flex-wrap gap-2">
+                  <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={publishToGallery}
+                      onChange={(e) => setPublishToGallery(e.target.checked)}
+                      className="w-4 h-4 text-amber-600 rounded border-stone-300 focus:ring-amber-500 cursor-pointer"
+                    />
+                    <span className="font-bold text-stone-800 text-xs">
+                      Publish directly into Public E-Card Gallery (Visible on /gallery page)
+                    </span>
+                  </label>
+
+                  {publishToGallery ? (
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300/80 flex items-center gap-1">
+                      <Sparkles size={11} className="text-amber-600" />
+                      Will be published to Gallery
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-500 border border-stone-200">
+                      Save to Templates Only
+                    </span>
+                  )}
+                </div>
               </div>
+
+              {/* INTERACTIVE CANVAS TOOLBAR */}
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-stone-100 rounded-2xl border border-stone-200/80 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleAdminAddText}
+                    className="px-3 py-2 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-stone-900 font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                  >
+                    <Type size={14} className="text-amber-600" />
+                    <span>+ Add Text</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowStickerModal(true)}
+                    className="px-3 py-2 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-stone-900 font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                  >
+                    <Smile size={14} className="text-amber-600" />
+                    <span>+ Add Sticker</span>
+                  </button>
+
+                  <label className="px-3 py-2 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-stone-900 font-bold flex items-center gap-1.5 transition cursor-pointer shadow-2xs">
+                    <Upload size={14} className="text-amber-600" />
+                    <span>Upload BG Photo</span>
+                    <input type="file" accept="image/*" onChange={handleAdminBgImageUpload} className="hidden" />
+                  </label>
+
+                  {canvasDesign.backgroundImage && (
+                    <button
+                      type="button"
+                      onClick={() => setCanvasDesign(prev => ({ ...prev, backgroundImage: undefined }))}
+                      className="px-2.5 py-1.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-semibold transition cursor-pointer"
+                    >
+                      Clear BG Image
+                    </button>
+                  )}
+                </div>
+
+                {/* Aspect Ratio Selector */}
+                <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-stone-200">
+                  <span className="text-[10px] font-mono font-bold uppercase text-stone-400 px-2">Ratio:</span>
+                  {(['portrait', 'landscape', 'square'] as const).map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setCanvasDesign(prev => ({ ...prev, aspectRatio: r }))}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold capitalize transition cursor-pointer ${
+                        canvasDesign.aspectRatio === r
+                          ? 'bg-amber-400 text-stone-950 shadow-2xs'
+                          : 'text-stone-600 hover:bg-stone-100'
+                      }`}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* CANVAS WORKSPACE & COLOR CONTROLS */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                {/* CENTER CANVAS WORKSPACE (8 cols) */}
+                <div className="lg:col-span-8 space-y-4">
+                  <div className="w-full max-w-lg mx-auto shadow-xl rounded-2xl overflow-hidden border border-stone-200/80 bg-white">
+                    <CardWorkspace
+                      design={canvasDesign}
+                      onUpdateDesign={setCanvasDesign}
+                      selectedElementId={selectedElementId}
+                      onSelectElement={setSelectedElementId}
+                    />
+                  </div>
+                  <p className="text-[11px] text-center text-stone-400 font-sans italic">
+                    Click text or stickers to position, rotate, resize, or edit directly on canvas.
+                  </p>
+                </div>
+
+                {/* RIGHT COLUMN CONTROLS (4 cols) */}
+                <div className="lg:col-span-4 space-y-4 text-xs">
+                  
+                  {/* SELECTED ELEMENT INSPECTOR */}
+                  {selectedElementId ? (() => {
+                    const selectedElem = canvasDesign.elements?.find(e => e.id === selectedElementId);
+                    if (!selectedElem) return null;
+
+                    return (
+                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-3 shadow-2xs animate-fadeIn">
+                        <div className="flex items-center justify-between border-b border-stone-200 pb-2">
+                          <span className="font-bold uppercase tracking-wider text-[11px] text-stone-800 flex items-center gap-1.5">
+                            <Sliders size={13} className="text-amber-600" />
+                            <span>Selected Element</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCanvasDesign(prev => ({
+                                ...prev,
+                                elements: prev.elements.filter(e => e.id !== selectedElementId)
+                              }));
+                              setSelectedElementId(null);
+                            }}
+                            className="text-rose-600 hover:text-rose-800 font-bold p-1 transition cursor-pointer flex items-center gap-1"
+                          >
+                            <Trash2 size={13} />
+                            <span>Delete</span>
+                          </button>
+                        </div>
+
+                        {selectedElem.type === 'text' && (
+                          <div className="space-y-3">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-stone-700 mb-1">Text Content</label>
+                              <input
+                                type="text"
+                                value={selectedElem.text || ''}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setCanvasDesign(prev => ({
+                                    ...prev,
+                                    elements: prev.elements.map(el => el.id === selectedElementId ? { ...el, text: val } : el)
+                                  }));
+                                }}
+                                className="w-full px-3 py-2 rounded-xl border border-stone-300 font-bold text-stone-900"
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <label className="block text-[11px] font-semibold text-stone-700 mb-1">Font Family</label>
+                                <select
+                                  value={selectedElem.fontFamily || 'font-serif'}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setCanvasDesign(prev => ({
+                                      ...prev,
+                                      elements: prev.elements.map(el => el.id === selectedElementId ? { ...el, fontFamily: val } : el)
+                                    }));
+                                  }}
+                                  className="w-full px-2 py-1.5 rounded-lg border border-stone-300 bg-white"
+                                >
+                                  {FONTS_LIST.map(f => (
+                                    <option key={f.id} value={f.id}>{f.label}</option>
+                                  ))}
+                                </select>
+                              </div>
+
+                              <div>
+                                <label className="block text-[11px] font-semibold text-stone-700 mb-1">Text Color</label>
+                                <input
+                                  type="color"
+                                  value={selectedElem.color || '#1c1917'}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setCanvasDesign(prev => ({
+                                      ...prev,
+                                      elements: prev.elements.map(el => el.id === selectedElementId ? { ...el, color: val } : el)
+                                    }));
+                                  }}
+                                  className="w-full h-8 rounded-lg border border-stone-300 cursor-pointer p-0.5"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 pt-1">
+                              <span className="text-[11px] font-semibold text-stone-700">Font Size ({selectedElem.fontSize || 24}px):</span>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCanvasDesign(prev => ({
+                                      ...prev,
+                                      elements: prev.elements.map(el => el.id === selectedElementId ? { ...el, fontSize: Math.max(12, (el.fontSize || 24) - 2) } : el)
+                                    }));
+                                  }}
+                                  className="px-2 py-1 bg-stone-100 hover:bg-stone-200 border border-stone-300 rounded font-bold"
+                                >
+                                  -
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCanvasDesign(prev => ({
+                                      ...prev,
+                                      elements: prev.elements.map(el => el.id === selectedElementId ? { ...el, fontSize: Math.min(64, (el.fontSize || 24) + 2) } : el)
+                                    }));
+                                  }}
+                                  className="px-2 py-1 bg-stone-100 hover:bg-stone-200 border border-stone-300 rounded font-bold"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {(selectedElem.type === 'sticker' || selectedElem.type === 'image') && (
+                          <div className="space-y-3">
+                            <p className="text-[11px] text-stone-500 italic">
+                              Drag on canvas to position. Rotate handle to tilt graphic.
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })() : (
+                    <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 text-stone-500 text-center">
+                      <p className="text-xs italic">Select any text or sticker on the canvas to inspect & edit properties.</p>
+                    </div>
+                  )}
+
+                  {/* BACKGROUND THEME STUDIO */}
+                  <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-3 shadow-2xs">
+                    <h4 className="font-bold uppercase tracking-wider text-[11px] text-stone-800 flex items-center gap-1.5">
+                      <Palette size={14} className="text-amber-600" />
+                      <span>Theme, Background & Color Studio</span>
+                    </h4>
+
+                    <ColorAndStyleStudio
+                      design={canvasDesign}
+                      onChangeDesign={(updated) => {
+                        setCanvasDesign(prev => ({ ...prev, ...updated }));
+                      }}
+                    />
+                  </div>
+
+                </div>
+
+              </div>
+
+              {/* BOTTOM ACTIONS */}
+              <div className="pt-4 border-t border-stone-200 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setTplStudioOpen(false)}
+                  className="px-5 py-3 rounded-2xl border border-stone-300 text-stone-700 hover:bg-stone-100 font-bold text-xs cursor-pointer transition"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="px-6 py-3 rounded-2xl bg-stone-950 hover:bg-stone-900 text-white font-bold text-xs shadow-lg transition active:scale-95 flex items-center gap-2 cursor-pointer"
+                >
+                  <CheckCircle2 size={16} className="text-amber-400" />
+                  <span>{editingTplId ? 'Save Card Changes to Gallery' : 'Publish Card to Gallery & Showcase'}</span>
+                </button>
+              </div>
+
             </form>
 
+          </div>
+        </div>
+      )}
+
+      {/* STICKER PICKER MODAL */}
+      {showStickerModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md bg-white border border-stone-200 rounded-3xl p-6 shadow-2xl space-y-4 animate-fadeIn max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+              <h3 className="text-base font-serif font-bold text-stone-900 flex items-center gap-2">
+                <Smile size={18} className="text-amber-600" />
+                <span>Add Graphic Sticker or Photo</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowStickerModal(false)}
+                className="text-stone-400 hover:text-stone-700 font-bold text-lg cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Custom File Upload */}
+            <label className="w-full py-3 px-4 rounded-2xl border border-dashed border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-2xs">
+              <Upload size={16} className="text-amber-600" />
+              <span>Upload Custom Image Sticker</span>
+              <input type="file" accept="image/*" onChange={handleAdminStickerFileUpload} className="hidden" />
+            </label>
+
+            <div className="border-t border-stone-200 pt-3 space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500 font-mono">Preset Emojis & Graphic Icons</p>
+              <div className="grid grid-cols-6 gap-2">
+                {STICKERS_GALLERY.map((stk) => (
+                  <button
+                    key={stk.id}
+                    type="button"
+                    onClick={() => handleAdminAddSticker(stk.emoji)}
+                    className="p-3 rounded-2xl bg-stone-50 hover:bg-stone-100 text-2xl flex items-center justify-center transition border border-stone-200/60 cursor-pointer"
+                  >
+                    {stk.emoji}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3D ENVELOPE PHYSICS SIMULATION MODAL */}
+      {showEnvelopePreview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
+          <div className="w-full max-w-2xl bg-[#fffdfa] border border-stone-200 rounded-3xl p-6 sm:p-8 space-y-6 relative max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex justify-between items-center border-b border-stone-200/60 pb-4">
+              <div>
+                <h3 className="text-base font-bold font-serif text-stone-950">3D Envelope Physics Simulation</h3>
+                <p className="text-xs text-stone-500 font-light">Test how recipients will experience opening this card</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowEnvelopePreview(false)}
+                className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center text-sm font-bold transition cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="py-2">
+              <CardOpeningSimulation design={canvasDesign} />
+            </div>
+
+            <div className="pt-4 border-t border-stone-200/60 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowEnvelopePreview(false)}
+                className="rounded-xl border border-stone-200 bg-stone-100 hover:bg-stone-200 px-5 py-2 text-xs font-bold text-stone-800 transition cursor-pointer"
+              >
+                Return to Editor Canvas
+              </button>
+            </div>
           </div>
         </div>
       )}
