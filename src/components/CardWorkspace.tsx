@@ -22,7 +22,8 @@ import {
   AlignRight,
   Sliders,
   Plus,
-  Minus
+  Minus,
+  Crop
 } from 'lucide-react';
 import { CardDesign, CardElement } from '../types';
 import { FONTS_LIST, TEXT_GRADIENTS, RATIO_PROFILES } from '../constants';
@@ -30,6 +31,7 @@ import EmojiImage from './EmojiImage';
 import ColorSpectrumPicker from './ColorSpectrumPicker';
 import { buildTextStyle } from '../utils';
 import { RatioIcon } from './RatioIcon';
+import { CropImageModal } from './CropImageModal';
 
 interface CardWorkspaceProps {
   design: CardDesign;
@@ -56,6 +58,24 @@ export default function CardWorkspace({
   const [openTextOptionsId, setOpenTextOptionsId] = useState<string | null>(null);
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
   const [floatingTextTab, setFloatingTextTab] = useState<'font' | 'effects'>('font');
+  const [croppingImageEl, setCroppingImageEl] = useState<CardElement | null>(null);
+
+  const handleApplyImageCrop = (croppedDataUrl: string, width?: number, height?: number) => {
+    if (!croppingImageEl || !onUpdateDesign) return;
+    const updatedElements = design.elements.map((item) => {
+      if (item.id === croppingImageEl.id) {
+        return {
+          ...item,
+          src: croppedDataUrl,
+          width: width || item.width,
+          height: height || item.height
+        };
+      }
+      return item;
+    });
+    onUpdateDesign({ ...design, elements: updatedElements }, true);
+    setCroppingImageEl(null);
+  };
 
   const longPressTimerRef = useRef<Record<string, NodeJS.Timeout>>({});
 
@@ -696,6 +716,93 @@ export default function CardWorkspace({
         </div>
       )}
 
+      {/* DOCKED ACTIVE ELEMENT CONTROLS BAR (Always 100% visible & accessible across all aspect ratios) */}
+      {!readOnly && selectedElementId && (() => {
+        const selEl = design.elements.find((e) => e.id === selectedElementId);
+        if (!selEl) return null;
+
+        return (
+          <div className="w-full bg-stone-900 text-white p-2 sm:px-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-2 shadow-md border border-stone-700 animate-fadeIn select-none">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-amber-400 text-stone-950 font-mono">
+                {selEl.type === 'image' ? 'Photo' : selEl.type === 'text' ? 'Text' : 'Sticker'}
+              </span>
+              <span className="text-xs text-stone-300 font-medium truncate max-w-[120px] sm:max-w-[200px]">
+                {selEl.type === 'text' ? `"${selEl.text?.slice(0, 18) || 'Text'}"` : selEl.type === 'image' ? 'Image Layer' : `Sticker ${selEl.src || ''}`}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {selEl.type === 'image' && (
+                <button
+                  type="button"
+                  onClick={() => setCroppingImageEl(selEl)}
+                  className="px-3 py-1 bg-amber-400 hover:bg-amber-300 text-stone-950 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition active:scale-95"
+                  title="Crop and adjust photo dimensions"
+                >
+                  <Crop size={13} className="text-stone-950" />
+                  <span>Crop Image</span>
+                </button>
+              )}
+
+              {selEl.type === 'text' && (
+                <button
+                  type="button"
+                  onClick={() => setOpenTextOptionsId(openTextOptionsId === selEl.id ? null : selEl.id)}
+                  className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
+                    openTextOptionsId === selEl.id ? 'bg-amber-400 text-stone-950' : 'bg-stone-800 hover:bg-stone-700 text-stone-200'
+                  }`}
+                  title="Open font and styling options"
+                >
+                  <Type size={13} />
+                  <span>Text Options</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => handleBringToFront(selEl.id)}
+                className="px-2.5 py-1 bg-stone-800 hover:bg-stone-700 text-stone-200 hover:text-white rounded-xl text-xs font-medium flex items-center gap-1 cursor-pointer transition"
+                title="Bring to Front"
+              >
+                <BringToFront size={12} className="text-amber-400" />
+                <span className="hidden sm:inline">Front</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSendToBack(selEl.id)}
+                className="px-2.5 py-1 bg-stone-800 hover:bg-stone-700 text-stone-200 hover:text-white rounded-xl text-xs font-medium flex items-center gap-1 cursor-pointer transition"
+                title="Send to Back"
+              >
+                <SendToBack size={12} className="text-amber-400" />
+                <span className="hidden sm:inline">Back</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleDuplicateElement(selEl.id)}
+                className="px-2.5 py-1 bg-stone-800 hover:bg-stone-700 text-stone-200 hover:text-white rounded-xl text-xs font-medium flex items-center gap-1 cursor-pointer transition"
+                title="Duplicate Element"
+              >
+                <Copy size={12} />
+                <span className="hidden sm:inline">Duplicate</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleDeleteElement(selEl.id)}
+                className="px-2.5 py-1 bg-rose-600/90 hover:bg-rose-600 text-white rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer transition"
+                title="Delete Element"
+              >
+                <Trash2 size={12} />
+                <span className="hidden sm:inline">Delete</span>
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* FULL WIDTH CANVAS CONTAINER (FITS SCREEN, MAINTAINS EXACT RATIO) */}
       <div className="w-full max-w-4xl mx-auto flex flex-col items-center">
         <div 
@@ -1050,14 +1157,29 @@ export default function CardWorkspace({
               const selEl = design.elements.find((e) => e.id === selectedElementId);
               if (!selEl) return null;
 
-              // Clamp horizontal position percentage so control bar (approx 280-320px) never overflows left/right canvas edges
-              const leftPct = Math.max(26, Math.min(74, selEl.x));
+              // Calculate boundaries with ratio awareness (Landscape 800w, Portrait 500w, Square 600w)
+              const cardW = profile.editorWidth;
+              const cardH = profile.editorHeight;
+              const isPortrait = currentRatio === 'portrait';
+              
+              // Approx half width of toolbar in pixels
+              const minPaddingPx = isPortrait ? 110 : 140;
+              const currentXPx = (selEl.x / 100) * cardW;
+              const clampedXPx = Math.max(minPaddingPx, Math.min(cardW - minPaddingPx, currentXPx));
+              const leftPct = (clampedXPx / cardW) * 100;
 
-              // Determine Y position: if element is near bottom (selEl.y > 65%), place control bar above element, else below
-              const isNearBottom = selEl.y > 65 || (selEl.height && selEl.height >= 220);
-              const topPct = isNearBottom 
-                ? Math.max(8, selEl.y - 14)
-                : Math.min(92, selEl.y + 14);
+              // Determine Y position: if element is near bottom, place control bar above element, else below
+              const currentYPx = (selEl.y / 100) * cardH;
+              const elHeight = selEl.height || (selEl.fontSize ? selEl.fontSize * 1.5 : 40);
+              const isNearBottom = currentYPx > cardH * 0.62 || currentYPx + elHeight / 2 + 35 > cardH;
+              
+              let targetYPx: number;
+              if (isNearBottom) {
+                targetYPx = Math.max(30, currentYPx - elHeight / 2 - 25);
+              } else {
+                targetYPx = Math.min(cardH - 30, currentYPx + elHeight / 2 + 25);
+              }
+              const topPct = (targetYPx / cardH) * 100;
 
               return (
                 <div
@@ -1069,8 +1191,25 @@ export default function CardWorkspace({
                     top: `${topPct}%`,
                     transform: 'translate(-50%, -50%)',
                   }}
-                  className="absolute bg-stone-900/95 backdrop-blur-md border border-stone-700/80 rounded-xl px-2.5 py-1.5 flex items-center gap-2 text-white z-[9990] shadow-2xl whitespace-nowrap animate-fadeIn"
+                  className="absolute bg-stone-900/95 backdrop-blur-md border border-stone-700/80 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 sm:gap-2 text-white z-[9990] shadow-2xl whitespace-nowrap animate-fadeIn select-none"
                 >
+                  {selEl.type === 'image' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCroppingImageEl(selEl);
+                        }}
+                        className="px-2.5 py-1 bg-amber-400 hover:bg-amber-300 text-stone-950 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer shadow-xs active:scale-95 transition"
+                        title="Crop Image"
+                      >
+                        <Crop size={11} className="text-stone-950" />
+                        <span>Crop</span>
+                      </button>
+                      <div className="w-[1px] h-3 bg-stone-700" />
+                    </>
+                  )}
                   {selEl.type === 'text' && (
                     <>
                       <button
@@ -1095,7 +1234,7 @@ export default function CardWorkspace({
                     title="Bring to Front"
                   >
                     <BringToFront size={11} className="text-amber-400" />
-                    <span>Front</span>
+                    <span className="hidden sm:inline">Front</span>
                   </button>
                   <button
                     type="button"
@@ -1104,7 +1243,7 @@ export default function CardWorkspace({
                     title="Send to Back"
                   >
                     <SendToBack size={11} className="text-amber-400" />
-                    <span>Back</span>
+                    <span className="hidden sm:inline">Back</span>
                   </button>
                   <div className="w-[1px] h-3 bg-stone-700" />
                   <button
@@ -1114,7 +1253,7 @@ export default function CardWorkspace({
                     title="Duplicate Element"
                   >
                     <Copy size={11} />
-                    <span>Duplicate</span>
+                    <span className="hidden sm:inline">Duplicate</span>
                   </button>
                   <button
                     type="button"
@@ -1588,6 +1727,14 @@ export default function CardWorkspace({
           </div>
         </div>
       </div>
+
+      {/* CROP IMAGE MODAL */}
+      <CropImageModal
+        isOpen={Boolean(croppingImageEl)}
+        onClose={() => setCroppingImageEl(null)}
+        imageSrc={croppingImageEl?.src || ''}
+        onApplyCrop={handleApplyImageCrop}
+      />
 
     </div>
   );

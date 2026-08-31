@@ -213,14 +213,22 @@ export default function App() {
     return (
       <div id="preciouswishes_receiver_app" className="min-h-screen text-[#4b2a33] flex flex-col font-sans selection:bg-amber-100 bg-[#fffdfa] overflow-x-hidden relative">
         
-        {/* Minimalist Top Bar for Recipient */}
-        <header className="absolute top-0 left-0 right-0 bg-white/80 backdrop-blur-md border-b border-stone-100 py-2.5 px-4 flex items-center justify-center z-40 transition-all select-none">
-          <div className="flex items-center gap-2">
+        {/* Minimalist Top Bar for Recipient with direct redirect to original website */}
+        <header className="absolute top-0 left-0 right-0 bg-white/90 backdrop-blur-md border-b border-stone-100 py-2.5 px-4 flex items-center justify-center z-40 transition-all select-none shadow-2xs">
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              window.location.href = window.location.origin + window.location.pathname.split('?')[0];
+            }}
+            className="flex items-center gap-2 group hover:opacity-85 transition cursor-pointer p-1 rounded-xl"
+            title="Go to PreciousWishes Homepage"
+          >
             <CatHeartLogo size={30} />
-            <span className="text-sm font-semibold tracking-tight text-stone-950 font-serif">
+            <span className="text-sm font-semibold tracking-tight text-stone-950 font-serif group-hover:text-amber-600 transition-colors">
               PreciousWishes
             </span>
-          </div>
+          </a>
         </header>
 
         <main className="flex-1 w-full max-w-4xl mx-auto p-4 pt-20 sm:p-6 sm:pt-24 md:p-8 md:pt-28 flex flex-col items-center justify-center animate-fadeIn">
@@ -231,6 +239,21 @@ export default function App() {
           ) : (
             <CardOpeningSimulation design={design} onUpdateDesign={setDesign} readOnly={true} />
           )}
+
+          {/* Direct CTA back to main app */}
+          <div className="mt-8 text-center">
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                window.location.href = window.location.origin + window.location.pathname.split('?')[0];
+              }}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-stone-50 text-stone-800 text-xs font-bold shadow-xs border border-stone-200 hover:border-amber-400 transition cursor-pointer"
+            >
+              <CatHeartLogo size={18} />
+              <span>Create your own card on PreciousWishes &rarr;</span>
+            </a>
+          </div>
         </main>
 
         {/* CUSTOM ALERT WARNING MODAL FOR RECEIVING VIEW */}
