@@ -219,7 +219,7 @@ export default function App() {
             href="/"
             onClick={(e) => {
               e.preventDefault();
-              window.location.href = window.location.origin + window.location.pathname.split('?')[0];
+              window.location.href = window.location.origin + '/';
             }}
             className="flex items-center gap-2 group hover:opacity-85 transition cursor-pointer p-1 rounded-xl"
             title="Go to PreciousWishes Homepage"
@@ -246,7 +246,7 @@ export default function App() {
               href="/"
               onClick={(e) => {
                 e.preventDefault();
-                window.location.href = window.location.origin + window.location.pathname.split('?')[0];
+                window.location.href = window.location.origin + '/';
               }}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-stone-50 text-stone-800 text-xs font-bold shadow-xs border border-stone-200 hover:border-amber-400 transition cursor-pointer"
             >

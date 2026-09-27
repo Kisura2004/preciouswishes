@@ -11,8 +11,20 @@ interface EmojiImageProps {
 // Memory cache for inlined SVG content to prevent double fetching
 const svgCache: Record<string, string> = {};
 
-export default function EmojiImage({ emoji, className, style }: EmojiImageProps) {
+export default function EmojiImage({ emoji, className, alt, style }: EmojiImageProps) {
   const [svgContent, setSvgContent] = useState<string>('');
+
+  if (emoji && (emoji.startsWith('data:') || emoji.startsWith('http'))) {
+    return (
+      <img 
+        src={emoji} 
+        alt={alt || 'Custom stamp'} 
+        className={`${className || ''} object-contain pointer-events-none select-none`}
+        style={style}
+        crossOrigin={emoji.startsWith('data:') ? undefined : 'anonymous'}
+      />
+    );
+  }
 
   useEffect(() => {
     const url = getEmojiSvgUrl(emoji);

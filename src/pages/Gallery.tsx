@@ -1,238 +1,271 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, ArrowRight, Music, Tag, PlusCircle, ShieldCheck, RefreshCw, Heart, Gift } from 'lucide-react';
-import { db, collection, getDocs, onSnapshot } from '../lib/firebase';
+import { Eye, ArrowRight, Music, Tag, PlusCircle, Heart, Search, Sparkles, SlidersHorizontal, X } from 'lucide-react';
+import { db, collection, onSnapshot } from '../lib/firebase';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';
 import CardOpeningSimulation from '../components/CardOpeningSimulation';
+import { GalleryCardThumbnail } from '../components/GalleryCardThumbnail';
+import { CURATED_GALLERY_SHOWCASE, GalleryShowcaseCard } from '../data/galleryShowcase';
 import { CardDesign } from '../types';
-
-export interface GalleryItem {
-  id: string;
-  title: string;
-  occasion: string;
-  description: string;
-  tag: string;
-  design: CardDesign;
-  createdAt?: string;
-}
 
 export default function Gallery() {
   const navigate = useNavigate();
-  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(() => {
-    try {
-      const cached = localStorage.getItem('preciouswishes_gallery_cache');
-      return cached ? JSON.parse(cached) : [];
-    } catch (_) {
-      return [];
-    }
-  });
+  const [firestoreItems, setFirestoreItems] = useState<GalleryShowcaseCard[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedPreviewCard, setSelectedPreviewCard] = useState<CardDesign | null>(null);
   const [activeFilter, setActiveFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
 
   useDocumentMetadata({
     title: "Curated E-Card Gallery | PreciousWishes",
-    description: "Explore our collection of handcrafted digital e-cards. Experience physical envelope opening physics, customized typography, and peaceful soundscapes.",
-    keywords: "ecard gallery, digital greeting cards, e-card showcase, birthday card gallery, digital wish gallery"
+    description: "Explore handcrafted digital e-cards featuring warm cozy aesthetics, physical envelope opening physics, customized typography, and peaceful soundscapes.",
+    keywords: "ecard gallery, digital greeting cards, e-card showcase, birthday card gallery, cozy digital wishes"
   });
 
   useEffect(() => {
-    // Realtime Firestore Listener for Gallery Cards
-    const unsub = onSnapshot(collection(db, 'gallery_cards'), (snapshot) => {
-      const items: GalleryItem[] = [];
-      snapshot.forEach((doc) => {
-        const data = doc.data();
-        if (data && data.id) {
-          items.push({
-            id: data.id,
-            title: data.title || 'Untitled Card',
-            occasion: data.occasion || 'anniversary',
-            description: data.description || '',
-            tag: data.tag || 'Showcase Card',
-            design: {
-              ...data.design,
-              aspectRatio: 'portrait' as const
-            },
-            createdAt: data.createdAt
-          });
-        }
-      });
-      
-      // Sort newest first
-      items.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    // Listen for any community or user-saved gallery cards in Firestore
+    const unsub = onSnapshot(
+      collection(db, 'gallery_cards'),
+      (snapshot) => {
+        const items: GalleryShowcaseCard[] = [];
+        snapshot.forEach((doc) => {
+          const data = doc.data();
+          if (data && data.id) {
+            items.push({
+              id: data.id,
+              title: data.title || 'Untitled Card',
+              occasion: data.occasion || 'anniversary',
+              description: data.description || '',
+              tag: data.tag || 'Community Card',
+              cozyNote: data.cozyNote || 'Custom crafted card',
+              design: {
+                ...data.design,
+                aspectRatio: data.design?.aspectRatio || 'portrait',
+              },
+              createdAt: data.createdAt,
+            });
+          }
+        });
 
-      setGalleryItems(items);
-      localStorage.setItem('preciouswishes_gallery_cache', JSON.stringify(items));
-      setLoading(false);
-    }, (err) => {
-      console.warn('Gallery Firestore realtime error:', err);
-      setLoading(false);
-    });
+        // Sort newest first
+        items.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        setFirestoreItems(items);
+        setLoading(false);
+      },
+      (err) => {
+        console.warn('Gallery Firestore realtime error (using curated showcase):', err);
+        setLoading(false);
+      }
+    );
 
     return () => unsub();
   }, []);
+
+  // Merge Curated Studio cards with Firestore cards (avoiding duplicates by id)
+  const allGalleryItems = useMemo(() => {
+    const firestoreIds = new Set(firestoreItems.map((item) => item.id));
+    const uniqueCurated = CURATED_GALLERY_SHOWCASE.filter((item) => !firestoreIds.has(item.id));
+    return [...firestoreItems, ...uniqueCurated];
+  }, [firestoreItems]);
 
   const categories = [
     { id: 'all', label: 'All Showcases' },
     { id: 'anniversary', label: 'Anniversary & Romance' },
     { id: 'birthday', label: 'Birthdays' },
-    { id: 'thankyou', label: 'Thank You' },
-    { id: 'wedding', label: 'Weddings' },
-    { id: 'christmas', label: 'Holidays' }
+    { id: 'thankyou', label: 'Thank You & Gratitude' },
+    { id: 'wedding', label: 'Weddings & Vows' },
+    { id: 'christmas', label: 'Holidays & Winter' },
   ];
 
-  const filteredItems = activeFilter === 'all'
-    ? galleryItems
-    : galleryItems.filter(item => item.occasion === activeFilter);
+  const filteredItems = useMemo(() => {
+    return allGalleryItems.filter((item) => {
+      const matchesCategory = activeFilter === 'all' || item.occasion === activeFilter;
+      const q = searchQuery.trim().toLowerCase();
+      const matchesSearch =
+        !q ||
+        item.title.toLowerCase().includes(q) ||
+        item.tag.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q) ||
+        item.cozyNote.toLowerCase().includes(q);
+      return matchesCategory && matchesSearch;
+    });
+  }, [allGalleryItems, activeFilter, searchQuery]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12 font-sans select-none animate-fadeIn">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-10 font-sans select-none animate-fadeIn text-stone-900">
       
-      {/* HEADER HERO */}
+      {/* HERO SECTION */}
       <div className="text-center space-y-4 max-w-2xl mx-auto">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-3.5 py-1 text-[10px] font-mono font-bold uppercase tracking-widest text-stone-600 border border-stone-200">
-          <Heart size={12} className="text-amber-500" />
-          <span>Curated E-Card Collection</span>
+        <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 border border-amber-200/80 px-4 py-1 text-[11px] font-mono font-bold uppercase tracking-widest text-amber-900 shadow-2xs">
+          <Heart size={12} className="text-amber-600 fill-amber-500" />
+          <span>Warm & Cozy Studio Showcase</span>
         </div>
+        
         <h1 className="text-4xl sm:text-5xl font-extralight tracking-tight text-stone-900 leading-tight">
-          E-Card <span className="font-serif italic font-light text-stone-950">Gallery</span>
+          E-Card <span className="font-serif italic font-normal text-stone-950">Gallery</span>
         </h1>
-        <p className="text-sm font-light text-stone-500 leading-relaxed">
-          Explore our collection of handcrafted digital e-cards. Every card features physical envelope opening physics, rich typography, and gentle musical soundscapes.
+        
+        <p className="text-sm font-light text-stone-600 leading-relaxed max-w-xl mx-auto">
+          Explore our collection of handcrafted digital cards designed in our card studio. Each creation features tactile envelope physics, custom typography, and peaceful synthesized soundscapes.
         </p>
+
+        {/* Quick Action CTA */}
+        <div className="pt-2 flex items-center justify-center gap-3">
+          <Link
+            to="/create"
+            className="inline-flex items-center gap-2 rounded-full bg-stone-950 hover:bg-stone-850 text-white px-5 py-2.5 text-xs font-bold transition-all duration-200 shadow-sm hover:shadow-md active:scale-95 cursor-pointer"
+          >
+            <PlusCircle size={14} className="text-amber-400" />
+            <span>Open Card Studio</span>
+          </Link>
+          <Link
+            to="/templates"
+            className="inline-flex items-center gap-2 rounded-full bg-white hover:bg-stone-50 border border-stone-200 text-stone-700 px-5 py-2.5 text-xs font-bold transition duration-200 shadow-2xs cursor-pointer"
+          >
+            <span>Browse All Presets</span>
+          </Link>
+        </div>
       </div>
 
-      {/* CATEGORY FILTERS */}
-      {galleryItems.length > 0 && (
-        <div className="flex flex-wrap justify-center items-center gap-2 border-b border-stone-200/60 pb-6">
-          {categories.map(cat => (
-            <button
-              key={cat.id}
-              onClick={() => setActiveFilter(cat.id)}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition duration-150 cursor-pointer ${
-                activeFilter === cat.id
-                  ? 'bg-stone-950 text-white shadow-xs'
-                  : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-50 hover:text-stone-900'
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* SEARCH & CATEGORY FILTER BAR */}
+      <div className="space-y-4 pt-2">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-stone-200 shadow-2xs">
+          
+          {/* Category Chips */}
+          <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto scrollbar-none pb-1 sm:pb-0">
+            {categories.map((cat) => {
+              const count =
+                cat.id === 'all'
+                  ? allGalleryItems.length
+                  : allGalleryItems.filter((i) => i.occasion === cat.id).length;
 
-      {/* GALLERY GRID OR EMPTY STATE */}
-      {loading ? (
-        <div className="text-center py-20 space-y-4">
-          <RefreshCw size={24} className="animate-spin mx-auto text-amber-500" />
-          <p className="text-xs text-stone-400 font-mono">Loading gallery showcase...</p>
-        </div>
-      ) : galleryItems.length === 0 ? (
-        /* CLEAN EMPTY STATE */
-        <div className="max-w-md mx-auto bg-white border border-stone-200/80 rounded-3xl p-8 sm:p-10 text-center space-y-6 shadow-xs my-8">
-          <div className="h-16 w-16 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto text-amber-600">
-            <Gift size={28} />
-          </div>
-          <div className="space-y-2">
-            <h3 className="text-xl font-serif font-bold text-stone-950">No Gallery Cards Added Yet</h3>
-            <p className="text-xs text-stone-500 font-light leading-relaxed">
-              Explore our template collection or create your own custom greeting card.
-            </p>
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => setActiveFilter(cat.id)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all duration-150 cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                    activeFilter === cat.id
+                      ? 'bg-stone-950 text-white shadow-xs'
+                      : 'bg-stone-100 hover:bg-stone-200/80 text-stone-700'
+                  }`}
+                >
+                  <span>{cat.label}</span>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                    activeFilter === cat.id ? 'bg-stone-800 text-amber-300' : 'bg-stone-200/80 text-stone-600'
+                  }`}>
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
-            <Link
-              to="/create"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-stone-950 hover:bg-stone-900 text-white px-6 py-3 text-xs font-bold transition cursor-pointer shadow-xs"
-            >
-              <PlusCircle size={14} className="text-amber-400" />
-              <span>Create Your Own Card</span>
-            </Link>
-            <Link
-              to="/templates"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-800 px-6 py-3 text-xs font-bold transition cursor-pointer"
-            >
-              <Eye size={14} />
-              <span>Browse Templates</span>
-            </Link>
+          {/* Search Box */}
+          <div className="relative w-full sm:w-64 shrink-0">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by theme, keyword..."
+              className="w-full pl-8 pr-8 py-1.5 bg-stone-50 border border-stone-200 rounded-full text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400/50 transition"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-0.5 cursor-pointer"
+              >
+                <X size={13} />
+              </button>
+            )}
           </div>
         </div>
-      ) : filteredItems.length === 0 ? (
-        <div className="text-center py-16 text-xs text-stone-400 font-light">
-          No showcase cards found in category "{categories.find(c => c.id === activeFilter)?.label}".
+      </div>
+
+      {/* SHOWCASE CARDS GRID */}
+      {filteredItems.length === 0 ? (
+        <div className="max-w-md mx-auto bg-white border border-stone-200 rounded-3xl p-8 text-center space-y-4 shadow-xs my-8">
+          <p className="text-sm font-medium text-stone-700">No cards matched your filter.</p>
+          <p className="text-xs text-stone-500 font-light">
+            Try resetting your search query or choosing another occasion.
+          </p>
+          <button
+            onClick={() => {
+              setActiveFilter('all');
+              setSearchQuery('');
+            }}
+            className="px-4 py-2 rounded-full bg-stone-900 text-white text-xs font-bold cursor-pointer hover:bg-stone-800 transition"
+          >
+            Reset Filters
+          </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredItems.map(item => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 sm:gap-8">
+          {filteredItems.map((item) => (
             <div
               key={item.id}
-              className="group bg-white border border-stone-200/80 rounded-3xl p-6 flex flex-col justify-between hover:border-amber-400/80 hover:shadow-[0_12px_32px_rgba(0,0,0,0.04)] transition-all duration-300 relative overflow-hidden"
+              className="group bg-white border border-stone-200/90 rounded-3xl p-5 flex flex-col justify-between hover:border-amber-400 hover:shadow-lg transition-all duration-300 relative overflow-hidden space-y-4"
             >
-              <div className="space-y-4">
-                {/* Header meta */}
-                <div className="flex justify-between items-center text-[10px] font-mono text-stone-400">
-                  <span className="inline-flex items-center gap-1 bg-stone-100 border border-stone-200 px-2.5 py-0.5 rounded-full text-stone-700 font-bold uppercase">
-                    <Tag size={9} />
+              <div className="space-y-3.5">
+                {/* Header Tag and Soundscape Badge */}
+                <div className="flex justify-between items-center text-[10px] font-mono text-stone-500">
+                  <span className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 rounded-full text-amber-900 font-bold uppercase tracking-tight">
+                    <Tag size={9} className="text-amber-600" />
                     <span>{item.tag}</span>
                   </span>
-                  <span className="inline-flex items-center gap-1 text-stone-500 capitalize">
-                    <Music size={10} className="text-amber-500" />
+                  <span className="inline-flex items-center gap-1 text-stone-500 capitalize font-medium">
+                    <Music size={10} className="text-amber-600" />
                     <span>{item.design?.musicTrack || 'Acoustic'} Soundscape</span>
                   </span>
                 </div>
 
-                {/* Title & description */}
+                {/* Title & Cozy Note */}
                 <div>
-                  <h3 className="text-lg font-serif font-bold text-stone-950 group-hover:text-amber-700 transition">
+                  <h3 className="text-lg font-serif font-bold text-stone-950 group-hover:text-amber-700 transition-colors">
                     {item.title}
                   </h3>
-                  {item.description && (
-                    <p className="text-xs text-stone-500 font-light mt-1 leading-relaxed line-clamp-2">
-                      {item.description}
+                  {item.cozyNote && (
+                    <p className="text-xs text-stone-500 font-light mt-1 line-clamp-2 leading-relaxed">
+                      {item.cozyNote}
                     </p>
                   )}
                 </div>
 
-                {/* Visual Card Frame */}
-                <div
+                {/* Rich Thumbnail with Visible Card Art */}
+                <GalleryCardThumbnail
+                  design={item.design}
+                  title={item.title}
                   onClick={() => setSelectedPreviewCard(item.design)}
-                  className="w-full aspect-[5/7] max-h-72 rounded-2xl border border-stone-200 p-4 flex flex-col justify-center items-center text-center cursor-pointer relative overflow-hidden shadow-inner group-hover:scale-[1.01] transition-transform duration-300"
-                  style={{
-                    background: item.design?.backgroundImage
-                      ? `url('${item.design.backgroundImage}') center/cover`
-                      : (item.design?.backgroundGradient || item.design?.backgroundColor || '#fffdfa')
-                  }}
-                >
-                  <div className="absolute inset-0 bg-black/10 group-hover:bg-black/0 transition duration-300" />
-                  <div className="relative z-10 space-y-1 p-3 rounded-xl bg-white/90 backdrop-blur-xs border border-stone-200/80 shadow-md max-w-[85%]">
-                    <p className="text-xs font-serif font-bold text-stone-900 line-clamp-1">
-                      {item.title}
-                    </p>
-                    <p className="text-[10px] text-stone-500 font-sans italic">
-                      Click to test envelope preview
-                    </p>
-                  </div>
-                </div>
+                />
+
+                {/* Description snippet */}
+                {item.description && (
+                  <p className="text-[11px] text-stone-500 font-light line-clamp-2 leading-relaxed">
+                    {item.description}
+                  </p>
+                )}
               </div>
 
-              {/* Actions */}
-              <div className="pt-6 border-t border-stone-100 mt-6 flex items-center gap-2">
+              {/* Action Buttons */}
+              <div className="pt-4 border-t border-stone-100 flex items-center gap-2">
                 <button
+                  type="button"
                   onClick={() => setSelectedPreviewCard(item.design)}
                   className="flex-1 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 py-2.5 px-3 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Eye size={13} />
-                  <span>Open Preview</span>
+                  <Eye size={13} className="text-stone-600" />
+                  <span>Envelope Preview</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => {
                     sessionStorage.setItem('preciouswishes_custom_design', JSON.stringify(item.design));
                     navigate('/create');
                   }}
-                  className="flex-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 py-2.5 px-3 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+                  className="flex-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 py-2.5 px-3 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs hover:shadow-xs active:scale-95"
                 >
-                  <span>Customize</span>
+                  <span>Customize in Studio</span>
                   <ArrowRight size={13} />
                 </button>
               </div>
@@ -241,16 +274,17 @@ export default function Gallery() {
         </div>
       )}
 
-      {/* FULLSCREEN INTERACTIVE PREVIEW MODAL */}
+      {/* FULLSCREEN INTERACTIVE 3D PREVIEW MODAL */}
       {selectedPreviewCard && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-2xl bg-[#fffdfa] border border-stone-200 rounded-3xl p-6 sm:p-8 space-y-6 relative max-h-[90vh] overflow-y-auto shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/80 p-4 backdrop-blur-md animate-fadeIn">
+          <div className="w-full max-w-2xl bg-[#fffdfa] border border-stone-200 rounded-3xl p-6 sm:p-8 space-y-6 relative max-h-[92vh] overflow-y-auto shadow-2xl">
             <div className="flex justify-between items-center border-b border-stone-200/60 pb-4">
               <div>
                 <h3 className="text-base font-bold font-serif text-stone-950">Interactive Showcase Preview</h3>
                 <p className="text-xs text-stone-500 font-light">Experience 3D envelope opening & audio soundscape</p>
               </div>
               <button
+                type="button"
                 onClick={() => setSelectedPreviewCard(null)}
                 className="rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 p-2 text-xs font-bold transition cursor-pointer"
               >
@@ -258,28 +292,35 @@ export default function Gallery() {
               </button>
             </div>
 
-            <div className="flex justify-center items-center py-4">
+            <div className="flex justify-center items-center py-2">
               <CardOpeningSimulation design={selectedPreviewCard} readOnly={true} />
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-stone-100">
-              <button
-                onClick={() => setSelectedPreviewCard(null)}
-                className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-bold text-stone-600 hover:bg-stone-50 transition cursor-pointer"
-              >
-                Close Window
-              </button>
-              <button
-                onClick={() => {
-                  sessionStorage.setItem('preciouswishes_custom_design', JSON.stringify(selectedPreviewCard));
-                  setSelectedPreviewCard(null);
-                  navigate('/create');
-                }}
-                className="rounded-xl bg-amber-400 hover:bg-amber-300 px-5 py-2 text-xs font-bold text-stone-950 transition cursor-pointer flex items-center gap-1.5"
-              >
-                <span>Customize This Card</span>
-                <ArrowRight size={12} />
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-stone-200/70">
+              <div className="text-[11px] text-stone-500 font-light">
+                Want to personalize this card with your own words and photos?
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedPreviewCard(null)}
+                  className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-bold text-stone-600 hover:bg-stone-50 transition cursor-pointer"
+                >
+                  Close Window
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sessionStorage.setItem('preciouswishes_custom_design', JSON.stringify(selectedPreviewCard));
+                    setSelectedPreviewCard(null);
+                    navigate('/create');
+                  }}
+                  className="rounded-xl bg-amber-400 hover:bg-amber-300 px-5 py-2 text-xs font-bold text-stone-950 transition cursor-pointer flex items-center gap-1.5 shadow-2xs hover:shadow-xs active:scale-95"
+                >
+                  <span>Customize in Card Studio</span>
+                  <ArrowRight size={13} />
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -288,4 +329,3 @@ export default function Gallery() {
     </div>
   );
 }
-

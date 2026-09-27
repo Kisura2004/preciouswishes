@@ -2,7 +2,7 @@ import React from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Star, Calendar, Heart, FileText, ArrowLeft, Copy, Check } from 'lucide-react';
 import { OCCASIONS_LIST, TEMPLATES_PRESETS } from '../constants';
-import EmojiImage from '../components/EmojiImage';
+import { OccasionIcon } from '../components/OccasionIcon';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';
 
 interface CategoryDetails {
@@ -273,10 +273,11 @@ export default function TemplateCategory() {
 
       {/* HERO SECTION */}
       <section className="space-y-6 text-center sm:text-left flex flex-col sm:flex-row items-center gap-8 border-b border-stone-200/50 pb-12">
-        <div className="h-20 w-20 rounded-3xl bg-stone-50 border border-stone-150 flex items-center justify-center shrink-0 shadow-sm">
-          <EmojiImage
-            emoji={occasionData.icon}
-            className="h-11 w-11 pointer-events-none select-none"
+        <div className="h-20 w-20 rounded-3xl bg-amber-50 border border-amber-200/60 flex items-center justify-center shrink-0 shadow-sm">
+          <OccasionIcon
+            id={occId}
+            size={36}
+            className="text-amber-700 pointer-events-none select-none"
           />
         </div>
         

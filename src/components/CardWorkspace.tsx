@@ -23,7 +23,12 @@ import {
   Sliders,
   Plus,
   Minus,
-  Crop
+  Crop,
+  Cake,
+  ZoomIn,
+  ZoomOut,
+  Hand,
+  Check
 } from 'lucide-react';
 import { CardDesign, CardElement } from '../types';
 import { FONTS_LIST, TEXT_GRADIENTS, RATIO_PROFILES } from '../constants';
@@ -32,6 +37,7 @@ import ColorSpectrumPicker from './ColorSpectrumPicker';
 import { buildTextStyle } from '../utils';
 import { RatioIcon } from './RatioIcon';
 import { CropImageModal } from './CropImageModal';
+import { HelpTooltip } from './HelpTooltip';
 
 interface CardWorkspaceProps {
   design: CardDesign;
@@ -40,6 +46,10 @@ interface CardWorkspaceProps {
   onSelectElement?: (id: string | null) => void;
   readOnly?: boolean;
   onRequestBackgroundTab?: () => void;
+  onRequestCakesTab?: () => void;
+  hideToolbar?: boolean;
+  userZoom?: number;
+  onZoomChange?: (newZoom: number) => void;
 }
 
 export default function CardWorkspace({
@@ -48,12 +58,72 @@ export default function CardWorkspace({
   selectedElementId = null,
   onSelectElement,
   readOnly = false,
-  onRequestBackgroundTab
+  onRequestBackgroundTab,
+  onRequestCakesTab,
+  hideToolbar = false,
+  userZoom,
+  onZoomChange
 }: CardWorkspaceProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const gestureHistorySavedRef = useRef<boolean>(false);
-  const [scale, setScale] = useState<number>(1);
+  const currentRatio = design.aspectRatio || 'portrait';
+  const profile = RATIO_PROFILES[currentRatio] || RATIO_PROFILES.portrait || RATIO_PROFILES.landscape;
+
+  // Zoom management (syncs with userZoom prop if provided or manages internal state)
+  const [internalZoom, setInternalZoom] = useState<number>(userZoom ?? 1);
+  const activeZoom = userZoom ?? internalZoom;
+
+  const handleSetZoom = (newZoom: number | ((prev: number) => number)) => {
+    const resolved = typeof newZoom === 'function' ? newZoom(activeZoom) : newZoom;
+    const clamped = Math.max(0.4, Math.min(3.0, Number(resolved.toFixed(2))));
+    if (onZoomChange) {
+      onZoomChange(clamped);
+    } else {
+      setInternalZoom(clamped);
+    }
+  };
+
+  // Canvas Pan & Hand Tool State
+  const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState<boolean>(false);
+  const [isPanToolActive, setIsPanToolActive] = useState<boolean>(false);
+  const [isSpacePressed, setIsSpacePressed] = useState<boolean>(false);
+  const [showZoomMenu, setShowZoomMenu] = useState<boolean>(false);
+
+  const panStartRef = useRef<{ clientX: number; clientY: number; startPanX: number; startPanY: number; moved: boolean }>({
+    clientX: 0,
+    clientY: 0,
+    startPanX: 0,
+    startPanY: 0,
+    moved: false
+  });
+
+  const touchStartRef = useRef<{
+    dist: number;
+    initialZoom: number;
+    midX: number;
+    midY: number;
+    initialPanX: number;
+    initialPanY: number;
+  } | null>(null);
+
+  // Auto recenter view on aspect ratio change
+  useEffect(() => {
+    setPanOffset({ x: 0, y: 0 });
+  }, [design.aspectRatio]);
+
+  const [scale, setScale] = useState<number>(() => {
+    if (typeof window !== 'undefined') {
+      const isMobile = window.innerWidth < 1024;
+      const availW = (isMobile ? window.innerWidth : window.innerWidth - 420) - 24;
+      const availH = (isMobile ? window.innerHeight * 0.42 : window.innerHeight * 0.78) - 24;
+      const edW = (RATIO_PROFILES[design.aspectRatio || 'portrait'] || RATIO_PROFILES.portrait).editorWidth;
+      const edH = (RATIO_PROFILES[design.aspectRatio || 'portrait'] || RATIO_PROFILES.portrait).editorHeight;
+      return Math.max(0.18, Math.min(1.15, Math.min(availW / edW, availH / edH)));
+    }
+    return 0.5;
+  });
   const [clipboardElement, setClipboardElement] = useState<CardElement | null>(null);
   const [openTextOptionsId, setOpenTextOptionsId] = useState<string | null>(null);
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
@@ -103,23 +173,114 @@ export default function CardWorkspace({
   const activeTextEl = design.elements.find((e) => e.id === openTextOptionsId);
   const [snapLines, setSnapLines] = useState<{ x: boolean; y: boolean }>({ x: false, y: false });
 
-  const currentRatio = design.aspectRatio || 'landscape';
-  const profile = RATIO_PROFILES[currentRatio] || RATIO_PROFILES.landscape;
-
-  // Dynamically scale the fixed size layout space to perfectly preserve proportions on any device width
+  // Dynamically scale the fixed size layout space to perfectly preserve proportions on any device width and height
   useEffect(() => {
     if (!containerRef.current) return;
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const containerWidth = entry.contentRect.width;
-        if (containerWidth > 0 && profile.editorWidth > 0) {
-          setScale(containerWidth / profile.editorWidth);
+    const updateScale = () => {
+      if (!containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const w = containerRef.current.clientWidth || rect.width;
+      const h = containerRef.current.clientHeight || rect.height;
+      if (w <= 0 || h <= 0) return;
+
+      // Provide generous breathing room on mobile and desktop so the entire card,
+      // white border, shadow, handles, and rotation handle never touch or cut off at edges
+      const isMobile = w < 640;
+      const padX = isMobile ? 32 : 48;
+      const padY = isMobile ? 36 : 48;
+
+      const availW = Math.max(80, w - padX);
+      const availH = Math.max(80, h - padY);
+
+      const fitW = availW / profile.editorWidth;
+      const fitH = availH / profile.editorHeight;
+      const autoFit = Math.min(fitW, fitH, 1.15);
+      const targetScale = Math.max(0.18, Math.min(4.0, autoFit * activeZoom));
+
+      setScale(targetScale);
+    };
+
+    updateScale();
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(containerRef.current);
+    window.addEventListener('resize', updateScale);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updateScale);
+    };
+  }, [profile.editorWidth, profile.editorHeight, activeZoom, design.aspectRatio]);
+
+  // Spacebar pan toggle & Zoom keyboard shortcuts (Ctrl + / -, Ctrl 0)
+  useEffect(() => {
+    if (readOnly) return;
+
+    const handleKeyEvt = (e: KeyboardEvent) => {
+      const activeTag = document.activeElement?.tagName?.toLowerCase();
+      if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select' || editingTextId) {
+        return;
+      }
+
+      if (e.code === 'Space' && !e.repeat) {
+        e.preventDefault();
+        setIsSpacePressed(true);
+      }
+
+      if (e.ctrlKey || e.metaKey) {
+        if (e.key === '=' || e.key === '+') {
+          e.preventDefault();
+          handleSetZoom(prev => Math.min(3.0, Number((prev + 0.25).toFixed(2))));
+        } else if (e.key === '-') {
+          e.preventDefault();
+          handleSetZoom(prev => Math.max(0.4, Number((prev - 0.25).toFixed(2))));
+        } else if (e.key === '0') {
+          e.preventDefault();
+          handleSetZoom(1.0);
+          setPanOffset({ x: 0, y: 0 });
         }
       }
-    });
-    observer.observe(containerRef.current);
-    return () => observer.disconnect();
-  }, [profile.editorWidth]);
+    };
+
+    const handleKeyRelease = (e: KeyboardEvent) => {
+      if (e.code === 'Space') {
+        setIsSpacePressed(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyEvt);
+    window.addEventListener('keyup', handleKeyRelease);
+    return () => {
+      window.removeEventListener('keydown', handleKeyEvt);
+      window.removeEventListener('keyup', handleKeyRelease);
+    };
+  }, [editingTextId, activeZoom, readOnly]);
+
+  // Mouse wheel: Ctrl/Cmd + Wheel to zoom in/out, wheel to pan when zoomed in
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || readOnly) return;
+
+    const handleWheelEvt = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.15 : 0.85;
+        handleSetZoom(prev => {
+          const next = prev * factor;
+          return Math.max(0.4, Math.min(3.0, Number(next.toFixed(2))));
+        });
+      } else if (activeZoom > 1.05 || panOffset.x !== 0 || panOffset.y !== 0) {
+        e.preventDefault();
+        setPanOffset(prev => ({
+          x: prev.x - e.deltaX,
+          y: prev.y - e.deltaY
+        }));
+      }
+    };
+
+    container.addEventListener('wheel', handleWheelEvt, { passive: false });
+    return () => {
+      container.removeEventListener('wheel', handleWheelEvt);
+    };
+  }, [activeZoom, panOffset, readOnly]);
   
   // Dragging state
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -130,17 +291,7 @@ export default function CardWorkspace({
     elY: 50
   });
 
-  // Touch Pinch gesture state for phone pinch-in/pinch-out & rotate
-  const touchPinchRef = useRef<{
-    initialDist: number;
-    initialAngle: number;
-    initialFontSize: number;
-    initialWidth: number;
-    initialHeight: number;
-    initialRotation: number;
-  } | null>(null);
-
-  type HandleType = 'tl' | 'tr' | 'bl' | 'br' | 'ml' | 'mr' | 'mt' | 'mb' | 'rotate';
+  type HandleType = 'tl' | 'tr' | 'bl' | 'br' | 'rotate';
 
   const interactionRef = useRef<{
     mode: 'resize' | 'rotate' | null;
@@ -331,62 +482,23 @@ export default function CardWorkspace({
       }
 
       if (mode === 'resize') {
-        const isCorner = handle === 'tl' || handle === 'tr' || handle === 'bl' || handle === 'br';
+        // DIAGONAL CORNER RESIZE -> Scales font size (for text/stickers) or width/height (for images)
+        const currentDist = Math.hypot(mX - centerX, mY - centerY);
+        const ratio = currentDist / initialDist;
         
-        if (isCorner) {
-          // DIAGONAL CORNER RESIZE -> Scales font size (for text/stickers) or width/height (for images)
-          const currentDist = Math.hypot(mX - centerX, mY - centerY);
-          const ratio = currentDist / initialDist;
-          
-          const updatedElements = design.elements.map((item) => {
-            if (item.id !== elementId) return item;
-            if (item.type === 'text' || item.type === 'sticker') {
-              const newFS = Math.max(8, Math.min(180, Math.round(initialFontSize * ratio)));
-              const newW = item.width ? Math.max(40, Math.min(800, Math.round(initialWidth * ratio))) : item.width;
-              return { ...item, fontSize: newFS, width: newW };
-            } else {
-              const newW = Math.max(20, Math.min(800, Math.round(initialWidth * ratio)));
-              const newH = Math.max(20, Math.min(800, Math.round(initialHeight * ratio)));
-              return { ...item, width: newW, height: newH };
-            }
-          });
-          onUpdateDesign({ ...design, elements: updatedElements }, shouldSaveHistory);
-        } else if (handle === 'ml' || handle === 'mr') {
-          // SIDEWAYS EDGE RESIZE -> Stretches width out (turns 3 lines of text into 2 or 1)
-          const dx = mX - initialClientX;
-          const dy = mY - initialClientY;
-          const rad = (initialRotation * Math.PI) / 180;
-          const localDx = dx * Math.cos(-rad) - dy * Math.sin(-rad);
-          
-          const widthChange = (handle === 'mr' ? localDx : -localDx) * 2;
-          const newW = Math.max(40, Math.min(800, Math.round(initialWidth + widthChange)));
-          
-          const updatedElements = design.elements.map((item) => {
-            if (item.id !== elementId) return item;
-            return { ...item, width: newW };
-          });
-          onUpdateDesign({ ...design, elements: updatedElements }, shouldSaveHistory);
-        } else if (handle === 'mt' || handle === 'mb') {
-          // VERTICAL EDGE RESIZE -> Adjusts height or font size
-          const dx = mX - initialClientX;
-          const dy = mY - initialClientY;
-          const rad = (initialRotation * Math.PI) / 180;
-          const localDy = dx * Math.sin(-rad) + dy * Math.cos(-rad);
-          
-          const heightChange = (handle === 'mb' ? localDy : -localDy) * 2;
-          
-          const updatedElements = design.elements.map((item) => {
-            if (item.id !== elementId) return item;
-            if (item.type === 'text' || item.type === 'sticker') {
-              const newFS = Math.max(8, Math.min(180, Math.round(initialFontSize + heightChange * 0.4)));
-              return { ...item, fontSize: newFS };
-            } else {
-              const newH = Math.max(20, Math.min(800, Math.round(initialHeight + heightChange)));
-              return { ...item, height: newH };
-            }
-          });
-          onUpdateDesign({ ...design, elements: updatedElements }, shouldSaveHistory);
-        }
+        const updatedElements = design.elements.map((item) => {
+          if (item.id !== elementId) return item;
+          if (item.type === 'text' || item.type === 'sticker') {
+            const newFS = Math.max(10, Math.min(160, Math.round(initialFontSize * ratio)));
+            const newW = item.width ? Math.max(40, Math.min(800, Math.round(initialWidth * ratio))) : item.width;
+            return { ...item, fontSize: newFS, width: newW };
+          } else {
+            const newW = Math.max(30, Math.min(800, Math.round(initialWidth * ratio)));
+            const newH = Math.max(30, Math.min(800, Math.round(initialHeight * ratio)));
+            return { ...item, width: newW, height: newH };
+          }
+        });
+        onUpdateDesign({ ...design, elements: updatedElements }, shouldSaveHistory);
       } else if (mode === 'rotate') {
         const currentAngle = Math.atan2(mY - centerY, mX - centerX);
         const angleDiffRad = currentAngle - initialAngle;
@@ -429,6 +541,9 @@ export default function CardWorkspace({
   };
 
   const handleElementMouseDown = (e: React.MouseEvent, el: CardElement) => {
+    if (isSpacePressed || isPanToolActive || e.button === 1) {
+      return;
+    }
     e.stopPropagation();
     if (onSelectElement) {
       onSelectElement(el.id);
@@ -445,6 +560,9 @@ export default function CardWorkspace({
   };
 
   const handleElementTouchStart = (e: React.TouchEvent, el: CardElement) => {
+    if (isPanToolActive || e.touches.length >= 2) {
+      return;
+    }
     e.stopPropagation();
     if (onSelectElement) {
       onSelectElement(el.id);
@@ -459,23 +577,140 @@ export default function CardWorkspace({
         elX: el.x,
         elY: el.y
       };
-      touchPinchRef.current = null;
-    } else if (e.touches.length === 2) {
-      // Initialize multi-touch pinch-zoom / pinch-rotate
-      const touch1 = e.touches[0];
-      const touch2 = e.touches[1];
-      const dist = Math.hypot(touch2.clientX - touch1.clientX, touch2.clientY - touch1.clientY);
-      const angle = (Math.atan2(touch2.clientY - touch1.clientY, touch2.clientX - touch1.clientX) * 180) / Math.PI;
+    }
+  };
 
-      setDraggingId(el.id);
-      touchPinchRef.current = {
-        initialDist: dist || 1,
-        initialAngle: angle,
-        initialFontSize: el.fontSize || (el.type === 'sticker' ? 40 : 18),
-        initialWidth: el.width || 120,
-        initialHeight: el.height || 100,
-        initialRotation: el.rotation || 0
+  // Canvas Mouse and Touch Pan Handling
+  const handleContainerMouseDown = (e: React.MouseEvent) => {
+    if (readOnly) return;
+    if ((e.target as HTMLElement).closest('button, input, select, textarea, .floating-popover')) {
+      return;
+    }
+
+    const isMiddleClick = e.button === 1;
+    const isTargetingCardElement = !!(e.target as HTMLElement).closest('.selectable-card-element');
+
+    if (isMiddleClick || isPanToolActive || isSpacePressed || !isTargetingCardElement) {
+      if (isMiddleClick || isPanToolActive || isSpacePressed) {
+        e.preventDefault();
+      }
+      setIsPanning(true);
+      panStartRef.current = {
+        clientX: e.clientX,
+        clientY: e.clientY,
+        startPanX: panOffset.x,
+        startPanY: panOffset.y,
+        moved: false
       };
+
+      const handleWindowPanMove = (moveEvt: MouseEvent) => {
+        const dx = moveEvt.clientX - panStartRef.current.clientX;
+        const dy = moveEvt.clientY - panStartRef.current.clientY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+          panStartRef.current.moved = true;
+        }
+        setPanOffset({
+          x: panStartRef.current.startPanX + dx,
+          y: panStartRef.current.startPanY + dy
+        });
+      };
+
+      const handleWindowPanEnd = () => {
+        setIsPanning(false);
+        window.removeEventListener('mousemove', handleWindowPanMove);
+        window.removeEventListener('mouseup', handleWindowPanEnd);
+      };
+
+      window.addEventListener('mousemove', handleWindowPanMove);
+      window.addEventListener('mouseup', handleWindowPanEnd);
+    }
+  };
+
+  const handleContainerTouchStart = (e: React.TouchEvent) => {
+    if (readOnly) return;
+    if ((e.target as HTMLElement).closest('button, input, select, textarea, .floating-popover')) {
+      return;
+    }
+
+    if (e.touches.length === 2) {
+      // Clear any single-element drag state when initiating 2-finger pinch
+      setDraggingId(null);
+      gestureHistorySavedRef.current = false;
+      setSnapLines({ x: false, y: false });
+
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      const midX = (t1.clientX + t2.clientX) / 2;
+      const midY = (t1.clientY + t2.clientY) / 2;
+
+      touchStartRef.current = {
+        dist: dist || 1,
+        initialZoom: activeZoom,
+        midX,
+        midY,
+        initialPanX: panOffset.x,
+        initialPanY: panOffset.y
+      };
+      return;
+    }
+
+    const isTargetingCardElement = !!(e.target as HTMLElement).closest('.selectable-card-element');
+    if (isPanToolActive || !isTargetingCardElement) {
+      if (e.touches.length === 1) {
+        setIsPanning(true);
+        panStartRef.current = {
+          clientX: e.touches[0].clientX,
+          clientY: e.touches[0].clientY,
+          startPanX: panOffset.x,
+          startPanY: panOffset.y,
+          moved: false
+        };
+      }
+    }
+  };
+
+  const handleContainerTouchMove = (e: React.TouchEvent) => {
+    if (readOnly) return;
+    if (e.touches.length === 2 && touchStartRef.current) {
+      e.preventDefault();
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const currentDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      const ratio = currentDist / touchStartRef.current.dist;
+      const nextZoom = Math.max(0.4, Math.min(3.0, Number((touchStartRef.current.initialZoom * ratio).toFixed(2))));
+      handleSetZoom(nextZoom);
+
+      const curMidX = (t1.clientX + t2.clientX) / 2;
+      const curMidY = (t1.clientY + t2.clientY) / 2;
+      const deltaX = curMidX - touchStartRef.current.midX;
+      const deltaY = curMidY - touchStartRef.current.midY;
+      setPanOffset({
+        x: touchStartRef.current.initialPanX + deltaX,
+        y: touchStartRef.current.initialPanY + deltaY
+      });
+      return;
+    }
+
+    if (isPanning && e.touches.length === 1) {
+      const dx = e.touches[0].clientX - panStartRef.current.clientX;
+      const dy = e.touches[0].clientY - panStartRef.current.clientY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        panStartRef.current.moved = true;
+      }
+      setPanOffset({
+        x: panStartRef.current.startPanX + dx,
+        y: panStartRef.current.startPanY + dy
+      });
+    }
+  };
+
+  const handleContainerTouchEnd = (e: React.TouchEvent) => {
+    if (e.touches.length < 2) {
+      touchStartRef.current = null;
+    }
+    if (e.touches.length === 0) {
+      setIsPanning(false);
     }
   };
 
@@ -497,19 +732,20 @@ export default function CardWorkspace({
     newX = Math.max(0, Math.min(100, newX));
     newY = Math.max(0, Math.min(100, newY));
 
-    // SNAP TO EXACT CENTER (50%) IF WITHIN 2.5%
+    // SNAP TO EXACT CENTER (50%) IF WITHIN 2%
     let isSnappedX = false;
     let isSnappedY = false;
-    if (Math.abs(newX - 50) <= 2.5) {
+    if (Math.abs(newX - 50) <= 2) {
       newX = 50;
       isSnappedX = true;
     }
-    if (Math.abs(newY - 50) <= 2.5) {
+    if (Math.abs(newY - 50) <= 2) {
       newY = 50;
       isSnappedY = true;
     }
     setSnapLines({ x: isSnappedX, y: isSnappedY });
 
+    // ONLY update position (x, y) - element size NEVER changes when moving around
     const updatedElements = design.elements.map((el) =>
       el.id === draggingId ? { ...el, x: newX, y: newY } : el
     );
@@ -530,7 +766,7 @@ export default function CardWorkspace({
       gestureHistorySavedRef.current = true;
     }
 
-    if (e.touches.length === 1 && !touchPinchRef.current) {
+    if (e.touches.length >= 1) {
       const cardRect = cardRef.current.getBoundingClientRect();
       if (cardRect.width === 0 || cardRect.height === 0) return;
 
@@ -547,58 +783,23 @@ export default function CardWorkspace({
       newX = Math.max(0, Math.min(100, newX));
       newY = Math.max(0, Math.min(100, newY));
 
-      // SNAP TO EXACT CENTER (50%) IF WITHIN 2.5%
+      // SNAP TO EXACT CENTER (50%) IF WITHIN 2%
       let isSnappedX = false;
       let isSnappedY = false;
-      if (Math.abs(newX - 50) <= 2.5) {
+      if (Math.abs(newX - 50) <= 2) {
         newX = 50;
         isSnappedX = true;
       }
-      if (Math.abs(newY - 50) <= 2.5) {
+      if (Math.abs(newY - 50) <= 2) {
         newY = 50;
         isSnappedY = true;
       }
       setSnapLines({ x: isSnappedX, y: isSnappedY });
 
+      // ONLY update position (x, y) - element size NEVER changes when moving around
       const updatedElements = design.elements.map((el) =>
         el.id === draggingId ? { ...el, x: newX, y: newY } : el
       );
-
-      onUpdateDesign({ ...design, elements: updatedElements }, shouldSaveHistory);
-    } else if (e.touches.length === 2 && touchPinchRef.current) {
-      // Mobile Phone Pinch-In / Pinch-Out scaling and 2-finger rotation
-      const touch1 = e.touches[0];
-      const touch2 = e.touches[1];
-      const currentDist = Math.hypot(touch2.clientX - touch1.clientX, touch2.clientY - touch1.clientY);
-      const currentAngle = (Math.atan2(touch2.clientY - touch1.clientY, touch2.clientX - touch1.clientX) * 180) / Math.PI;
-
-      const { initialDist, initialAngle, initialFontSize, initialWidth, initialHeight, initialRotation } = touchPinchRef.current;
-      const ratio = currentDist / initialDist;
-      const angleDiff = currentAngle - initialAngle;
-
-      let newRot = Math.round((initialRotation + angleDiff) % 360);
-      if (newRot < 0) newRot += 360;
-
-      // Snap 2-finger touch rotation into place at 0, 90, 180, 270, 360 degrees
-      const snapAngles = [0, 90, 180, 270, 360];
-      for (const snap of snapAngles) {
-        if (Math.abs(newRot - snap) <= 6) {
-          newRot = snap % 360;
-          break;
-        }
-      }
-
-      const updatedElements = design.elements.map((el) => {
-        if (el.id !== draggingId) return el;
-        if (el.type === 'text' || el.type === 'sticker') {
-          const newFS = Math.max(8, Math.min(160, Math.round(initialFontSize * ratio)));
-          return { ...el, fontSize: newFS, rotation: newRot };
-        } else {
-          const newW = Math.max(30, Math.min(600, Math.round(initialWidth * ratio)));
-          const newH = Math.max(30, Math.min(600, Math.round(initialHeight * ratio)));
-          return { ...el, width: newW, height: newH, rotation: newRot };
-        }
-      });
 
       onUpdateDesign({ ...design, elements: updatedElements }, shouldSaveHistory);
     }
@@ -606,7 +807,6 @@ export default function CardWorkspace({
 
   const handleDragEnd = () => {
     setDraggingId(null);
-    touchPinchRef.current = null;
     gestureHistorySavedRef.current = false;
     setSnapLines({ x: false, y: false });
   };
@@ -682,14 +882,19 @@ export default function CardWorkspace({
   };
 
   return (
-    <div className="w-full flex flex-col items-center gap-3 text-stone-800" onMouseUp={readOnly ? undefined : handleDragEnd}>
+    <div className="w-full h-full flex flex-col items-center justify-center text-stone-800 relative min-h-0" onMouseUp={readOnly ? undefined : handleDragEnd}>
       
       {/* ASPECT RATIO SELECTOR BAR */}
-      {!readOnly && (
+      {!readOnly && !hideToolbar && (
         <div className="w-full bg-white border border-stone-200/90 p-2.5 rounded-2xl flex flex-wrap items-center justify-between gap-2 shadow-2xs select-none">
           <div className="flex items-center gap-1.5 pl-1">
-            <span className="text-sm">📐</span>
+            <Sliders size={14} className="text-amber-600" />
             <span className="text-xs font-bold text-stone-800 tracking-wide">Card Aspect Ratio:</span>
+            <HelpTooltip
+              title="Card Shape & Ratio"
+              text="Pick Portrait (tall greeting card), Landscape (wide photo card), or Square (1:1). Your downloaded card will match this exact shape!"
+              position="top"
+            />
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">
             {(['landscape', 'portrait', 'square'] as const).map((ratioKey) => {
@@ -717,7 +922,7 @@ export default function CardWorkspace({
       )}
 
       {/* DOCKED ACTIVE ELEMENT CONTROLS BAR (Always 100% visible & accessible across all aspect ratios) */}
-      {!readOnly && selectedElementId && (() => {
+      {!readOnly && !hideToolbar && selectedElementId && (() => {
         const selEl = design.elements.find((e) => e.id === selectedElementId);
         if (!selEl) return null;
 
@@ -734,15 +939,29 @@ export default function CardWorkspace({
 
             <div className="flex items-center gap-1.5 flex-wrap">
               {selEl.type === 'image' && (
-                <button
-                  type="button"
-                  onClick={() => setCroppingImageEl(selEl)}
-                  className="px-3 py-1 bg-amber-400 hover:bg-amber-300 text-stone-950 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition active:scale-95"
-                  title="Crop and adjust photo dimensions"
-                >
-                  <Crop size={13} className="text-stone-950" />
-                  <span>Crop Image</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setCroppingImageEl(selEl)}
+                    className="px-3 py-1 bg-amber-400 hover:bg-amber-300 text-stone-950 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition active:scale-95"
+                    title="Crop and adjust photo dimensions"
+                  >
+                    <Crop size={13} className="text-stone-950" />
+                    <span>Crop Image</span>
+                  </button>
+
+                  {onRequestCakesTab && (
+                    <button
+                      type="button"
+                      onClick={onRequestCakesTab}
+                      className="px-2.5 py-1 bg-stone-800 hover:bg-amber-400 hover:text-stone-950 text-stone-200 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition active:scale-95 border border-stone-700 hover:border-amber-400"
+                      title="Choose or swap birthday cake style"
+                    >
+                      <Cake size={13} className="text-amber-400" />
+                      <span>Change Cake</span>
+                    </button>
+                  )}
+                </>
               )}
 
               {selEl.type === 'text' && (
@@ -798,38 +1017,81 @@ export default function CardWorkspace({
                 <Trash2 size={12} />
                 <span className="hidden sm:inline">Delete</span>
               </button>
+
+              <HelpTooltip 
+                title="Element Controls"
+                text="Use these buttons to crop your photo, change layers (bring forward or send back), duplicate, or delete this item from your card."
+                position="bottom"
+              />
             </div>
           </div>
         );
       })()}
 
-      {/* FULL WIDTH CANVAS CONTAINER (FITS SCREEN, MAINTAINS EXACT RATIO) */}
-      <div className="w-full max-w-4xl mx-auto flex flex-col items-center">
+      {/* CANVAS CONTAINER */}
+      <div className="w-full flex-1 flex flex-col items-center justify-center min-h-0 relative overflow-hidden">
         <div 
           ref={containerRef}
-          className={`relative w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#faf8f4] to-[#f5f0e6] select-none touch-none border border-stone-200/80 ${readOnly ? '' : 'shadow-inner'}`}
-          style={{ aspectRatio: `${profile.editorWidth} / ${profile.editorHeight}` }}
+          onMouseDown={handleContainerMouseDown}
+          onTouchStart={handleContainerTouchStart}
+          onTouchMove={handleContainerTouchMove}
+          onTouchEnd={handleContainerTouchEnd}
+          className={`relative w-full h-full flex items-center justify-center p-1 sm:p-4 select-none overflow-hidden touch-none ${
+            isPanning ? 'cursor-grabbing' : isSpacePressed || isPanToolActive ? 'cursor-grab' : ''
+          }`}
         >
-          <div 
-            ref={cardRef}
-            id="preciouswishes-print-card"
-            className="absolute left-0 top-0 overflow-hidden rounded-xl shadow-md border-[14px] border-white select-none touch-none transition-shadow"
+          {/* Status banner when zoomed in or panned */}
+          {(activeZoom > 1.05 || panOffset.x !== 0 || panOffset.y !== 0) && !readOnly && (
+            <div className="absolute top-2.5 left-1/2 -translate-x-1/2 sm:left-auto sm:right-3 sm:translate-x-0 z-30 pointer-events-auto flex items-center gap-1.5 sm:gap-2 bg-stone-900/90 backdrop-blur-md text-white text-[10px] sm:text-[11px] px-3 py-1.5 rounded-full shadow-md border border-stone-700/80 animate-fadeIn whitespace-nowrap">
+              <span className="font-semibold text-amber-400">Zoomed {Math.round(activeZoom * 100)}%</span>
+              <span className="text-stone-400 hidden sm:inline">•</span>
+              <span className="text-stone-300 hidden sm:inline">Pinch or drag to explore</span>
+              <button
+                type="button"
+                onClick={() => {
+                  handleSetZoom(1.0);
+                  setPanOffset({ x: 0, y: 0 });
+                }}
+                className="ml-1 px-2 py-0.5 rounded-md bg-stone-700 hover:bg-amber-400 hover:text-stone-950 font-bold transition text-[10px] cursor-pointer"
+                title="Reset view to 100% and center"
+              >
+                Reset
+              </button>
+            </div>
+          )}
+
+          <div
             style={{
-              width: `${profile.editorWidth}px`,
-              height: `${profile.editorHeight}px`,
-              background: design.backgroundGradient || design.backgroundColor || '#FFFFFF',
-              transform: `scale(${scale})`,
-              transformOrigin: 'top left',
+              width: `${profile.editorWidth * scale}px`,
+              height: `${profile.editorHeight * scale}px`,
+              position: 'relative',
+              flexShrink: 0,
+              transform: `translate(${panOffset.x}px, ${panOffset.y}px)`,
+              transition: isPanning ? 'none' : 'transform 0.1s ease-out'
             }}
-            onMouseMove={readOnly ? undefined : handleMouseMove}
-            onTouchMove={readOnly ? undefined : handleTouchMove}
-            onMouseUp={readOnly ? undefined : handleDragEnd}
-            onTouchEnd={readOnly ? undefined : handleDragEnd}
-            onClick={readOnly ? undefined : () => {
-              onSelectElement?.(null);
-              setOpenTextOptionsId(null);
-            }}
+            className="transition-all duration-75 ease-out shadow-2xl rounded-2xl"
           >
+            <div 
+              ref={cardRef}
+              id="preciouswishes-print-card"
+              className="absolute left-0 top-0 overflow-visible rounded-2xl shadow-2xl border-[12px] border-white select-none touch-none transition-shadow ring-1 ring-black/5"
+              style={{
+                width: `${profile.editorWidth}px`,
+                height: `${profile.editorHeight}px`,
+                background: design.backgroundGradient || design.backgroundColor || '#FFFFFF',
+                transform: `scale(${scale})`,
+                transformOrigin: 'top left',
+              }}
+              onMouseMove={readOnly ? undefined : handleMouseMove}
+              onTouchMove={readOnly ? undefined : handleTouchMove}
+              onMouseUp={readOnly ? undefined : handleDragEnd}
+              onTouchEnd={readOnly ? undefined : handleDragEnd}
+              onClick={readOnly ? undefined : (e) => {
+                if (panStartRef.current.moved) return;
+                onSelectElement?.(null);
+                setOpenTextOptionsId(null);
+              }}
+            >
             {/* Center Snap Guide Lines */}
             {snapLines.x && (
               <div className="pointer-events-none absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[2px] bg-amber-500/90 shadow-sm z-40 animate-pulse border-r border-stone-900/40" />
@@ -838,46 +1100,49 @@ export default function CardWorkspace({
               <div className="pointer-events-none absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[2px] bg-amber-500/90 shadow-sm z-40 animate-pulse border-b border-stone-900/40" />
             )}
 
-            {/* Custom Background Image Layer with fine-tuning opacity, blur, brightness, contrast, and fit */}
-            {design.backgroundImage && (
-              <div 
-                className="pointer-events-none absolute inset-0 z-0"
-                style={{
-                  backgroundImage: `url('${design.backgroundImage}')`,
-                  backgroundSize: design.backgroundImageFit === 'tile' ? 'auto' : (design.backgroundImageFit || 'cover'),
-                  backgroundRepeat: design.backgroundImageFit === 'tile' ? 'repeat' : 'no-repeat',
-                  backgroundPosition: 'center',
-                  opacity: (design.backgroundImageOpacity ?? 100) / 100,
-                  filter: `blur(${design.backgroundImageBlur || 0}px) brightness(${design.backgroundImageBrightness ?? 100}%) contrast(${design.backgroundImageContrast ?? 100}%)`
-                }}
-              />
-            )}
+            {/* Inner Clipped Surface for Background Image & Textures (so handles/controls never clip) */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl z-0">
+              {/* Custom Background Image Layer with fine-tuning opacity, blur, brightness, contrast, and fit */}
+              {design.backgroundImage && (
+                <div 
+                  className="pointer-events-none absolute inset-0 z-0"
+                  style={{
+                    backgroundImage: `url('${design.backgroundImage}')`,
+                    backgroundSize: design.backgroundImageFit === 'tile' ? 'auto' : (design.backgroundImageFit || 'cover'),
+                    backgroundRepeat: design.backgroundImageFit === 'tile' ? 'repeat' : 'no-repeat',
+                    backgroundPosition: 'center',
+                    opacity: (design.backgroundImageOpacity ?? 100) / 100,
+                    filter: `blur(${design.backgroundImageBlur || 0}px) brightness(${design.backgroundImageBrightness ?? 100}%) contrast(${design.backgroundImageContrast ?? 100}%)`
+                  }}
+                />
+              )}
 
-            {/* Pattern layers on layout */}
-            {design.backgroundPattern === 'dots' && (
-              <div className="pointer-events-none absolute inset-0 pattern-dots opacity-40 z-0" />
-            )}
-            {design.backgroundPattern === 'dots-white' && (
-              <div className="pointer-events-none absolute inset-0 pattern-dots-white opacity-40 z-0" />
-            )}
-            {design.backgroundPattern === 'grid' && (
-              <div className="pointer-events-none absolute inset-0 pattern-grid opacity-50 z-0" />
-            )}
-            {design.backgroundPattern === 'grid-white' && (
-              <div className="pointer-events-none absolute inset-0 pattern-grid-white opacity-50 z-0" />
-            )}
-            {design.backgroundPattern === 'stripes' && (
-              <div className="pointer-events-none absolute inset-0 pattern-stripes opacity-40 z-0" />
-            )}
-            {design.backgroundPattern === 'stripes-white' && (
-              <div className="pointer-events-none absolute inset-0 pattern-stripes-white opacity-40 z-0" />
-            )}
-            {design.backgroundPattern === 'crosshatch' && (
-              <div className="pointer-events-none absolute inset-0 pattern-crosshatch opacity-40 z-0" />
-            )}
-            {design.backgroundPattern === 'mesh' && (
-              <div className="pointer-events-none absolute inset-0 pattern-mesh opacity-70 z-0" />
-            )}
+              {/* Pattern layers on layout */}
+              {design.backgroundPattern === 'dots' && (
+                <div className="pointer-events-none absolute inset-0 pattern-dots opacity-40 z-0" />
+              )}
+              {design.backgroundPattern === 'dots-white' && (
+                <div className="pointer-events-none absolute inset-0 pattern-dots-white opacity-40 z-0" />
+              )}
+              {design.backgroundPattern === 'grid' && (
+                <div className="pointer-events-none absolute inset-0 pattern-grid opacity-50 z-0" />
+              )}
+              {design.backgroundPattern === 'grid-white' && (
+                <div className="pointer-events-none absolute inset-0 pattern-grid-white opacity-50 z-0" />
+              )}
+              {design.backgroundPattern === 'stripes' && (
+                <div className="pointer-events-none absolute inset-0 pattern-stripes opacity-40 z-0" />
+              )}
+              {design.backgroundPattern === 'stripes-white' && (
+                <div className="pointer-events-none absolute inset-0 pattern-stripes-white opacity-40 z-0" />
+              )}
+              {design.backgroundPattern === 'crosshatch' && (
+                <div className="pointer-events-none absolute inset-0 pattern-crosshatch opacity-40 z-0" />
+              )}
+              {design.backgroundPattern === 'mesh' && (
+                <div className="pointer-events-none absolute inset-0 pattern-mesh opacity-70 z-0" />
+              )}
+            </div>
 
             {/* Elements render chain */}
             {design.elements.map((el) => {
@@ -897,7 +1162,7 @@ export default function CardWorkspace({
                     zIndex: el.zIndex,
                     transform: `translate(-50%, -50%) rotate(${el.rotation || 0}deg)`,
                   }}
-                  className={`absolute p-2 select-none touch-none transition-shadow duration-75 ${
+                  className={`absolute p-2 select-none touch-none transition-shadow duration-75 selectable-card-element ${
                     readOnly ? '' : 'cursor-pointer'
                   } ${
                     isSelected 
@@ -965,10 +1230,12 @@ export default function CardWorkspace({
                         <p
                           style={{
                             ...buildTextStyle(el),
-                            width: el.width ? `${el.width}px` : undefined,
-                            maxWidth: el.width ? `${el.width}px` : '280px',
+                            width: el.width ? `${el.width}px` : (el.fontSize && el.fontSize > 24 ? '360px' : '260px'),
+                            maxWidth: '100%',
+                            whiteSpace: 'pre-wrap',
+                            wordBreak: 'break-word',
                           }}
-                          className={`${fontClass} leading-relaxed whitespace-pre-wrap ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
+                          className={`${fontClass} leading-relaxed ${el.bold ? 'font-bold' : ''} ${el.italic ? 'italic' : ''}`}
                         >
                           {el.text || 'Type Message...'}
                         </p>
@@ -1016,133 +1283,65 @@ export default function CardWorkspace({
                       {/* Bounding box outline */}
                       <div className="absolute inset-0 border-2 border-amber-500/90 pointer-events-none rounded" style={{ borderStyle: 'dashed' }} />
                       
-                      {/* 4 CORNER RESIZE HANDLES (Rotate WITH element) */}
+                      {/* 4 CORNER RESIZE HANDLES (Corner resize only) */}
                       {/* Top-Left */}
                       <div 
                         onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'tl')}
                         onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'tl')}
-                        className="absolute -top-2 -left-2 h-4 w-4 bg-amber-400 border-2 border-stone-900 rounded-full cursor-nwse-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
-                        title="Drag corner diagonally to scale font size / dimension"
-                      />
+                        className="absolute -top-4 -left-4 h-8 w-8 flex items-center justify-center cursor-nwse-resize z-50 touch-none"
+                        title="Drag corner to resize"
+                      >
+                        <div className="h-4 w-4 bg-amber-400 border-2 border-stone-900 rounded-full shadow-md hover:scale-125 transition-transform" />
+                      </div>
                       {/* Top-Right */}
                       <div 
                         onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'tr')}
                         onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'tr')}
-                        className="absolute -top-2 -right-2 h-4 w-4 bg-amber-400 border-2 border-stone-900 rounded-full cursor-nesw-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
-                        title="Drag corner diagonally to scale font size / dimension"
-                      />
+                        className="absolute -top-4 -right-4 h-8 w-8 flex items-center justify-center cursor-nesw-resize z-50 touch-none"
+                        title="Drag corner to resize"
+                      >
+                        <div className="h-4 w-4 bg-amber-400 border-2 border-stone-900 rounded-full shadow-md hover:scale-125 transition-transform" />
+                      </div>
                       {/* Bottom-Left */}
                       <div 
                         onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'bl')}
                         onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'bl')}
-                        className="absolute -bottom-2 -left-2 h-4 w-4 bg-amber-400 border-2 border-stone-900 rounded-full cursor-nesw-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
-                        title="Drag corner diagonally to scale font size / dimension"
-                      />
+                        className="absolute -bottom-4 -left-4 h-8 w-8 flex items-center justify-center cursor-nesw-resize z-50 touch-none"
+                        title="Drag corner to resize"
+                      >
+                        <div className="h-4 w-4 bg-amber-400 border-2 border-stone-900 rounded-full shadow-md hover:scale-125 transition-transform" />
+                      </div>
                       {/* Bottom-Right */}
                       <div 
                         onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'br')}
                         onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'br')}
-                        className="absolute -bottom-2 -right-2 h-4 w-4 bg-amber-400 border-2 border-stone-900 rounded-full cursor-nwse-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
-                        title="Drag corner diagonally to scale font size / dimension"
-                      />
+                        className="absolute -bottom-4 -right-4 h-8 w-8 flex items-center justify-center cursor-nwse-resize z-50 touch-none"
+                        title="Drag corner to resize"
+                      >
+                        <div className="h-4 w-4 bg-amber-400 border-2 border-stone-900 rounded-full shadow-md hover:scale-125 transition-transform" />
+                      </div>
 
-                      {/* 4 MIDDLE EDGE SIDE HANDLES (Rotate WITH element) */}
-                      {/* Middle-Left */}
-                      <div 
-                        onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'ml')}
-                        onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'ml')}
-                        style={{ transform: 'translateY(-50%)' }}
-                        className="absolute top-1/2 -left-2.5 h-6 w-2.5 bg-amber-300 border-2 border-stone-900 rounded-full cursor-ew-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
-                        title="Drag sideways to adjust width & text line wrapping"
-                      />
-                      {/* Middle-Right */}
-                      <div 
-                        onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'mr')}
-                        onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'mr')}
-                        style={{ transform: 'translateY(-50%)' }}
-                        className="absolute top-1/2 -right-2.5 h-6 w-2.5 bg-amber-300 border-2 border-stone-900 rounded-full cursor-ew-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
-                        title="Drag sideways to adjust width & text line wrapping"
-                      />
-                      {/* Middle-Top */}
-                      <div 
-                        onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'mt')}
-                        onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'mt')}
-                        style={{ transform: 'translateX(-50%)' }}
-                        className="absolute -top-2.5 left-1/2 h-2.5 w-6 bg-amber-300 border-2 border-stone-900 rounded-full cursor-ns-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
-                        title="Drag vertically to adjust height / size"
-                      />
-                      {/* Middle-Bottom */}
-                      <div 
-                        onMouseDown={(e) => handleHandleStart(e, el, 'resize', 'mb')}
-                        onTouchStart={(e) => handleHandleStart(e, el, 'resize', 'mb')}
-                        style={{ transform: 'translateX(-50%)' }}
-                        className="absolute -bottom-2.5 left-1/2 h-2.5 w-6 bg-amber-300 border-2 border-stone-900 rounded-full cursor-ns-resize z-30 shadow-md hover:scale-125 active:scale-95 transition-transform"
-                        title="Drag vertically to adjust height / size"
-                      />
-
-                      {/* 4 DIRECTIONAL ARROW BUTTONS FOR PRECISION ADJUSTMENT (Rotate WITH element) */}
-                      {(!el.width || el.width < 340) && (!el.height || el.height < 260) && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'up'); }}
-                            style={{ transform: 'translateX(-50%)' }}
-                            className="absolute -top-7 left-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 active:scale-95 transition-transform z-30"
-                            title="Move Up"
-                          >
-                            <ArrowUp size={11} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'down'); }}
-                            style={{ transform: 'translateX(-50%)' }}
-                            className="absolute -bottom-7 left-1/2 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 active:scale-95 transition-transform z-30"
-                            title="Move Down"
-                          >
-                            <ArrowDown size={11} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'left'); }}
-                            style={{ transform: 'translateY(-50%)' }}
-                            className="absolute top-1/2 -left-7 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 active:scale-95 transition-transform z-30"
-                            title="Move Left"
-                          >
-                            <ArrowLeft size={11} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); moveElementByDir(el.id, 'right'); }}
-                            style={{ transform: 'translateY(-50%)' }}
-                            className="absolute top-1/2 -right-7 h-5 w-5 bg-white border border-stone-800 text-stone-900 rounded-full flex items-center justify-center cursor-pointer shadow-sm hover:bg-amber-100 active:scale-95 transition-transform z-30"
-                            title="Move Right"
-                          >
-                            <ArrowRight size={11} />
-                          </button>
-                        </>
-                      )}
-
-                      {/* ROTATION HANDLE - Rotate WITH element */}
-                      {el.y <= 20 || (el.width && el.width >= 320) ? (
+                      {/* ROTATION HANDLE - Guaranteed visible inside canvas */}
+                      {el.y <= 24 ? (
                         <div 
                           onMouseDown={(e) => handleHandleStart(e, el, 'rotate', 'rotate')}
                           onTouchStart={(e) => handleHandleStart(e, el, 'rotate', 'rotate')}
-                          className="absolute top-2 right-2 h-7 w-7 bg-stone-900 text-amber-400 border-2 border-amber-400 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing z-50 shadow-xl hover:scale-110 transition-transform animate-fadeIn"
+                          className="absolute -bottom-10 left-1/2 -translate-x-1/2 h-7 w-7 bg-stone-900 text-amber-400 border-2 border-amber-400 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing z-50 shadow-md hover:scale-110 transition-transform animate-fadeIn touch-none"
                           title="Click & Drag to Rotate"
                         >
                           <RotateCw size={12} />
                         </div>
                       ) : (
                         <>
-                          <div className="absolute -top-11 left-1/2 -translate-x-1/2 w-[2px] h-3.5 bg-amber-500 pointer-events-none z-40" />
+                          <div className="absolute -top-7 left-1/2 -translate-x-1/2 w-[2px] h-2 bg-amber-500 pointer-events-none z-40" />
                           <div 
                             onMouseDown={(e) => handleHandleStart(e, el, 'rotate', 'rotate')}
                             onTouchStart={(e) => handleHandleStart(e, el, 'rotate', 'rotate')}
                             style={{ transform: 'translateX(-50%)' }}
-                            className="absolute -top-14 left-1/2 h-6 w-6 bg-stone-900 text-amber-400 border-2 border-amber-400 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing z-50 shadow-md hover:scale-110 transition-transform animate-fadeIn"
+                            className="absolute -top-12 left-1/2 h-7 w-7 bg-stone-900 text-amber-400 border-2 border-amber-400 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing z-50 shadow-md hover:scale-110 transition-transform animate-fadeIn touch-none"
                             title="Click & Drag to Rotate"
                           >
-                            <RotateCw size={11} />
+                            <RotateCw size={12} />
                           </div>
                         </>
                       )}
@@ -1152,7 +1351,7 @@ export default function CardWorkspace({
               );
             })}
 
-            {/* CANVAS OVERLAY CONTROL BAR FOR SELECTED ELEMENT (Un-rotated & strictly constrained inside canvas boundaries) */}
+            {/* CANVAS OVERLAY CONTROL BAR FOR SELECTED ELEMENT (Strictly constrained inside canvas boundaries) */}
             {selectedElementId && !readOnly && (() => {
               const selEl = design.elements.find((e) => e.id === selectedElementId);
               if (!selEl) return null;
@@ -1160,26 +1359,29 @@ export default function CardWorkspace({
               // Calculate boundaries with ratio awareness (Landscape 800w, Portrait 500w, Square 600w)
               const cardW = profile.editorWidth;
               const cardH = profile.editorHeight;
-              const isPortrait = currentRatio === 'portrait';
               
-              // Approx half width of toolbar in pixels
-              const minPaddingPx = isPortrait ? 110 : 140;
+              // Approx half width of toolbar in pixels (toolbar is ~240px)
+              const halfBarW = selEl.type === 'text' || selEl.type === 'image' ? 125 : 100;
               const currentXPx = (selEl.x / 100) * cardW;
-              const clampedXPx = Math.max(minPaddingPx, Math.min(cardW - minPaddingPx, currentXPx));
+              const clampedXPx = Math.max(halfBarW + 20, Math.min(cardW - halfBarW - 20, currentXPx));
               const leftPct = (clampedXPx / cardW) * 100;
 
-              // Determine Y position: if element is near bottom, place control bar above element, else below
+              // Determine Y position: if element is in upper third, place control bar below element, else above
               const currentYPx = (selEl.y / 100) * cardH;
               const elHeight = selEl.height || (selEl.fontSize ? selEl.fontSize * 1.5 : 40);
-              const isNearBottom = currentYPx > cardH * 0.62 || currentYPx + elHeight / 2 + 35 > cardH;
+              const placeBelow = currentYPx < cardH * 0.35 || (currentYPx - elHeight / 2 < 60);
               
               let targetYPx: number;
-              if (isNearBottom) {
-                targetYPx = Math.max(30, currentYPx - elHeight / 2 - 25);
+              if (placeBelow) {
+                targetYPx = currentYPx + elHeight / 2 + 34;
               } else {
-                targetYPx = Math.min(cardH - 30, currentYPx + elHeight / 2 + 25);
+                targetYPx = currentYPx - elHeight / 2 - 34;
               }
-              const topPct = (targetYPx / cardH) * 100;
+              const clampedYPx = Math.max(34, Math.min(cardH - 34, targetYPx));
+              const topPct = (clampedYPx / cardH) * 100;
+
+              // Dynamic scale so buttons are comfortably touchable and legible on mobile
+              const counterScale = scale < 0.65 ? Math.min(1.4, Number((0.65 / scale).toFixed(2))) : 1.0;
 
               return (
                 <div
@@ -1189,9 +1391,10 @@ export default function CardWorkspace({
                   style={{
                     left: `${leftPct}%`,
                     top: `${topPct}%`,
-                    transform: 'translate(-50%, -50%)',
+                    transform: `translate(-50%, -50%) scale(${counterScale})`,
+                    transformOrigin: 'center center',
                   }}
-                  className="absolute bg-stone-900/95 backdrop-blur-md border border-stone-700/80 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 sm:gap-2 text-white z-[9990] shadow-2xl whitespace-nowrap animate-fadeIn select-none"
+                  className="absolute bg-stone-900/95 backdrop-blur-md border border-stone-700/80 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 sm:gap-2 text-white z-[9990] shadow-2xl whitespace-nowrap animate-fadeIn select-none touch-auto"
                 >
                   {selEl.type === 'image' && (
                     <>
@@ -1726,7 +1929,122 @@ export default function CardWorkspace({
             )}
           </div>
         </div>
+
+        {/* FLOATING CANVAS VIEWPORT & ZOOM CONTROLS (Hidden on mobile - mobile uses pinch-to-zoom) */}
+        {!readOnly && (
+          <div className="hidden sm:flex absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-30 items-center gap-1 bg-white/95 backdrop-blur-md px-1.5 py-1 sm:px-2 sm:py-1.5 rounded-2xl shadow-xl border border-stone-200/90 text-stone-700 select-none">
+            {/* Pan / Hand tool toggle */}
+            <button
+              type="button"
+              onClick={() => setIsPanToolActive(prev => !prev)}
+              className={`p-1.5 rounded-xl text-xs font-medium transition cursor-pointer flex items-center gap-1 ${
+                isPanToolActive
+                  ? 'bg-amber-400 text-stone-950 font-bold shadow-xs'
+                  : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+              }`}
+              title={isPanToolActive ? 'Pan Tool Active (Click to switch to Select)' : 'Pan / Hand Tool (Hold Space or click to drag canvas)'}
+              aria-label="Toggle Pan Tool"
+            >
+              <Hand size={14} />
+            </button>
+
+            <div className="w-px h-4 bg-stone-200 my-auto" />
+
+            {/* Zoom Out Button */}
+            <button
+              type="button"
+              onClick={() => handleSetZoom(prev => Math.max(0.4, Number((prev - 0.25).toFixed(2))))}
+              disabled={activeZoom <= 0.4}
+              className="p-1.5 rounded-xl text-stone-600 hover:text-stone-900 hover:bg-stone-100 disabled:opacity-40 disabled:hover:bg-transparent transition cursor-pointer"
+              title="Zoom Out (Ctrl + -)"
+              aria-label="Zoom Out"
+            >
+              <ZoomOut size={14} />
+            </button>
+
+            {/* Zoom Level Indicator & Preset Menu */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowZoomMenu(prev => !prev)}
+                className="px-2 py-1 rounded-xl text-stone-800 hover:bg-stone-100 text-xs font-mono font-bold transition flex items-center gap-1 cursor-pointer"
+                title="Choose preset zoom level"
+              >
+                <span>{Math.round(activeZoom * 100)}%</span>
+              </button>
+
+              {/* Dropdown Menu */}
+              {showZoomMenu && (
+                <div 
+                  className="floating-popover absolute bottom-full right-0 mb-2 w-36 bg-white rounded-2xl shadow-2xl border border-stone-200 py-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-150"
+                  onClick={() => setShowZoomMenu(false)}
+                >
+                  <div className="px-3 py-1.5 text-[10px] font-bold text-stone-400 uppercase tracking-wider font-mono border-b border-stone-100 mb-1">
+                    Zoom Presets
+                  </div>
+                  {[
+                    { label: 'Fit to View', value: 1.0 },
+                    { label: '50%', value: 0.5 },
+                    { label: '75%', value: 0.75 },
+                    { label: '100%', value: 1.0 },
+                    { label: '125%', value: 1.25 },
+                    { label: '150%', value: 1.5 },
+                    { label: '200%', value: 2.0 },
+                    { label: '250%', value: 2.5 },
+                    { label: '300%', value: 3.0 },
+                  ].map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => {
+                        handleSetZoom(item.value);
+                        if (item.value === 1.0) setPanOffset({ x: 0, y: 0 });
+                      }}
+                      className={`w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-amber-50 hover:text-amber-900 transition cursor-pointer ${
+                        Math.abs(activeZoom - item.value) < 0.05 ? 'font-bold text-amber-600 bg-amber-50/60' : 'text-stone-700'
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                      {Math.abs(activeZoom - item.value) < 0.05 && (
+                        <Check size={13} className="text-amber-600" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Zoom In Button */}
+            <button
+              type="button"
+              onClick={() => handleSetZoom(prev => Math.min(3.0, Number((prev + 0.25).toFixed(2))))}
+              disabled={activeZoom >= 3.0}
+              className="p-1.5 rounded-xl text-stone-600 hover:text-stone-900 hover:bg-stone-100 disabled:opacity-40 disabled:hover:bg-transparent transition cursor-pointer"
+              title="Zoom In (Ctrl + +)"
+              aria-label="Zoom In"
+            >
+              <ZoomIn size={14} />
+            </button>
+
+            <div className="w-px h-4 bg-stone-200 my-auto" />
+
+            {/* Reset / Fit to Screen */}
+            <button
+              type="button"
+              onClick={() => {
+                handleSetZoom(1.0);
+                setPanOffset({ x: 0, y: 0 });
+              }}
+              className="p-1.5 rounded-xl text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition cursor-pointer"
+              title="Reset View & Fit to Screen (Ctrl + 0)"
+              aria-label="Reset View"
+            >
+              <Maximize2 size={13} />
+            </button>
+          </div>
+        )}
       </div>
+    </div>
 
       {/* CROP IMAGE MODAL */}
       <CropImageModal

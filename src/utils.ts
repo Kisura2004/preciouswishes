@@ -18,6 +18,8 @@ const KEY_MAP_DESIGN: Record<string, string> = {
   coverPattern: 'cp',
   coverImage: 'ci',
   coverImageFull: 'cf',
+  coverEmoji: 'ce',
+  coverStampImage: 'csi',
   musicTrack: 'mt',
   musicInstrument: 'mi',
   customAudioUrl: 'au',
@@ -101,7 +103,7 @@ export function compressImageBase64(dataUrl: string, maxDimension: number = 1600
       let height = img.naturalHeight || img.height;
       
       // If image is already smaller than maxDimension and not excessively large base64, return original
-      if (width <= maxDimension && height <= maxDimension && dataUrl.length < 1500000) {
+      if (width <= maxDimension && height <= maxDimension && dataUrl.length < (maxDimension <= 500 ? 50000 : 1500000)) {
         resolve(dataUrl);
         return;
       }

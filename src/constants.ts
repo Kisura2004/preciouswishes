@@ -1,18 +1,18 @@
 import { CardDesign, CardOccasion } from './types';
 
 export const OCCASIONS_LIST = [
-  { id: 'birthday', label: 'Birthday', icon: '🎂', description: 'Warm birthday wishes for loved ones' },
-  { id: 'mothersday', label: "Mother's Day", icon: '🌸', description: "Honor mom with loving Mother's Day wishes" },
-  { id: 'anniversary', label: 'Anniversary', icon: '❤️', description: 'Celebrate love and lasting milestones' },
-  { id: 'thankyou', label: 'Thank You', icon: '🙏', description: 'Express heartfelt gratitude & appreciation' },
-  { id: 'christmas', label: 'Holidays & Christmas', icon: '🎄', description: 'Festive blessings & seasonal joy' },
-  { id: 'wedding', label: 'Wedding & Marriage', icon: '💍', description: 'Blessings for the happy couple' },
-  { id: 'getwell', label: 'Get Well Soon', icon: '🩹', description: 'Comforting wishes for a speedy recovery' },
-  { id: 'congratulations', label: 'Congratulations', icon: '✨', description: 'Cheer for big wins & milestones' },
-  { id: 'goodluck', label: 'Good Luck', icon: '🍀', description: 'Best wishes for new journeys' },
-  { id: 'graduation', label: 'Graduation', icon: '🎓', description: 'Honor academic success' },
-  { id: 'apology', label: 'Apology', icon: '🕊️', description: 'Sincere words of reconciliation' },
-  { id: 'custom', label: 'Blank Canvas', icon: '🎨', description: 'Design completely from scratch' },
+  { id: 'birthday', label: 'Birthday', icon: 'birthday', description: 'Warm birthday wishes for loved ones' },
+  { id: 'mothersday', label: "Mother's Day", icon: 'mothersday', description: "Honor mom with loving Mother's Day wishes" },
+  { id: 'anniversary', label: 'Anniversary', icon: 'anniversary', description: 'Celebrate love and lasting milestones' },
+  { id: 'thankyou', label: 'Thank You', icon: 'thankyou', description: 'Express heartfelt gratitude & appreciation' },
+  { id: 'christmas', label: 'Holidays & Christmas', icon: 'christmas', description: 'Festive blessings & seasonal joy' },
+  { id: 'wedding', label: 'Wedding & Marriage', icon: 'wedding', description: 'Blessings for the happy couple' },
+  { id: 'getwell', label: 'Get Well Soon', icon: 'getwell', description: 'Comforting wishes for a speedy recovery' },
+  { id: 'congratulations', label: 'Congratulations', icon: 'congratulations', description: 'Cheer for big wins & milestones' },
+  { id: 'goodluck', label: 'Good Luck', icon: 'goodluck', description: 'Best wishes for new journeys' },
+  { id: 'graduation', label: 'Graduation', icon: 'graduation', description: 'Honor academic success' },
+  { id: 'apology', label: 'Apology', icon: 'apology', description: 'Sincere words of reconciliation' },
+  { id: 'custom', label: 'Blank Canvas', icon: 'custom', description: 'Design completely from scratch' },
 ] as const;
 
 export const FONTS_LIST = [
@@ -45,7 +45,7 @@ export const RATIO_PROFILES: Record<'landscape' | 'portrait' | 'square', RatioPr
     id: 'landscape',
     name: '4:3 Landscape',
     label: 'Landscape (4:3)',
-    icon: '🌅',
+    icon: 'landscape',
     editorWidth: 800,
     editorHeight: 600,
     simPageWidth: 400,
@@ -57,7 +57,7 @@ export const RATIO_PROFILES: Record<'landscape' | 'portrait' | 'square', RatioPr
     id: 'portrait',
     name: '5:7 Portrait',
     label: 'Portrait (5:7)',
-    icon: '🌌',
+    icon: 'portrait',
     editorWidth: 500,
     editorHeight: 700,
     simPageWidth: 300,
@@ -69,7 +69,7 @@ export const RATIO_PROFILES: Record<'landscape' | 'portrait' | 'square', RatioPr
     id: 'square',
     name: '1:1 Square',
     label: 'Square (1:1)',
-    icon: '⬜',
+    icon: 'square',
     editorWidth: 600,
     editorHeight: 600,
     simPageWidth: 360,
@@ -367,6 +367,46 @@ export const STOCK_PHOTOS_GALLERY: StockPhoto[] = [
     url: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=1000&q=80',
     thumb: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=300&q=80'
   },
+  {
+    id: 'sp_cake_choc_strawberry',
+    title: 'Chocolate Ganache & Berry Cake',
+    category: 'Birthday',
+    keywords: ['cake', 'chocolate', 'berries', 'candles', 'birthday', 'celebration', 'party', 'dessert'],
+    url: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_cake_strawberry_shortcake',
+    title: 'Strawberry Cream Shortcake',
+    category: 'Birthday',
+    keywords: ['cake', 'strawberry', 'cream', 'sponge', 'birthday', 'sweet', 'cute'],
+    url: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_cake_pink_buttercream',
+    title: 'Pastel Rose Buttercream Cake',
+    category: 'Birthday',
+    keywords: ['cake', 'pink', 'rose', 'floral', 'buttercream', 'birthday', 'elegant'],
+    url: 'https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_cake_rustic_naked',
+    title: 'Rustic Wild Berry Naked Cake',
+    category: 'Birthday',
+    keywords: ['cake', 'rustic', 'berries', 'blackberries', 'blueberries', 'birthday', 'naked cake'],
+    url: 'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&w=300&q=80'
+  },
+  {
+    id: 'sp_cake_cupcakes',
+    title: 'Celebration Cupcake Trio with Candles',
+    category: 'Birthday',
+    keywords: ['cupcakes', 'candles', 'party', 'birthday', 'frosting', 'sweet'],
+    url: 'https://images.unsplash.com/photo-1576618148400-f54bed99fcfd?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1576618148400-f54bed99fcfd?auto=format&fit=crop&w=300&q=80'
+  },
 
   // 8. WEDDING & FLORAL
   {
@@ -488,6 +528,120 @@ export const STOCK_PHOTOS_GALLERY: StockPhoto[] = [
     keywords: ['office', 'boss', 'coworker', 'colleague', 'manager', 'architecture', 'gold'],
     url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1000&q=80',
     thumb: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=300&q=80'
+  }
+];
+
+export interface BirthdayCakeOption {
+  id: string;
+  name: string;
+  flavor: string;
+  category: 'chocolate' | 'strawberry' | 'confetti' | 'aesthetic' | 'classic' | 'cupcakes';
+  tag: string;
+  url: string;
+  thumb: string;
+  description: string;
+}
+
+export const BIRTHDAY_CAKES_LIST: BirthdayCakeOption[] = [
+  {
+    id: 'cake_choc_strawberry',
+    name: 'Chocolate Ganache & Berries',
+    flavor: 'Dark Chocolate & Berries',
+    category: 'chocolate',
+    tag: 'Rich & Decadent',
+    url: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=300&q=80',
+    description: 'Triple layer chocolate drip cake loaded with fresh raspberries and glowing birthday candles.'
+  },
+  {
+    id: 'cake_strawberry_shortcake',
+    name: 'Fresh Strawberry Shortcake',
+    flavor: 'Strawberry & Whipped Cream',
+    category: 'strawberry',
+    tag: 'Light & Sweet',
+    url: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=300&q=80',
+    description: 'Fluffy Japanese sponge cake crowned with glazed strawberries and light vanilla chantilly cream.'
+  },
+  {
+    id: 'cake_confetti_sprinkles',
+    name: 'Rainbow Funfetti Party Cake',
+    flavor: 'Vanilla Funfetti & Sprinkles',
+    category: 'confetti',
+    tag: 'Party Favorite',
+    url: 'https://images.unsplash.com/photo-1535141192574-5d4897c13136?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1535141192574-5d4897c13136?auto=format&fit=crop&w=300&q=80',
+    description: 'Vibrant rainbow confetti sprinkles, buttercream rosettes, and blazing celebratory candles.'
+  },
+  {
+    id: 'cake_pink_buttercream',
+    name: 'Pastel Rose Buttercream',
+    flavor: 'Rose & Vanilla Buttercream',
+    category: 'aesthetic',
+    tag: 'Elegant & Dreamy',
+    url: 'https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?auto=format&fit=crop&w=300&q=80',
+    description: 'Delicate pastel pink cake with hand-piped floral petals and soft golden accents.'
+  },
+  {
+    id: 'cake_sparkler_glamour',
+    name: 'Midnight Sparkler Celebration',
+    flavor: 'Champagne & Salted Caramel',
+    category: 'classic',
+    tag: 'Luxury Glamour',
+    url: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=300&q=80',
+    description: 'Glamorous tiered party cake surrounded by golden bokeh sparklers and festive confetti.'
+  },
+  {
+    id: 'cake_rustic_naked',
+    name: 'Rustic Wild Berry Sponge',
+    flavor: 'Wild Blackberry & Lemon Sponge',
+    category: 'strawberry',
+    tag: 'Farmhouse Rustic',
+    url: 'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&w=300&q=80',
+    description: 'Natural semi-naked rustic sponge cake crowned with blackberries, blueberries, and powdered sugar.'
+  },
+  {
+    id: 'cake_bento_minimalist',
+    name: 'Minimalist Bento Cake',
+    flavor: 'Aesthetic Milk Cream',
+    category: 'aesthetic',
+    tag: 'Trendy & Cute',
+    url: 'https://images.unsplash.com/photo-1558301211-0d8c8ddee6ec?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1558301211-0d8c8ddee6ec?auto=format&fit=crop&w=300&q=80',
+    description: 'Pastel aesthetic minimalist lunchbox bento cake with vintage scalloped border piping.'
+  },
+  {
+    id: 'cake_cupcake_trio',
+    name: 'Celebration Cupcake Trio',
+    flavor: 'Velvet, Lemon & Vanilla Cupcakes',
+    category: 'cupcakes',
+    tag: 'Cute & Bite-sized',
+    url: 'https://images.unsplash.com/photo-1576618148400-f54bed99fcfd?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1576618148400-f54bed99fcfd?auto=format&fit=crop&w=300&q=80',
+    description: 'Gourmet artisanal cupcakes topped with swirling pastel frosting and sparkling party candles.'
+  },
+  {
+    id: 'cake_red_velvet',
+    name: 'Ruby Red Velvet Layer Cake',
+    flavor: 'Classic Red Velvet & Cream Cheese',
+    category: 'classic',
+    tag: 'Timeless Classic',
+    url: 'https://images.unsplash.com/photo-1621303837174-89787a7d4729?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1621303837174-89787a7d4729?auto=format&fit=crop&w=300&q=80',
+    description: 'Deep crimson red velvet cake frosted with silky cream cheese and fine chocolate shavings.'
+  },
+  {
+    id: 'cake_macaron_delight',
+    name: 'French Macaron Party Cake',
+    flavor: 'Pistachio, Raspberry & Macaron',
+    category: 'aesthetic',
+    tag: 'Parisian Patisserie',
+    url: 'https://images.unsplash.com/photo-1562440499-64c9a111f713?auto=format&fit=crop&w=1000&q=80',
+    thumb: 'https://images.unsplash.com/photo-1562440499-64c9a111f713?auto=format&fit=crop&w=300&q=80',
+    description: 'Handcrafted Parisian celebration cake decorated with colorful French macarons and fresh fruit.'
   }
 ];
 

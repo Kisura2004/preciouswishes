@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Gift, Search, ArrowRight, Filter, X } from 'lucide-react';
 import { OCCASIONS_LIST, QUICK_BUILD_TEMPLATES } from '../constants';
-import EmojiImage from '../components/EmojiImage';
+import { OccasionIcon } from '../components/OccasionIcon';
 import { useDocumentMetadata } from '../hooks/useDocumentMetadata';
 import ScrollFade from '../components/common/ScrollFade';
 import Interactive3DTiltCard from '../components/common/Interactive3DTiltCard';
@@ -241,10 +241,11 @@ export default function Templates() {
                 <Interactive3DTiltCard maxTiltDeg={12} className="h-full">
                   <div className="group border border-stone-150 rounded-3xl bg-white p-6 flex flex-col justify-between items-start transition-all duration-200 hover:border-stone-300 hover:shadow-xl h-full relative overflow-hidden">
                     <div className="space-y-4 w-full">
-                      <div className="h-12 w-12 rounded-2xl bg-stone-50 border border-stone-100 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-                        <EmojiImage
-                          emoji={occ.icon}
-                          className="h-6 w-6 pointer-events-none select-none"
+                      <div className="h-12 w-12 rounded-2xl bg-amber-50 border border-amber-200/50 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+                        <OccasionIcon
+                          id={occ.id}
+                          size={22}
+                          className="text-amber-700 pointer-events-none select-none"
                         />
                       </div>
                       

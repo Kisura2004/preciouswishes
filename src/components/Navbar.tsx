@@ -64,15 +64,6 @@ export default function Navbar() {
         {/* CTA BUTTONS */}
         <div className="hidden md:flex items-center gap-3">
           <Link
-            to="/admin"
-            className="inline-flex items-center gap-1.5 rounded-full border border-stone-300/80 bg-stone-100/80 px-3.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-200 hover:text-stone-900 transition-all cursor-pointer"
-            title="Admin Dashboard"
-          >
-            <ShieldCheck size={13} className="text-amber-600" />
-            <span>Admin</span>
-          </Link>
-
-          <Link
             to="/create"
             className="inline-flex items-center gap-2 rounded-full bg-stone-900 px-5 py-2 text-xs font-semibold text-stone-50 hover:bg-stone-800 transition-all duration-150 cursor-pointer shadow-xs active:scale-95 border border-stone-800"
           >

@@ -17,29 +17,54 @@ import {
   Download,
   Trash2,
   ExternalLink,
-  X
+  X,
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
+  Palette,
+  Image as ImageIcon,
+  Sparkles,
+  Check,
+  Smile
 } from 'lucide-react';
 import { CardDesign } from '../types';
 import { RATIO_PROFILES, FONTS_LIST } from '../constants';
 import { globalSynth, MELODIES, SynthInstrument } from '../utils/audioSynth';
 import EmojiImage from './EmojiImage';
 import { compressImageBase64, safeHtml2Canvas, buildTextStyle } from '../utils';
+import { exportCardAsImage, CardExportResult } from '../utils/cardExporter';
 
 interface CardOpeningSimulationProps {
   design: CardDesign;
   onUpdateDesign?: (updated: CardDesign) => void;
   readOnly?: boolean;
+  userZoom?: number;
+  onZoomChange?: (zoom: number | ((prev: number) => number)) => void;
+  className?: string;
 }
 
-export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly = false }: CardOpeningSimulationProps) {
+export default function CardOpeningSimulation({ 
+  design, 
+  onUpdateDesign, 
+  readOnly = false,
+  userZoom,
+  onZoomChange,
+  className
+}: CardOpeningSimulationProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState<number>(0.5);
   const [isMuted, setIsMuted] = useState(false);
   const [isDownloadingImage, setIsDownloadingImage] = useState(false);
   const [downloadModalUrl, setDownloadModalUrl] = useState<string | null>(null);
-  const [containerWidth, setContainerWidth] = useState<number>(640);
-  const [simWidth, setSimWidth] = useState<number>(640);
+  const [downloadMeta, setDownloadMeta] = useState<CardExportResult | null>(null);
+  const [downloadMode, setDownloadMode] = useState<'fold' | 'cover' | 'flat'>('fold');
+  const [containerDims, setContainerDims] = useState<{ width: number; height: number }>({ width: 720, height: 520 });
+  const [localZoom, setLocalZoom] = useState<number>(1);
+  const [showSettings, setShowSettings] = useState<boolean>(false);
+  const [isEmojiPickerOpen, setIsEmojiPickerOpen] = useState<boolean>(false);
+  const [isCoverStyleOpen, setIsCoverStyleOpen] = useState<boolean>(false);
+  const [stampPickerTab, setStampPickerTab] = useState<'emoji' | 'custom'>('emoji');
   
   // Custom synth settings
   const [activeTrack, setActiveTrack] = useState<string>(design.musicTrack || design.occasion || 'birthday');
@@ -77,21 +102,44 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
   const customAudioRef = useRef<HTMLAudioElement | null>(null);
   const loadedAudioSrcRef = useRef<string>('');
 
-  // Auto-respond to container resizing for responsive visual representation
+  // Auto-respond to container resizing: measure width and available height for complete visibility
   useEffect(() => {
     if (!containerRef.current) return;
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const fullWidth = entry.contentRect.width;
-        setContainerWidth(fullWidth);
-        const isMobile = fullWidth < 640;
-        const padding = isMobile ? 12 : 80;
-        const width = Math.min(800, Math.max(200, fullWidth - padding));
-        setSimWidth(width);
+
+    const measure = () => {
+      if (!containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const parentRect = containerRef.current.parentElement?.getBoundingClientRect();
+
+      const measuredW = rect.width || (parentRect ? parentRect.width : window.innerWidth);
+      let measuredH = 520;
+      if (parentRect && parentRect.height > 200) {
+        measuredH = parentRect.height;
+      } else if (typeof window !== 'undefined') {
+        measuredH = Math.max(360, window.innerHeight * 0.65);
       }
+
+      setContainerDims({
+        width: Math.max(220, Math.round(measuredW)),
+        height: Math.max(300, Math.round(measuredH))
+      });
+    };
+
+    measure();
+
+    const observer = new ResizeObserver(() => {
+      measure();
     });
     observer.observe(containerRef.current);
-    return () => observer.disconnect();
+    if (containerRef.current.parentElement) {
+      observer.observe(containerRef.current.parentElement);
+    }
+
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   }, []);
 
   // Synchronize design props
@@ -236,36 +284,18 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
     }
   };
 
-  const handleDownloadCardImage = async () => {
+  const handleDownloadCardImage = async (mode: 'fold' | 'cover' | 'flat' = downloadMode) => {
     try {
       setIsDownloadingImage(true);
-
-      const referenceElement = document.getElementById('preciouswishes-simulation-flat-reference');
-      if (!referenceElement) {
-        setIsDownloadingImage(false);
-        alert("Render target reference not detected in DOM.");
-        return;
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 150));
-
-      const canvas = await safeHtml2Canvas(referenceElement, {
-        useCORS: true,
-        allowTaint: false,
-        scale: 2.0, // crisp HD
-        backgroundColor: '#ffffff',
-        logging: false,
-        scrollX: 0,
-        scrollY: 0
-      });
-
-      const cardImgData = canvas.toDataURL('image/png');
-      setDownloadModalUrl(cardImgData);
+      setDownloadMode(mode);
+      const result = await exportCardAsImage(design, { mode, scale: 2.0 });
+      setDownloadModalUrl(result.dataUrl);
+      setDownloadMeta(result);
 
       try {
         const link = document.createElement('a');
-        link.download = `preciouswishes_${design.occasion || 'card'}_flat_card.png`;
-        link.href = cardImgData;
+        link.download = result.filename;
+        link.href = result.dataUrl;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -400,19 +430,6 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
     };
   }, [isOpen, design.occasion]);
 
-  const [ambientAngle, setAmbientAngle] = useState(0);
-  useEffect(() => {
-    let animId: number;
-    const start = Date.now();
-    const tick = () => {
-      const elapsed = (Date.now() - start) / 1000;
-      setAmbientAngle(elapsed);
-      animId = requestAnimationFrame(tick);
-    };
-    animId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(animId);
-  }, []);
-
   // Confetti trigger
   const spawnConfetti = () => {
     const colors = ['#f472b6', '#fb7185', '#f43f5e', '#fb923c', '#fbbf24', '#34d399', '#60a5fa', '#c084fc'];
@@ -487,27 +504,193 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
   const currentRatio = design.aspectRatio || 'landscape';
   const profile = RATIO_PROFILES[currentRatio] || RATIO_PROFILES.landscape;
 
-  const scaleFactor = simWidth / (profile.simPageWidth * 2);
+  const isMobile = containerDims.width < 640;
+  // Dynamic breathing padding so 3D perspective and tilting never hit viewport edges
+  const padX = isMobile ? 32 : 56;
+  const padY = isMobile ? 64 : 100;
+
+  const availW = Math.max(160, containerDims.width - padX);
+  const availH = Math.max(160, containerDims.height - padY);
+
+  const baseW = profile.simPageWidth * 2;
+  const baseH = profile.simPageHeight;
+
+  // Maximum span in closed or open 3D state
+  const maxSpanW = isOpen ? baseW * 1.05 : baseW * 0.65;
+  const maxSpanH = baseH * (isOpen ? 1.05 : 1.12);
+
+  const scaleX = availW / maxSpanW;
+  const scaleY = availH / maxSpanH;
+
+  // Auto-fit scale ensures the 3D card is NEVER cut off vertically or horizontally
+  const autoFitScale = Math.min(scaleX, scaleY, 1.15);
+  
+  const activeZoom = userZoom ?? localZoom;
+  const scaleFactor = Math.max(0.25, Number((autoFitScale * activeZoom).toFixed(3)));
+  const simWidth = Math.round(baseW * scaleFactor);
+  const simHeight = Math.round(baseH * scaleFactor);
   const blockScale = profile.blockScale;
 
-  // Parallax floating
-  const ambientTiltX = Math.sin(ambientAngle * 1.3) * 2;
-  const ambientTiltY = Math.cos(ambientAngle * 1.1) * 3;
+  // Stable 3D perspective orientation (eliminates pointer jitter and flicker)
+  const ambientTiltX = 0;
+  const ambientTiltY = 0;
+
+  const touchStartRef = useRef<{ dist: number; initialZoom: number } | null>(null);
+
+  const handleSimulationTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length === 2) {
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      touchStartRef.current = { dist: dist || 1, initialZoom: activeZoom };
+    }
+  };
+
+  const handleSimulationTouchMove = (e: React.TouchEvent) => {
+    if (e.touches.length === 2 && touchStartRef.current) {
+      if (e.cancelable) e.preventDefault();
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      const ratio = dist / touchStartRef.current.dist;
+      const nextZoom = Math.max(0.4, Math.min(3.0, Number((touchStartRef.current.initialZoom * ratio).toFixed(2))));
+      handleZoomChange(nextZoom);
+    }
+  };
+
+  const handleSimulationTouchEnd = (e: React.TouchEvent) => {
+    if (e.touches.length < 2) {
+      touchStartRef.current = null;
+    }
+  };
+
+  const handleZoomChange = (nextZoom: number | ((prev: number) => number)) => {
+    if (onZoomChange) {
+      onZoomChange(nextZoom);
+    } else {
+      setLocalZoom(nextZoom);
+    }
+  };
+
+  const handleWheel = (e: React.WheelEvent) => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      const delta = -e.deltaY;
+      const zoomStep = delta > 0 ? 0.2 : -0.2;
+      handleZoomChange(prev => Math.min(3.0, Math.max(0.4, Number((prev + zoomStep).toFixed(2)))));
+    }
+  };
 
   return (
-    <div ref={containerRef} className="w-full space-y-6 flex flex-col items-center">
+    <div 
+      ref={containerRef} 
+      className={`w-full space-y-4 flex flex-col items-center select-none touch-none ${className || ''}`}
+      onWheel={handleWheel}
+      onTouchStart={handleSimulationTouchStart}
+      onTouchMove={handleSimulationTouchMove}
+      onTouchEnd={handleSimulationTouchEnd}
+    >
       
       {/* 3D THEATRE FRAME */}
       <div 
-        className="relative w-full max-w-4xl bg-[#fffcf8] rounded-2xl border-2 border-[#eee6db] p-4 sm:p-8 md:p-10 flex flex-col items-center justify-center overflow-hidden min-h-[460px] sm:min-h-[520px] shadow-[0_16px_50px_rgba(0,0,0,0.03)]"
-        style={{ contentVisibility: 'auto' }}
+        className="relative w-full max-w-4xl bg-[#fffcf8] rounded-3xl border-2 border-[#eee6db] p-2.5 sm:p-5 md:p-8 flex flex-col items-center justify-center overflow-visible shadow-[0_16px_50px_rgba(0,0,0,0.04)]"
+        style={{
+          minHeight: `${Math.max(220, Math.round(simHeight + (isMobile ? 64 : 100)))}px`
+        }}
       >
-        {/* Ivory elegant shadow patterns */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_#fffaeb_0%,_#fffcf8_100%)] pointer-events-none" />
-        
-        {/* Soft glowing layout corners */}
-        <div className="absolute top-4 left-4 h-8 w-8 border-t-2 border-l-2 border-[#ebdcb9] opacity-30 pointer-events-none" />
-        <div className="absolute bottom-4 right-4 h-8 w-8 border-b-2 border-r-2 border-[#ebdcb9] opacity-30 pointer-events-none" />
+        {/* Background Atmosphere Layer (contained cleanly inside frame) */}
+        <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
+          {/* Ivory elegant shadow patterns */}
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_#fffaeb_0%,_#fffcf8_100%)] pointer-events-none" />
+          
+          {/* Soft glowing layout corners */}
+          <div className="absolute top-4 left-4 h-8 w-8 border-t-2 border-l-2 border-[#ebdcb9] opacity-30 pointer-events-none" />
+          <div className="absolute bottom-4 right-4 h-8 w-8 border-b-2 border-r-2 border-[#ebdcb9] opacity-30 pointer-events-none" />
+        </div>
+
+        {/* TOP HUD BAR: Status / Aspect / Audio / Cover Style / Zoom Controls */}
+        <div className="w-full flex items-center justify-between gap-1.5 sm:gap-2 mb-2 sm:mb-3 px-1 sm:px-2 z-20 shrink-0">
+          {/* Left: Status Badge & Ratio & Cover Style Trigger */}
+          <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap">
+            <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-white/80 border border-stone-200/80 text-[10px] sm:text-[11px] font-bold text-stone-700 flex items-center gap-1 sm:gap-1.5 shadow-2xs backdrop-blur-xs">
+              <span className={`w-2 h-2 rounded-full ${isOpen ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+              <span className="hidden xs:inline">{isOpen ? 'Inside Canvas' : 'Closed Envelope'}</span>
+            </span>
+            <span className="hidden md:inline-flex px-2 py-0.5 rounded-md bg-stone-100/80 text-[10px] font-mono text-stone-500 border border-stone-200">
+              {profile.name}
+            </span>
+
+            {/* Quick 3D Cover Style & Image Switcher Button */}
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={() => setIsCoverStyleOpen(true)}
+                className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300/80 text-amber-950 font-bold text-[10px] sm:text-[11px] flex items-center gap-1 sm:gap-1.5 transition cursor-pointer shadow-2xs active:scale-95"
+                title="Customize Cover Coat, Background Photos & Custom Stamp"
+              >
+                <Palette size={12} className="text-amber-700" />
+                <span className="hidden sm:inline">Cover Style</span>
+                <span className="sm:hidden text-[10px]">Cover</span>
+              </button>
+            )}
+          </div>
+
+          {/* Right: Audio Mini-Bar & Zoom Controls */}
+          <div className="flex items-center gap-1 sm:gap-1.5">
+            {/* Quick sound toggle */}
+            <button
+              type="button"
+              onClick={togglePlayMusic}
+              className={`p-1.5 rounded-lg border text-xs font-bold transition cursor-pointer flex items-center gap-1 ${
+                isPlaying 
+                  ? 'bg-amber-100 border-amber-300 text-amber-900 shadow-2xs' 
+                  : 'bg-white border-stone-200 text-stone-600 hover:bg-stone-50'
+              }`}
+              title={isPlaying ? 'Pause soundtrack' : 'Play soundtrack'}
+            >
+              {isPlaying ? <Pause size={12} /> : <Play size={12} />}
+              <span className="hidden md:inline text-[10px]">{isPlaying ? 'Playing' : 'Audio'}</span>
+            </button>
+
+            {/* Quick volume mute toggle */}
+            <button
+              type="button"
+              onClick={() => setIsMuted(!isMuted)}
+              className="p-1.5 rounded-lg bg-white border border-stone-200 text-stone-600 hover:bg-stone-50 transition cursor-pointer"
+              title={isMuted ? 'Unmute' : 'Mute'}
+            >
+              {isMuted ? <VolumeX size={12} /> : <Volume2 size={12} />}
+            </button>
+
+            {/* Zoom Controls (hidden on mobile - mobile uses pinch-to-zoom) */}
+            <div className="hidden sm:flex items-center gap-0.5 bg-stone-100 p-0.5 rounded-lg border border-stone-200">
+              <button
+                type="button"
+                onClick={() => handleZoomChange(prev => Math.max(0.4, Number((prev - 0.25).toFixed(2))))}
+                className="p-1 rounded-md text-stone-600 hover:text-stone-900 hover:bg-white transition cursor-pointer"
+                title="Zoom out (-)"
+              >
+                <ZoomOut size={12} />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleZoomChange(1)}
+                className="px-1.5 py-0.5 text-[10px] font-mono font-bold text-stone-700 hover:bg-white rounded transition"
+                title="Reset Zoom (Fit to Screen)"
+              >
+                {Math.round(activeZoom * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={() => handleZoomChange(prev => Math.min(3.0, Number((prev + 0.25).toFixed(2))))}
+                className="p-1 rounded-md text-stone-600 hover:text-stone-900 hover:bg-white transition cursor-pointer"
+                title="Zoom in (+)"
+              >
+                <ZoomIn size={12} />
+              </button>
+            </div>
+          </div>
+        </div>
 
         {/* Confetti Particle Sheet */}
         <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
@@ -564,7 +747,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
           className="relative transition-all duration-700 flex items-center justify-center overflow-visible"
           style={{
             width: `${simWidth}px`,
-            height: `${simWidth * (profile.simPageHeight / (profile.simPageWidth * 2))}px`,
+            height: `${simHeight}px`,
           }}
         >
           {/* Proportions scaling viewport */}
@@ -585,7 +768,7 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
                 transformStyle: 'preserve-3d',
                 transform: isOpen 
                   ? `translateX(0) rotateX(${1 + ambientTiltX}deg) rotateY(${ambientTiltY}deg)` 
-                  : `translateX(-25%) scale(1.3) rotateX(${4 + ambientTiltX}deg) rotateY(${2 + ambientTiltY}deg)`,
+                  : `translateX(-25%) scale(1.12) rotateX(${4 + ambientTiltX}deg) rotateY(${2 + ambientTiltY}deg)`,
                 transition: 'transform 1.4s cubic-bezier(0.23, 1, 0.32, 1)'
               }}
             >
@@ -747,64 +930,106 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
 
                   {/* Decorative core box */}
                   <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center py-4 relative z-10">
-                    {design.coverImage ? (
-                      !design.coverImageFull ? (
-                        <div className="h-24 w-20 rounded-lg border-2 border-white/90 shadow overflow-hidden bg-rose-50/20 rotate-[-1deg] relative group cursor-pointer">
-                          <img src={design.coverImage} alt="Cover graphic upload" className="h-full w-full object-cover" crossOrigin={design.coverImage?.startsWith('data:') ? undefined : 'anonymous'} referrerPolicy="no-referrer" />
-                          {!readOnly && (
-                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
-                              <label className="p-1.5 bg-white text-stone-900 rounded-full cursor-pointer hover:bg-stone-100 shadow" title="Replace cover photo">
-                                <input
-                                  type="file"
-                                  accept="image/*"
-                                  onChange={(e) => {
-                                    const file = e.target.files?.[0];
-                                    if (!file) return;
-                                    const r = new FileReader();
-                                    r.onload = async (ev) => {
-                                      const rawDataUrl = ev.target?.result as string;
-                                      const compressedDataUrl = await compressImageBase64(rawDataUrl, 200);
-                                      updateDesignField('coverImage', compressedDataUrl);
-                                    };
-                                    r.readAsDataURL(file);
-                                  }}
-                                  className="hidden"
-                                />
-                                <Upload size={10} />
-                              </label>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  updateDesignField('coverImage', undefined);
+                    {/* 1. Optional Framed Cover Photo */}
+                    {design.coverImage && !design.coverImageFull && (
+                      <div className="h-24 w-20 rounded-lg border-2 border-white/90 shadow overflow-hidden bg-rose-50/20 rotate-[-1deg] relative group cursor-pointer mb-1 shrink-0">
+                        <img 
+                          src={design.coverImage} 
+                          alt="Cover graphic upload" 
+                          className="h-full w-full object-cover" 
+                          crossOrigin={design.coverImage?.startsWith('data:') ? undefined : 'anonymous'} 
+                          referrerPolicy="no-referrer" 
+                        />
+                        {!readOnly && (
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
+                            <label className="p-1.5 bg-white text-stone-900 rounded-full cursor-pointer hover:bg-stone-100 shadow" title="Replace cover photo">
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  const r = new FileReader();
+                                  r.onload = async (ev) => {
+                                    const rawDataUrl = ev.target?.result as string;
+                                    const compressedDataUrl = await compressImageBase64(rawDataUrl, 600, 0.85);
+                                    updateDesignField('coverImage', compressedDataUrl);
+                                  };
+                                  r.readAsDataURL(file);
                                 }}
-                                className="p-1.5 bg-red-600 text-white rounded-full hover:bg-red-700 shadow"
-                                title="Remove photo"
-                              >
-                                <Trash2 size={10} />
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      ) : null
+                                className="hidden"
+                              />
+                              <Upload size={10} />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                updateDesignField('coverImage', undefined);
+                              }}
+                              className="p-1.5 bg-red-600 text-white rounded-full hover:bg-red-700 shadow"
+                              title="Remove photo"
+                            >
+                              <Trash2 size={10} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* 2. Cover Stamp: Custom Uploaded Small Image OR Curated Emoji Stamp */}
+                    {design.coverStampImage ? (
+                      <div 
+                        className="h-14 w-14 rounded-2xl bg-white/20 hover:bg-white/35 border-2 border-white/80 p-1 flex items-center justify-center shadow-lg relative group cursor-pointer transition-all active:scale-95 overflow-hidden shrink-0"
+                        onClick={(e) => {
+                          if (readOnly) return;
+                          e.stopPropagation();
+                          setIsEmojiPickerOpen(true);
+                        }}
+                        title="Click to edit or change cover stamp image"
+                      >
+                        <img 
+                          src={design.coverStampImage} 
+                          alt="Cover stamp" 
+                          className="h-full w-full object-cover rounded-xl pointer-events-none"
+                          crossOrigin={design.coverStampImage.startsWith('data:') ? undefined : 'anonymous'}
+                        />
+                        {!readOnly && (
+                          <span className="absolute -top-7 left-1/2 -translate-x-1/2 text-[9px] font-mono font-bold bg-stone-900/90 text-white px-2 py-0.5 rounded-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-md z-40">
+                            Click to edit stamp ✏️
+                          </span>
+                        )}
+                      </div>
+                    ) : design.coverEmoji !== 'none' ? (
+                      <div 
+                        className="h-14 w-14 rounded-2xl bg-white/20 hover:bg-white/30 border border-white/20 flex items-center justify-center shadow-inner relative group cursor-pointer transition-all active:scale-95 shrink-0"
+                        onClick={(e) => {
+                          if (readOnly) return;
+                          e.stopPropagation();
+                          setIsEmojiPickerOpen(true);
+                        }}
+                        title="Click to edit or change emoji stamp"
+                      >
+                        <EmojiImage emoji={design.coverEmoji || design.elements?.[0]?.src || '💝'} className="h-8 w-8 pointer-events-none" />
+                        {!readOnly && (
+                          <span className="absolute -top-7 left-1/2 -translate-x-1/2 text-[9px] font-mono font-bold bg-stone-900/90 text-white px-2 py-0.5 rounded-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-md z-40">
+                            Click to edit stamp ✏️
+                          </span>
+                        )}
+                      </div>
                     ) : (
-                      design.coverEmoji !== 'none' && (
-                        <div 
-                          className="h-14 w-14 rounded-2xl bg-white/20 flex items-center justify-center shadow-inner relative group cursor-pointer hover:bg-white/30 transition-all"
+                      !readOnly && !design.coverImage && (
+                        <button
+                          type="button"
                           onClick={(e) => {
-                            if (readOnly) return;
                             e.stopPropagation();
-                            coverSettingsRef.current?.scrollIntoView({ behavior: 'smooth' });
+                            setIsEmojiPickerOpen(true);
                           }}
-                          title="Click to change or remove emoji"
+                          className="px-2.5 py-1 rounded-xl bg-white/20 hover:bg-white/30 border border-white/30 text-white text-[10px] font-bold flex items-center gap-1 transition cursor-pointer backdrop-blur-xs shadow-xs shrink-0"
+                          title="Add a cover stamp or emoji"
                         >
-                          <EmojiImage emoji={design.coverEmoji || design.elements?.[0]?.src || '💝'} className="h-8 w-8" />
-                          {!readOnly && (
-                            <span className="absolute -bottom-4 text-[8px] font-mono font-bold bg-black/70 text-white px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                              Click to edit emoji
-                            </span>
-                          )}
-                        </div>
+                          <span>+ Add Stamp</span>
+                        </button>
                       )
                     )}
 
@@ -887,7 +1112,18 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
 
       {/* AUDIO INSTRUMENTATION & COVER STYLE CONTROLLERS */}
       {!readOnly && (
-        <div className="w-full grid gap-6 md:grid-cols-2 mt-4 text-[#373335]">
+        <div className="w-full flex flex-col items-center">
+          <button
+            type="button"
+            onClick={() => setShowSettings(!showSettings)}
+            className="px-4 py-2 rounded-xl bg-white hover:bg-stone-50 text-stone-700 font-bold text-xs flex items-center gap-2 transition cursor-pointer border border-stone-200 shadow-2xs mt-1"
+          >
+            <Settings size={14} className={showSettings ? 'rotate-90 transition-transform' : 'transition-transform'} />
+            <span>{showSettings ? 'Hide Sound & Cover Customizer' : 'Customize Envelope Cover & Sound Chimes'}</span>
+          </button>
+
+          {showSettings && (
+            <div className="w-full grid gap-6 md:grid-cols-2 mt-4 text-[#373335] animate-fadeIn">
           
           {/* PROCEDURAL AUDIO STUDIO SECTION */}
           <div className="bg-[#fffcf8] rounded-2xl border border-[#ebdcb9] p-5 shadow-sm space-y-4 text-stone-800">
@@ -1308,6 +1544,8 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
           </div>
 
         </div>
+          )}
+        </div>
       )}
 
       {/* Full-screen Theme Screen Effect Container */}
@@ -1517,15 +1755,54 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
               </div>
               <button
                 type="button"
-                onClick={() => setDownloadModalUrl(null)}
+                onClick={() => {
+                  setDownloadModalUrl(null);
+                  setDownloadMeta(null);
+                }}
                 className="p-1.5 rounded-full hover:bg-stone-100 text-stone-500 hover:text-stone-900 transition cursor-pointer"
               >
                 <X size={18} />
               </button>
             </div>
 
+            {downloadMeta && (
+              <div className="flex items-center justify-between gap-2 text-xs font-mono text-stone-700 bg-amber-50/80 border border-amber-200/80 px-3 py-1.5 rounded-xl">
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-amber-900">{downloadMeta.ratioLabel}</span>
+                  <span className="text-amber-400">•</span>
+                  <span>{downloadMeta.width} × {downloadMeta.height} px HD</span>
+                </div>
+                <span className="font-sans font-bold text-[10px] uppercase tracking-wider text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md">
+                  {downloadMode === 'fold' ? 'Fold Spread' : downloadMode === 'cover' ? 'Front Cover' : 'Inside Card'}
+                </span>
+              </div>
+            )}
+
+            {/* Mode selection buttons */}
+            <div className="flex items-center gap-1.5 p-1 bg-stone-100 rounded-xl">
+              {[
+                { id: 'fold' as const, label: 'Full 2-Page Fold Spread' },
+                { id: 'cover' as const, label: 'Front Cover Only' },
+                { id: 'flat' as const, label: 'Inside Card Only' }
+              ].map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleDownloadCardImage(item.id)}
+                  disabled={isDownloadingImage}
+                  className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition cursor-pointer text-center ${
+                    downloadMode === item.id 
+                      ? 'bg-white text-stone-900 shadow-xs border border-stone-200' 
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
             <p className="text-xs text-stone-600 font-light leading-relaxed">
-              If your browser or sandbox blocked the auto-download, click <strong>"Open Image in New Tab"</strong> or long-press / right-click the image below to save it directly to your device!
+              Rendered in your exact <strong>{profile.name}</strong> ratio with 2x HD resolution. If auto-download was intercepted, click <strong>"Save PNG File"</strong> or long-press the image to save.
             </p>
 
             <div className="bg-stone-100 p-3 rounded-2xl border border-stone-200/80 flex items-center justify-center overflow-hidden">
@@ -1553,12 +1830,499 @@ export default function CardOpeningSimulation({ design, onUpdateDesign, readOnly
 
               <a
                 href={downloadModalUrl}
-                download="preciouswishes_card_hd.png"
+                download={downloadMeta?.filename || 'preciouswishes_card_hd.png'}
                 className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-stone-950 text-xs font-black shadow-md transition cursor-pointer flex items-center gap-1.5"
               >
                 <Download size={14} />
                 <span>Save PNG File</span>
               </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Interactive Cover Stamp & Custom Image Picker Modal */}
+      {isEmojiPickerOpen && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/65 backdrop-blur-xs p-4 animate-fadeIn"
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsEmojiPickerOpen(false);
+          }}
+        >
+          <div 
+            className="bg-white rounded-3xl p-5 max-w-md w-full shadow-2xl border border-stone-200 text-stone-900 space-y-4 animate-scaleUp text-left"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <div className="flex items-center gap-2">
+                <span className="text-xl">✨</span>
+                <div>
+                  <h4 className="text-sm font-bold font-serif text-stone-900">Cover Stamp & Seal</h4>
+                  <p className="text-[11px] text-stone-500">Pick an emoji or upload your own custom small image</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsEmojiPickerOpen(false)}
+                className="p-1 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition cursor-pointer"
+                title="Close"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* Mode Tabs: Emoji vs Custom Image */}
+            <div className="flex p-1 bg-stone-100 rounded-xl gap-1">
+              <button
+                type="button"
+                onClick={() => setStampPickerTab('emoji')}
+                className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                  stampPickerTab === 'emoji' 
+                    ? 'bg-white text-stone-900 shadow-2xs border border-stone-200' 
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                <Smile size={13} className={stampPickerTab === 'emoji' ? 'text-amber-500' : 'text-stone-400'} />
+                <span>Emojis & Seals</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStampPickerTab('custom')}
+                className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                  stampPickerTab === 'custom' 
+                    ? 'bg-white text-stone-900 shadow-2xs border border-stone-200' 
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                <ImageIcon size={13} className={stampPickerTab === 'custom' ? 'text-amber-500' : 'text-stone-400'} />
+                <span>Custom Image Stamp</span>
+              </button>
+            </div>
+
+            {stampPickerTab === 'emoji' ? (
+              <>
+                {/* Emoji Grid */}
+                <div className="grid grid-cols-6 gap-2 max-h-56 overflow-y-auto p-1 scrollbar-thin">
+                  {[
+                    '💝', '🎂', '🎉', '🌹', '💐', '👑', 
+                    '✨', '💖', '🎁', '🌟', '🥂', '🕊️', 
+                    '🎈', '🧸', '💍', '🎓', '🥳', '🍰',
+                    '💌', '🐶', '🐱', '🌸', '🌺', '☀️',
+                    '🌙', '🌈', '🍀', '🏆', '☕', '🦋'
+                  ].map((emo) => {
+                    const isSelected = !design.coverStampImage && (design.coverEmoji || design.elements?.[0]?.src || '💝') === emo && design.coverEmoji !== 'none';
+                    return (
+                      <button
+                        key={emo}
+                        type="button"
+                        onClick={() => {
+                          updateDesignField('coverStampImage', undefined);
+                          updateDesignField('coverEmoji', emo);
+                          setIsEmojiPickerOpen(false);
+                        }}
+                        className={`h-11 w-11 flex items-center justify-center rounded-2xl text-2xl transition cursor-pointer ${
+                          isSelected
+                            ? 'bg-amber-100 border-2 border-amber-400 scale-105 shadow-sm'
+                            : 'hover:bg-stone-100 hover:scale-105 border border-transparent'
+                        }`}
+                      >
+                        <EmojiImage emoji={emo} className="h-7 w-7 pointer-events-none" />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Custom Emoji Input & Action Buttons */}
+                <div className="space-y-2 pt-2 border-t border-stone-100">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder="Or type custom emoji (e.g. 🌻)"
+                      maxLength={4}
+                      className="flex-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400 text-center font-medium"
+                      onChange={(e) => {
+                        const val = e.target.value.trim();
+                        if (val) {
+                          updateDesignField('coverStampImage', undefined);
+                          updateDesignField('coverEmoji', val);
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          setIsEmojiPickerOpen(false);
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateDesignField('coverEmoji', 'none');
+                        updateDesignField('coverStampImage', undefined);
+                        setIsEmojiPickerOpen(false);
+                      }}
+                      className="px-3 py-1.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-[11px] font-bold text-stone-600 transition cursor-pointer shrink-0"
+                    >
+                      Hide Stamp
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              /* Custom User Image Stamp Upload Section */
+              <div className="space-y-4 py-1">
+                {design.coverStampImage ? (
+                  <div className="flex items-center gap-3 bg-stone-50 border border-stone-200 rounded-2xl p-3">
+                    <div className="h-16 w-16 rounded-xl border-2 border-white shadow overflow-hidden bg-white shrink-0">
+                      <img src={design.coverStampImage} alt="Current stamp" className="h-full w-full object-cover" />
+                    </div>
+                    <div className="flex-1 space-y-1">
+                      <p className="text-xs font-bold text-stone-800">Current Stamp Active</p>
+                      <p className="text-[10px] text-stone-500">Your custom image is sealed on the 3D card cover.</p>
+                      <div className="flex items-center gap-2 pt-1">
+                        <label className="text-[11px] font-bold text-amber-700 hover:text-amber-800 cursor-pointer">
+                          Replace
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              const r = new FileReader();
+                              r.onload = async (ev) => {
+                                const raw = ev.target?.result as string;
+                                const compressed = await compressImageBase64(raw, 180, 0.85);
+                                updateDesignField('coverStampImage', compressed);
+                                updateDesignField('coverEmoji', 'custom');
+                              };
+                              r.readAsDataURL(file);
+                            }}
+                            className="hidden"
+                          />
+                        </label>
+                        <span className="text-stone-300">•</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateDesignField('coverStampImage', undefined);
+                            updateDesignField('coverEmoji', '💝');
+                          }}
+                          className="text-[11px] font-bold text-red-600 hover:text-red-700 cursor-pointer"
+                        >
+                          Remove Stamp
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-amber-300 hover:border-amber-400 rounded-2xl bg-amber-50/50 hover:bg-amber-50 transition cursor-pointer text-center group">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const r = new FileReader();
+                        r.onload = async (ev) => {
+                          const raw = ev.target?.result as string;
+                          const compressed = await compressImageBase64(raw, 180, 0.85);
+                          updateDesignField('coverStampImage', compressed);
+                          updateDesignField('coverEmoji', 'custom');
+                          setIsEmojiPickerOpen(false);
+                        };
+                        r.readAsDataURL(file);
+                      }}
+                      className="hidden"
+                    />
+                    <div className="h-10 w-10 rounded-full bg-amber-100 group-hover:scale-110 text-amber-700 flex items-center justify-center mb-2 transition">
+                      <Upload size={18} />
+                    </div>
+                    <span className="text-xs font-bold text-amber-950">Upload Small Image Stamp</span>
+                    <span className="text-[11px] text-stone-500 mt-0.5">Supports PNG, JPG, or personal photo/logo</span>
+                  </label>
+                )}
+
+                {/* Quick Artistic Medallions */}
+                <div className="space-y-1.5 pt-1">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-stone-500 font-mono">
+                    Or Select An Artistic Emblem Stamp
+                  </label>
+                  <div className="grid grid-cols-5 gap-2">
+                    {[
+                      { icon: '🥇', label: 'Gold Medal' },
+                      { icon: '👑', label: 'Royal Crown' },
+                      { icon: '🌹', label: 'Red Rose' },
+                      { icon: '💍', label: 'Diamond Ring' },
+                      { icon: '🕊️', label: 'Peace Dove' }
+                    ].map((emblem, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => {
+                          updateDesignField('coverStampImage', undefined);
+                          updateDesignField('coverEmoji', emblem.icon);
+                          setIsEmojiPickerOpen(false);
+                        }}
+                        className="h-12 flex flex-col items-center justify-center rounded-xl border border-stone-200 hover:border-amber-400 hover:bg-amber-50 transition cursor-pointer"
+                        title={emblem.label}
+                      >
+                        <span className="text-xl">{emblem.icon}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 3D COVER STYLE & IMAGE CUSTOMIZER MODAL */}
+      {isCoverStyleOpen && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/65 backdrop-blur-xs p-4 animate-fadeIn"
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsCoverStyleOpen(false);
+          }}
+        >
+          <div 
+            className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-stone-200 text-stone-900 space-y-5 animate-scaleUp text-left max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center">
+                  <Palette size={16} />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold font-serif text-stone-900">3D Envelope & Cover Style</h4>
+                  <p className="text-[11px] text-stone-500">Customize coat colors, full-bleed images, and stamps in 3D</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCoverStyleOpen(false)}
+                className="p-1 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition cursor-pointer"
+                title="Close"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {/* 1. Cover Color Presets */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] uppercase tracking-wider font-bold text-stone-500 font-mono">
+                  Cover Color Coat & Presets
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="color"
+                    value={design.coverColor || '#fb7185'}
+                    onChange={(e) => {
+                      updateDesignField('coverColor', e.target.value);
+                      updateDesignField('coverGradient', undefined);
+                    }}
+                    className="w-5 h-5 rounded cursor-pointer border border-stone-200 p-0"
+                    title="Custom Color"
+                  />
+                  <span className="text-[10px] font-mono text-stone-500">{design.coverColor || '#fb7185'}</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {[
+                  { name: 'Peach Blush', base: '#fb7185', grad: 'linear-gradient(135deg, #f43f5e, #fda4af)' },
+                  { name: 'Sage Green', base: '#86efac', grad: 'linear-gradient(135deg, #15803d, #86efac)' },
+                  { name: 'Warm Terracotta', base: '#f97316', grad: 'linear-gradient(135deg, #c2410c, #fed7aa)' },
+                  { name: 'Royal Navy', base: '#1e3a8a', grad: 'linear-gradient(135deg, #0f172a, #1e3a8a)' },
+                  { name: 'Velvet Wine', base: '#881337', grad: 'linear-gradient(135deg, #4c0519, #9f1239)' },
+                  { name: 'Midnight Onyx', base: '#1c1917', grad: 'linear-gradient(135deg, #0c0a09, #292524)' },
+                  { name: 'Lavender Amethyst', base: '#bf5af2', grad: 'linear-gradient(135deg, #6c25aa, #dfb5fa)' },
+                  { name: 'Amber Gold', base: '#f59e0b', grad: 'linear-gradient(135deg, #b45309, #fde047)' },
+                  { name: 'Rose Gold', base: '#e11d48', grad: 'linear-gradient(135deg, #be123c, #fecdd3)' }
+                ].map((preset, idx) => {
+                  const isSelected = coverBgColor === preset.base;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        updateDesignField('coverColor', preset.base);
+                        updateDesignField('coverGradient', preset.grad);
+                      }}
+                      className={`h-9 px-3 rounded-xl border text-[11px] font-bold text-white shadow-2xs flex items-center justify-between transition cursor-pointer ${
+                        isSelected ? 'ring-2 ring-amber-500 border-white scale-[1.02]' : 'border-stone-200/50 hover:scale-[1.01]'
+                      }`}
+                      style={{ background: preset.grad }}
+                    >
+                      <span className="truncate drop-shadow-xs">{preset.name}</span>
+                      {isSelected && <Check size={13} className="text-white shrink-0 drop-shadow-xs" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 2. Cover Background Image & Art */}
+            <div className="space-y-2 pt-2 border-t border-stone-100">
+              <label className="text-[10px] uppercase tracking-wider font-bold text-stone-500 font-mono">
+                Cover Art & Background Photo
+              </label>
+
+              <div className="flex items-center gap-2">
+                <label className="flex-1 flex items-center justify-center gap-2 rounded-xl border border-dashed border-stone-300 hover:border-amber-400 bg-stone-50 hover:bg-amber-50/50 p-2.5 text-center cursor-pointer transition">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const r = new FileReader();
+                      r.onload = async (ev) => {
+                        const raw = ev.target?.result as string;
+                        const compressed = await compressImageBase64(raw, 800, 0.85);
+                        updateDesignField('coverImage', compressed);
+                      };
+                      r.readAsDataURL(file);
+                    }}
+                    className="hidden"
+                  />
+                  <Upload size={14} className="text-amber-700" />
+                  <span className="text-xs font-bold text-stone-800">
+                    {design.coverImage ? 'Replace Cover Image' : 'Upload Cover Photo / Art'}
+                  </span>
+                </label>
+
+                {design.coverImage && (
+                  <button
+                    type="button"
+                    onClick={() => updateDesignField('coverImage', undefined)}
+                    className="px-3 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold transition cursor-pointer shrink-0"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+
+              {design.coverImage && (
+                <div className="flex items-center gap-2 pt-1">
+                  <label className="flex items-center gap-2 text-xs font-bold text-stone-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={!!design.coverImageFull}
+                      onChange={(e) => updateDesignField('coverImageFull', e.target.checked)}
+                      className="rounded border-stone-300 text-amber-500 focus:ring-amber-400"
+                    />
+                    <span>Full-bleed Cover Art (stretch across entire card face)</span>
+                  </label>
+                </div>
+              )}
+            </div>
+
+            {/* 3. Cover Texture Patterns */}
+            <div className="space-y-2 pt-2 border-t border-stone-100">
+              <label className="text-[10px] uppercase tracking-wider font-bold text-stone-500 font-mono">
+                Cover Texture Pattern
+              </label>
+              <div className="flex gap-2">
+                {[
+                  { id: 'none', label: 'Plain Surface' },
+                  { id: 'stars', label: 'Starry Sky' },
+                  { id: 'stripes', label: 'Classic Stripes' }
+                ].map((pat) => (
+                  <button
+                    key={pat.id}
+                    type="button"
+                    onClick={() => updateDesignField('coverPattern', pat.id === 'none' ? undefined : pat.id)}
+                    className={`flex-1 py-1.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer text-center ${
+                      (design.coverPattern || 'none') === pat.id
+                        ? 'border-amber-500 bg-amber-50 text-amber-900 shadow-2xs'
+                        : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                    }`}
+                  >
+                    {pat.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 4. Cover Stamp / Seal Launcher */}
+            <div className="space-y-2 pt-2 border-t border-stone-100">
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] uppercase tracking-wider font-bold text-stone-500 font-mono">
+                  Cover Stamp / Seal
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setIsEmojiPickerOpen(true)}
+                  className="text-xs font-bold text-amber-700 hover:text-amber-800 cursor-pointer"
+                >
+                  Change Stamp & Upload Image →
+                </button>
+              </div>
+
+              <div className="flex items-center gap-3 bg-stone-50 p-2.5 rounded-xl border border-stone-200">
+                {design.coverStampImage ? (
+                  <div className="h-10 w-10 rounded-xl overflow-hidden border border-white shadow-xs shrink-0">
+                    <img src={design.coverStampImage} alt="Stamp" className="h-full w-full object-cover" />
+                  </div>
+                ) : (
+                  <div className="h-10 w-10 rounded-xl bg-white flex items-center justify-center text-xl shadow-xs border border-stone-200 shrink-0">
+                    {design.coverEmoji !== 'none' ? (design.coverEmoji || '💝') : '—'}
+                  </div>
+                )}
+                <div className="flex-1 text-xs">
+                  <span className="font-bold text-stone-800">
+                    {design.coverStampImage ? 'Custom Photo Stamp' : design.coverEmoji !== 'none' ? `Emoji Stamp: ${design.coverEmoji || '💝'}` : 'Stamp Hidden'}
+                  </span>
+                  <p className="text-[10px] text-stone-500">Rendered at the center of your 3D card.</p>
+                </div>
+              </div>
+            </div>
+
+            {/* 5. Cover Titles */}
+            <div className="space-y-2 pt-2 border-t border-stone-100">
+              <label className="text-[10px] uppercase tracking-wider font-bold text-stone-500 font-mono">
+                Cover Titles
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  placeholder="Cover Title (e.g. A Special Gift)"
+                  value={design.coverTitle || ''}
+                  onChange={(e) => updateDesignField('coverTitle', e.target.value)}
+                  className="rounded-xl border border-stone-200 px-3 py-2 text-xs focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  placeholder="Subtitle (e.g. Click to reveal...)"
+                  value={design.coverSubtitle || ''}
+                  onChange={(e) => updateDesignField('coverSubtitle', e.target.value)}
+                  className="rounded-xl border border-stone-200 px-3 py-2 text-xs focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Footer Buttons */}
+            <div className="flex items-center justify-between pt-2 border-t border-stone-100">
+              <button
+                type="button"
+                onClick={() => handleDownloadCardImage('fold')}
+                className="px-3.5 py-2 rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+              >
+                <Download size={13} />
+                <span>Export Snapshot</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsCoverStyleOpen(false)}
+                className="px-5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+              >
+                Done
+              </button>
             </div>
           </div>
         </div>

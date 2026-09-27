@@ -22,7 +22,6 @@ export default function Footer() {
     { label: 'Terms of Service', path: '/terms-of-service' },
     { label: 'Greeting Card Blog', path: '/blog' },
     { label: 'All Occasions', path: '/templates' },
-    { label: 'Admin Dashboard', path: '/admin' },
   ];
 
   return (

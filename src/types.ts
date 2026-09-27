@@ -51,8 +51,11 @@ export interface CardElement {
   textGradient?: string; // CSS gradient string e.g. 'linear-gradient(45deg, #f43f5e, #fbbf24)'
   
   // Image / Sticker specific properties
+  name?: string;
   src?: string; // base64 payload or emoji icon string
+  aspectRatio?: string | number;
   borderRadius?: number; // in pixels/percentage for uploaded images
+  objectFit?: 'cover' | 'contain';
 }
 
 export interface CardDesign {
@@ -67,6 +70,11 @@ export interface CardDesign {
   backgroundImageBrightness?: number; // percentage (50 to 150)
   backgroundImageContrast?: number; // percentage (50 to 150)
   backgroundImageFit?: 'cover' | 'contain' | 'tile'; // background fit mode
+  borderStyle?: string;
+  borderColor?: string;
+  borderWidth?: number;
+  borderRadius?: number;
+  borderMargin?: number;
   elements: CardElement[];
 
   // COVER DESIGN PROPERTIES
@@ -78,6 +86,7 @@ export interface CardDesign {
   coverImage?: string; // Base64 or uploaded URL
   coverImageFull?: boolean; // Toggle full size stretch background cover
   coverEmoji?: string; // Custom emoji icon string or 'none'
+  coverStampImage?: string; // Custom small uploaded image/sticker for cover stamp
 
   // soundtrack configuration
   musicTrack?: string; // 'none' | 'birthday' | 'christmas' | 'wedding' | 'anniversary' | 'congratulations' | 'getwell' | 'goodluck' | 'thankyou' | 'graduation' | 'custom'
