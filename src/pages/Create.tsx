@@ -621,34 +621,34 @@ export default function Create() {
     <div className="h-[100dvh] w-full max-w-full flex flex-col font-sans select-none overflow-hidden bg-stone-100 text-stone-900">
       
       {/* 1. TOP HEADER WITH REAL-TIME ACTIONS */}
-      <header className="bg-white border-b border-stone-200/90 px-2 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-4 shrink-0 z-30 shadow-xs max-w-full overflow-hidden">
+      <header className="bg-white border-b border-stone-200/90 px-2 sm:px-4 md:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-1 sm:gap-3 shrink-0 z-30 shadow-xs w-full max-w-full">
         
         {/* Left: Back & Card Occasion & Ratio */}
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2.5 shrink-0 min-w-0">
           <button 
             type="button"
             onClick={() => navigate('/')}
-            className="flex items-center gap-1 text-xs font-semibold text-stone-600 hover:text-stone-900 py-1.5 px-1.5 sm:px-2.5 rounded-lg hover:bg-stone-100 transition cursor-pointer"
+            className="flex items-center gap-1 text-xs font-semibold text-stone-600 hover:text-stone-900 py-1.5 px-1.5 sm:px-2 rounded-lg hover:bg-stone-100 transition cursor-pointer shrink-0"
             title="Return to Home"
           >
             <ChevronLeft size={16} />
             <span className="hidden sm:inline">Home</span>
           </button>
 
-          <div className="h-4 w-px bg-stone-200 hidden sm:block" />
+          <div className="h-4 w-px bg-stone-200 hidden sm:block shrink-0" />
 
           {/* Occasion Selector Pill with OccasionIcon */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 shrink-0" title={`Card Occasion: ${currentOccasionObj.label}`}>
             <span className="text-xs font-bold text-stone-900 flex items-center gap-1 font-serif">
               <OccasionIcon id={design.occasion || 'birthday'} size={14} className="text-amber-600 shrink-0" />
-              <span className="hidden sm:inline">{currentOccasionObj.label} Card</span>
+              <span className="hidden md:inline">{currentOccasionObj.label} Card</span>
             </span>
           </div>
 
-          <div className="h-4 w-px bg-stone-200 hidden md:block" />
+          <div className="h-4 w-px bg-stone-200 hidden lg:block shrink-0" />
 
-          {/* Aspect Ratio Selector with instant transition to canvas */}
-          <div className="flex items-center bg-stone-100 p-0.5 rounded-xl border border-stone-200" title="Select Card Aspect Ratio">
+          {/* Aspect Ratio Selector - visible on lg+ screens; on smaller screens ratio is accessible via inspector & canvas footer */}
+          <div className="hidden lg:flex items-center bg-stone-100 p-0.5 rounded-xl border border-stone-200 shrink-0" title="Select Card Aspect Ratio">
             {(['portrait', 'landscape', 'square'] as const).map((ratioKey) => (
               <button
                 key={ratioKey}
@@ -662,20 +662,19 @@ export default function Create() {
                 title={`Aspect ratio: ${ratioKey} - Switch to ratio and preview canvas`}
               >
                 <RatioIcon ratio={ratioKey} className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden md:inline">{ratioKey}</span>
+                <span className="hidden xl:inline">{ratioKey}</span>
               </button>
             ))}
           </div>
         </div>
 
-        {/* Center: View Switcher (Studio Canvas vs 3D Simulation) & Undo/Redo & Zoom */}
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          {/* View Modes */}
-          <div className="flex items-center bg-stone-100 p-0.5 rounded-xl border border-stone-200">
+        {/* Center: View Switcher (Studio Canvas vs 3D Simulation) */}
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <div className="flex items-center bg-stone-100 p-0.5 rounded-xl border border-stone-200 shrink-0">
             <button
               type="button"
               onClick={() => setCanvasOption('flat')}
-              className={`px-2 sm:px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+              className={`px-1.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
                 canvasOption === 'flat' 
                   ? 'bg-stone-900 text-white shadow-xs' 
                   : 'text-stone-600 hover:text-stone-900'
@@ -684,12 +683,12 @@ export default function Create() {
             >
               <Layers size={13} />
               <span className="hidden sm:inline">Studio Canvas</span>
-              <span className="sm:hidden text-[11px]">Canvas</span>
+              <span className="sm:hidden text-[10px] xs:text-[11px]">Canvas</span>
             </button>
             <button
               type="button"
               onClick={() => setCanvasOption('3D')}
-              className={`px-2 sm:px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+              className={`px-1.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
                 canvasOption === '3D' 
                   ? 'bg-stone-900 text-white shadow-xs' 
                   : 'text-stone-600 hover:text-stone-900'
@@ -698,19 +697,20 @@ export default function Create() {
             >
               <Eye size={13} />
               <span className="hidden sm:inline">3D Simulation</span>
-              <span className="sm:hidden text-[11px]">3D</span>
+              <span className="sm:hidden text-[10px] xs:text-[11px]">3D</span>
             </button>
           </div>
+        </div>
 
-          <div className="h-4 w-px bg-stone-200 hidden md:block" />
-
+        {/* Right: History (Undo/Redo) & Canvas Zoom controls */}
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0 ml-auto z-10">
           {/* Undo / Redo */}
-          <div className="flex items-center gap-0.5 bg-stone-100 p-0.5 rounded-xl border border-stone-200">
+          <div className="flex items-center gap-0.5 bg-stone-100 p-0.5 rounded-xl border border-stone-200 shrink-0">
             <button
               type="button"
               onClick={handleUndo}
               disabled={historyPast.length === 0}
-              className={`p-1.5 rounded-lg text-xs font-bold transition ${
+              className={`p-1 sm:p-1.5 rounded-lg text-xs font-bold transition ${
                 historyPast.length > 0 
                   ? 'text-stone-800 hover:bg-white hover:shadow-3xs cursor-pointer' 
                   : 'text-stone-300 cursor-not-allowed'
@@ -723,7 +723,7 @@ export default function Create() {
               type="button"
               onClick={handleRedo}
               disabled={historyFuture.length === 0}
-              className={`p-1.5 rounded-lg text-xs font-bold transition ${
+              className={`p-1 sm:p-1.5 rounded-lg text-xs font-bold transition ${
                 historyFuture.length > 0 
                   ? 'text-stone-800 hover:bg-white hover:shadow-3xs cursor-pointer' 
                   : 'text-stone-300 cursor-not-allowed'
@@ -735,7 +735,7 @@ export default function Create() {
           </div>
 
           {/* Zoom controls (hidden on mobile, visible on desktop/tablet) */}
-          <div className="hidden md:flex items-center gap-1 bg-stone-100 p-0.5 rounded-xl border border-stone-200">
+          <div className="hidden md:flex items-center gap-1 bg-stone-100 p-0.5 rounded-xl border border-stone-200 shrink-0">
             <button
               type="button"
               onClick={() => setZoomLevel(prev => Math.max(0.4, Number((prev - 0.25).toFixed(2))))}
@@ -761,35 +761,6 @@ export default function Create() {
               <ZoomIn size={13} />
             </button>
           </div>
-        </div>
-
-        {/* Right: Export & Share Link */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Download Button */}
-          <button
-            type="button"
-            onClick={() => executeDownloadImage()}
-            disabled={isExportingImage}
-            aria-label="Save card design as PNG image"
-            className="px-2 sm:px-3.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-900 text-xs font-bold transition flex items-center gap-1 sm:gap-1.5 cursor-pointer border border-stone-200 shadow-3xs active:scale-95 disabled:opacity-60"
-            title="Download HD PNG card image"
-          >
-            <Download size={13} className={isExportingImage ? 'animate-bounce text-amber-500' : 'text-stone-700'} />
-            <span className="hidden sm:inline">{isExportingImage ? 'Exporting...' : 'Download Card'}</span>
-            <span className="sm:hidden text-[11px]">Save</span>
-          </button>
-
-          {/* Share Link Button */}
-          <button
-            type="button"
-            onClick={() => generateShareableLink()}
-            className="px-2 sm:px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 text-stone-950 text-xs font-black tracking-wide transition flex items-center gap-1 sm:gap-1.5 cursor-pointer shadow-md hover:shadow-lg hover:shadow-amber-400/30 border border-amber-300/80 active:scale-95"
-            title="Generate private web link to share your card"
-          >
-            <Send size={12} className="text-stone-950" />
-            <span className="hidden sm:inline">Share Link</span>
-            <span className="sm:hidden text-[11px]">Share</span>
-          </button>
         </div>
 
       </header>
@@ -1153,24 +1124,48 @@ export default function Create() {
                   onUpdateDesign={setDesign} 
                   userZoom={zoomLevel}
                   onZoomChange={setZoomLevel}
+                  onRequestShare={generateShareableLink}
+                  onRequestDownload={() => executeDownloadImage()}
                 />
               </div>
             )}
           </div>
 
-          {/* CANVAS STATUS FOOTER */}
-          <div className="px-3 sm:px-4 py-1.5 sm:py-2 bg-white/95 border-t border-stone-200/80 flex items-center justify-between text-[11px] text-stone-500 z-10 shrink-0 gap-2 overflow-hidden">
+          {/* CANVAS STATUS FOOTER: EXCLUSIVE BOTTOM ACTION BAR */}
+          <div className="px-3 sm:px-4 py-2 bg-white border-t border-stone-200/90 flex items-center justify-between text-xs text-stone-600 z-10 shrink-0 gap-2 shadow-2xs">
             <div className="flex items-center gap-1.5 shrink-0 truncate">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-              <span className="truncate">Live Coordinates <span className="hidden sm:inline">• HD Print</span></span>
-            </div>
-            <div className="flex items-center gap-1 font-mono text-stone-600 shrink-0 text-[10px] sm:text-[11px]">
-              <span className="hidden md:inline">
-                {design.aspectRatio === 'landscape' && '1600 × 1200 px • '}
-                {design.aspectRatio === 'portrait' && '1600 × 2240 px • '}
-                {design.aspectRatio === 'square' && '1600 × 1600 px • '}
+              <span className="truncate font-semibold text-stone-700 text-xs">
+                {canvasOption === 'flat' ? 'Live Canvas' : '3D Simulation'}
+                <span className="hidden sm:inline font-normal text-stone-500"> • {RATIO_PROFILES[design.aspectRatio || 'portrait']?.name}</span>
               </span>
-              <span>{RATIO_PROFILES[design.aspectRatio || 'portrait']?.name}</span>
+            </div>
+            
+            {/* Download & Share Buttons below the canvas */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => executeDownloadImage()}
+                disabled={isExportingImage}
+                aria-label="Download card design as PNG image"
+                className="px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-900 text-xs font-bold transition flex items-center gap-1 sm:gap-1.5 cursor-pointer border border-stone-200 shadow-3xs active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
+                title="Download HD PNG card image"
+              >
+                <Download size={13} className={isExportingImage ? 'animate-bounce text-amber-500 shrink-0' : 'text-stone-700 shrink-0'} />
+                <span className="hidden sm:inline">{isExportingImage ? 'Exporting...' : 'Download Card'}</span>
+                <span className="sm:hidden">{isExportingImage ? '...' : 'Download'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => generateShareableLink()}
+                aria-label="Share card with a private web link"
+                className="px-3 sm:px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 text-stone-950 text-xs font-black tracking-wide transition flex items-center gap-1 sm:gap-1.5 cursor-pointer shadow-sm hover:shadow-md border border-amber-300/80 active:scale-95 shrink-0"
+                title="Generate private web link to share your card"
+              >
+                <Send size={12} className="text-stone-950 shrink-0" />
+                <span>Share Link</span>
+              </button>
             </div>
           </div>
         </section>
@@ -1567,6 +1562,43 @@ export default function Create() {
                       <p className="text-[11px] text-stone-500 font-normal mt-0.5">
                         Select background paper color, presets, card aspect ratio, or music. Click any item on the card to edit its properties.
                       </p>
+                    </div>
+
+                    {/* Share & Download Card Quick Actions */}
+                    <div className="p-3.5 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 shadow-2xs space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-amber-950 flex items-center gap-1.5 font-serif">
+                          <Send size={13} className="text-amber-600" />
+                          <span>Share & Export Card</span>
+                        </span>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-200/80 text-amber-950 font-bold">
+                          Ready
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-stone-600 leading-snug">
+                        Share a private interactive 3D web link with opening envelope melody, or download an HD PNG image to print or send.
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => generateShareableLink()}
+                          className="py-2 px-3 rounded-xl bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 text-stone-950 text-xs font-black transition flex items-center justify-center gap-1.5 cursor-pointer shadow-3xs border border-amber-300 active:scale-95"
+                          title="Generate private web link to share your card"
+                        >
+                          <Send size={12} className="text-stone-950" />
+                          <span>Share Link</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => executeDownloadImage()}
+                          disabled={isExportingImage}
+                          className="py-2 px-3 rounded-xl bg-white hover:bg-stone-50 text-stone-900 border border-stone-200 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-3xs active:scale-95 disabled:opacity-50"
+                          title="Save card design as PNG image"
+                        >
+                          <Download size={12} className={isExportingImage ? 'animate-bounce text-amber-500' : 'text-stone-700'} />
+                          <span>{isExportingImage ? 'Exporting...' : 'Download'}</span>
+                        </button>
+                      </div>
                     </div>
 
                     {/* Aspect Ratio Selector */}
@@ -2149,7 +2181,8 @@ export default function Create() {
                 type="text"
                 readOnly
                 value={shareConfig.url}
-                className="flex-1 bg-transparent text-xs text-stone-800 font-mono outline-none px-2"
+                onClick={(e) => (e.target as HTMLInputElement).select()}
+                className="flex-1 bg-transparent text-xs text-stone-800 font-mono outline-none px-2 select-all"
               />
               <button
                 type="button"
@@ -2159,18 +2192,64 @@ export default function Create() {
                     setShareConfig({ ...shareConfig, copied: true });
                   } catch {}
                 }}
-                className="px-3 py-1.5 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-xs font-bold cursor-pointer transition shadow-3xs shrink-0"
+                className="px-3 py-1.5 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-xs font-bold cursor-pointer transition shadow-3xs shrink-0 flex items-center gap-1 active:scale-95"
               >
-                {shareConfig.copied ? 'Copied!' : 'Copy Link'}
+                {shareConfig.copied ? (
+                  <>
+                    <Check size={12} className="text-emerald-400" />
+                    <span>Copied!</span>
+                  </>
+                ) : (
+                  <span>Copy Link</span>
+                )}
               </button>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            {/* Quick Share Targets (WhatsApp, Email, Native Device Apps) */}
+            <div className="flex items-center gap-1.5 pt-1">
+              {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.share({
+                        title: `${currentOccasionObj.label} Greeting Card`,
+                        text: `I made a personalized greeting card for you on PreciousWishes! Open it here:`,
+                        url: shareConfig.url
+                      });
+                    } catch {
+                      // ignore cancelled share
+                    }
+                  }}
+                  className="flex-1 py-2 px-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-900 text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer border border-stone-200 active:scale-95"
+                  title="Share to device apps"
+                >
+                  <Send size={11} className="text-amber-600" />
+                  <span>Share Apps</span>
+                </button>
+              )}
+              <a
+                href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`I made a personalized greeting card for you on PreciousWishes! Open it here: ${shareConfig.url}`)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 py-2 px-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer border border-emerald-200 active:scale-95 text-center"
+              >
+                <span>WhatsApp</span>
+              </a>
+              <a
+                href={`mailto:?subject=${encodeURIComponent(`Special Greeting Card for You`)}&body=${encodeURIComponent(`I made a personalized greeting card for you on PreciousWishes! View it here: ${shareConfig.url}`)}`}
+                className="flex-1 py-2 px-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer border border-stone-200 active:scale-95 text-center"
+              >
+                <span>Email</span>
+              </a>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-stone-100">
               <a
                 href={shareConfig.url}
                 target="_blank"
                 rel="noreferrer"
-                className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-stone-950 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-3xs"
+                className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-stone-950 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-3xs active:scale-95"
               >
                 <ExternalLink size={13} />
                 <span>Open in 3D Viewer</span>

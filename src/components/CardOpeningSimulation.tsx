@@ -25,7 +25,8 @@ import {
   Image as ImageIcon,
   Sparkles,
   Check,
-  Smile
+  Smile,
+  Send
 } from 'lucide-react';
 import { CardDesign } from '../types';
 import { RATIO_PROFILES, FONTS_LIST } from '../constants';
@@ -41,6 +42,8 @@ interface CardOpeningSimulationProps {
   userZoom?: number;
   onZoomChange?: (zoom: number | ((prev: number) => number)) => void;
   className?: string;
+  onRequestShare?: () => void;
+  onRequestDownload?: () => void;
 }
 
 export default function CardOpeningSimulation({ 
@@ -49,7 +52,9 @@ export default function CardOpeningSimulation({
   readOnly = false,
   userZoom,
   onZoomChange,
-  className
+  className,
+  onRequestShare,
+  onRequestDownload
 }: CardOpeningSimulationProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -633,6 +638,32 @@ export default function CardOpeningSimulation({
                 <span className="sm:hidden text-[10px]">Cover</span>
               </button>
             )}
+
+            {/* Quick Share Link button in 3D HUD */}
+            {onRequestShare && (
+              <button
+                type="button"
+                onClick={onRequestShare}
+                className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 text-stone-950 font-black text-[10px] sm:text-[11px] flex items-center gap-1 transition cursor-pointer shadow-2xs active:scale-95 border border-amber-300"
+                title="Share this interactive card with a link"
+              >
+                <Send size={11} className="text-stone-950" />
+                <span>Share</span>
+              </button>
+            )}
+
+            {/* Quick Download button in 3D HUD */}
+            <button
+              type="button"
+              onClick={onRequestDownload ? onRequestDownload : () => handleDownloadCardImage()}
+              disabled={isDownloadingImage}
+              className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-white hover:bg-stone-100 text-stone-800 font-bold text-[10px] sm:text-[11px] flex items-center gap-1 border border-stone-200 transition cursor-pointer shadow-2xs active:scale-95"
+              title="Download card image (PNG)"
+            >
+              <Download size={11} className={isDownloadingImage ? 'animate-bounce text-amber-500' : 'text-stone-700'} />
+              <span className="hidden xs:inline">{isDownloadingImage ? 'Exporting...' : 'Save PNG'}</span>
+              <span className="xs:hidden">PNG</span>
+            </button>
           </div>
 
           {/* Right: Audio Mini-Bar & Zoom Controls */}
@@ -1175,17 +1206,30 @@ export default function CardOpeningSimulation({
 
               {/* Export Card Image option */}
               <div className="pt-2 pb-2.5 border-y border-stone-100 flex flex-col gap-2">
-                <button
-                  onClick={handleDownloadCardImage}
-                  disabled={isDownloadingImage}
-                  aria-label="Save greeting card as PNG image"
-                  className="w-full relative inline-flex items-center justify-center gap-2 rounded-xl border border-stone-900 bg-[#fde047] text-stone-950 px-5 py-2.5 text-xs font-bold shadow-[3px_3px_0px_0px_rgba(28,25,23,1)] hover:shadow-[1px_1px_0px_0px_rgba(28,25,23,1)] hover:translate-x-[1px] hover:translate-y-[1px] active:shadow-[0px_0px_0px_0px_rgba(28,25,23,1)] active:translate-x-[2px] active:translate-y-[2px] transition-all cursor-pointer tracking-wide duration-100 disabled:opacity-50 disabled:pointer-events-none"
-                >
-                  <Download size={13} className="text-stone-950" />
-                  <span>{isDownloadingImage ? 'Generating Image...' : 'Save Card Image (PNG)'}</span>
-                </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {onRequestShare && (
+                    <button
+                      type="button"
+                      onClick={onRequestShare}
+                      className="relative inline-flex items-center justify-center gap-2 rounded-xl border border-stone-900 bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 text-stone-950 px-4 py-2.5 text-xs font-black shadow-[3px_3px_0px_0px_rgba(28,25,23,1)] hover:shadow-[1px_1px_0px_0px_rgba(28,25,23,1)] hover:translate-x-[1px] hover:translate-y-[1px] active:shadow-[0px_0px_0px_0px_rgba(28,25,23,1)] active:translate-x-[2px] active:translate-y-[2px] transition-all cursor-pointer tracking-wide"
+                    >
+                      <Send size={13} className="text-stone-950" />
+                      <span>Share Web Link</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onRequestDownload ? onRequestDownload : () => handleDownloadCardImage()}
+                    disabled={isDownloadingImage}
+                    aria-label="Save greeting card as PNG image"
+                    className={`relative inline-flex items-center justify-center gap-2 rounded-xl border border-stone-900 bg-white hover:bg-stone-50 text-stone-950 px-4 py-2.5 text-xs font-bold shadow-[3px_3px_0px_0px_rgba(28,25,23,1)] hover:shadow-[1px_1px_0px_0px_rgba(28,25,23,1)] hover:translate-x-[1px] hover:translate-y-[1px] active:shadow-[0px_0px_0px_0px_rgba(28,25,23,1)] active:translate-x-[2px] active:translate-y-[2px] transition-all cursor-pointer tracking-wide duration-100 disabled:opacity-50 disabled:pointer-events-none ${!onRequestShare ? 'col-span-2' : ''}`}
+                  >
+                    <Download size={13} className="text-stone-950" />
+                    <span>{isDownloadingImage ? 'Generating Image...' : 'Save Card Image (PNG)'}</span>
+                  </button>
+                </div>
                 <p className="text-[9px] text-stone-500 text-center font-sans">
-                  Saves a high-definition PNG image of your custom e-card design to your device.
+                  Anyone with your private link can view your card with full 3D envelope opening and melody. You can also download HD PNG images.
                 </p>
               </div>
 
