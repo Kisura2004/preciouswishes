@@ -638,32 +638,6 @@ export default function CardOpeningSimulation({
                 <span className="sm:hidden text-[10px]">Cover</span>
               </button>
             )}
-
-            {/* Quick Share Link button in 3D HUD */}
-            {onRequestShare && (
-              <button
-                type="button"
-                onClick={onRequestShare}
-                className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 text-stone-950 font-black text-[10px] sm:text-[11px] flex items-center gap-1 transition cursor-pointer shadow-2xs active:scale-95 border border-amber-300"
-                title="Share this interactive card with a link"
-              >
-                <Send size={11} className="text-stone-950" />
-                <span>Share</span>
-              </button>
-            )}
-
-            {/* Quick Download button in 3D HUD */}
-            <button
-              type="button"
-              onClick={onRequestDownload ? onRequestDownload : () => handleDownloadCardImage()}
-              disabled={isDownloadingImage}
-              className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-white hover:bg-stone-100 text-stone-800 font-bold text-[10px] sm:text-[11px] flex items-center gap-1 border border-stone-200 transition cursor-pointer shadow-2xs active:scale-95"
-              title="Download card image (PNG)"
-            >
-              <Download size={11} className={isDownloadingImage ? 'animate-bounce text-amber-500' : 'text-stone-700'} />
-              <span className="hidden xs:inline">{isDownloadingImage ? 'Exporting...' : 'Save PNG'}</span>
-              <span className="xs:hidden">PNG</span>
-            </button>
           </div>
 
           {/* Right: Audio Mini-Bar & Zoom Controls */}

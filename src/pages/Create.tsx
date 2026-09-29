@@ -1124,8 +1124,6 @@ export default function Create() {
                   onUpdateDesign={setDesign} 
                   userZoom={zoomLevel}
                   onZoomChange={setZoomLevel}
-                  onRequestShare={generateShareableLink}
-                  onRequestDownload={() => executeDownloadImage()}
                 />
               </div>
             )}
